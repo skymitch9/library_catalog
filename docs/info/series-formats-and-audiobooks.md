@@ -849,6 +849,9 @@ work in the run*. The cron picks them up.
 
 #### 🔴 The four guards — why a cron is more dangerous than a script
 
+⚠️ **Seven since 2026-12-01**, and the snapshot rule and the conditional GET
+below changed with them: §4.14 is current where the two differ.
+
 The stale phase marks every holding it did not reproduce. In a script that is
 safe: a missing file exits 1 in front of the person who started it. **A Worker's
 failure looks like success** — a Pages deploy mid-flight, a truncated body, an
@@ -1032,11 +1035,10 @@ it is a measured change of its own, with a row count beside it.
 
 #### The mode, the guards, and the one thing that is per-half
 
-🔴 **No second mode variable.** `AUDIOBOOK_SWEEP_MODE` expresses this half
-exactly — `off` never reaches it, `shadow` computes the plan and records its
-counts under `detail_json.seriesVolumes` writing nothing, `enforce` applies it. A
-second switch would let one instance shadow one half and enforce the other, which
-is a state nobody could read off `/api/health` and nothing needs.
+🔴 ~~**No second mode variable.**~~ **Superseded 2026-12-01: this half has its own
+switch, `AUDIOBOOK_SERIES_MODE`.** The argument here was that a second one allows a
+state nobody can read off `/api/health`; that state is published now, and the
+reasons for the split are in §4.14.
 
 The four guards cover it, and three of them for free: this half is planned
 **downstream** of guard 1 (zero rows), guard 2 (>3% drift) and guard 4 (zero
@@ -1128,7 +1130,75 @@ script becomes a thin caller) · `b2c9931` (the cron half, the health key and th
 guards). Deployed to both 2026-09-06 — MAIN `6ed4a22b`, friend `c57c5173`.
 Operating it: [`../access/audiobook-sweep.md`](../access/audiobook-sweep.md).
 
----
+### 4.14 🔴 READY TO REPLACE STEP 11 — the guards, the flip, the way back — 2026-12-01
+
+> **Last verified: 2026-12-01**, on recorded rows and the recorded CSV of both
+> instances, not on the live Workers: with this code the plan is the measured one,
+> statement for statement (main **352**, padhard **300**, and identical to what
+> STEP 11's script renders). ⚠️ **NOT verified:** a deployed tick with this code, an
+> enforcing tick anywhere, the admin overrides with a real bearer token.
+> **Both instances are still `shadow`. The flip is the owner's decision.**
+
+**What changed, and why.** STEP 11 re-plans and heals on every run. The sweep could
+not: a conditional GET skipped the plan whenever the CSV stood still, so an edited
+title, a new alias, a deferred ingest or a failed batch would have waited for the
+sibling catalog's next publish. Now **no run sends `If-None-Match`** (cron, admin,
+on-add, every mode; about 1.6 MB each). The etag is kept as information only.
+
+| Guard | Refuses with | Let ONE admin run past it |
+|---|---|---|
+| no rows parsed | `empty snapshot` | — |
+| a column the parser reads is missing | `header`, naming it | — (it is a code change) |
+| >3% fewer rows than the last successful full run | `drift`, both numbers | `{"acceptRows": <exact count>}`; a full run that then succeeds re-baselines |
+| no works read | `empty-read` | — |
+| under 95% of the works of the last successful full run | `short-read`, both numbers | `{"acceptWorks": <exact count>}` |
+| stale marks on more than the larger of **5 rows and 10%** of the live editions, or of the live rungs | `stale cap`, both numbers; **nothing at all is written** | `{"allowStale": true}` |
+| an on-add run stales nothing | (a type, in the planner) | — |
+
+- The refusal's `detail` says which flag and which number. Flags are strict (a
+  string is no override), admin-only, one run, one guard each; a real shrink can
+  need two of them in the same request.
+- They hold in `shadow` and in a dry run as well, so a rehearsal shows what a real
+  tick would refuse.
+- **The snapshot row** (etag, row count) is written only by a full run that
+  succeeded: after the holdings batch in `enforce`, after the plan in `shadow`.
+  Never by an on-add run, a dry run, a refusal or a failed batch. A replay still
+  does not re-stamp it. A baseline that cannot be READ fails the tick.
+- The works baseline is `plan.workCount` of the last successful full row in
+  `audiobook_sweep_run`; no column, no migration.
+
+**The series half has its own switch, `AUDIOBOOK_SERIES_MODE`** (off | shadow |
+enforce, fails closed, `"shadow"` in both `[vars]`). Enforcing the holdings must
+not start something new: this half writes tables STEP 11 never wrote, `series_check`
+has no guard for a hand-made row, and it skips the series canon. It is capped by
+`AUDIOBOOK_SWEEP_MODE` (a shadow tick writes nothing) and runs last; the holdings
+half does not read it, and `state` is the holdings' verdict alone.
+
+**Is it alive?** `/api/health` → `detail.audiobookSweep.fullTick`:
+`hoursSinceSuccess` climbs when full ticks fail and when none fires at all (over 9
+is two missed ticks); `lastAttemptState` / `lastAttemptDetail` say which and why
+(`running` from hours ago = killed). On-add runs and dry runs count for neither.
+
+**The flip** (holdings only; the series line stays `"shadow"`):
+
+1. `AUDIOBOOK_SWEEP_MODE = "enforce"` in **both** `[vars]` and `[env.friend.vars]`,
+   and the pinned test in `apps/worker/src/lib/audiobook-cron.test.ts`, in one
+   commit of its own.
+2. `npm run deploy:both`, well clear of `:23` on a four-hour mark (UTC). Both
+   `/api/health` must answer `mode: "enforce"`, `seriesVolumes.mode: "shadow"`.
+3. **Look first:** `POST /api/admin/audiobooks/sweep` with `{"dryRun":true}` on both.
+   Expect `state: "shadow"`, `editionStales` and `rungStales` near 0, the upserts
+   equal to the last shadow row's. A `failed` here is what the tick would do.
+4. **The first real tick** (`:23`): `state: "applied"` on both, `written.statements`
+   as in the dry run, `editionsLive` / `rungsLive` unchanged.
+5. STEP 11 keeps running until the owner retires it; both writing is safe, the rows
+   are the same.
+
+**Rollback:** `AUDIOBOOK_SWEEP_MODE = "shadow"` (or `"off"`) in both blocks and the
+test, `npm run deploy:both`. Nothing is undone and nothing needs to be: rows are
+marked, never deleted, and STEP 11's script
+(`npm run backfill:audiobooks -- --remote --commit`, and `--friend`) rewrites the
+whole state. ⚠️ If STEP 11 has been retired by then, turn it back on first.
 
 ---
 

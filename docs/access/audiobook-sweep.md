@@ -1,5 +1,14 @@
 # Operating the audiobook association sweep
 
+> 🔴 **2026-12-01 — some of this page is superseded by
+> [`../info/series-formats-and-audiobooks.md` §4.14](../info/series-formats-and-audiobooks.md):**
+> no run sends a conditional GET any more (so `force` does nothing and
+> `skipped: unchanged` cannot occur), the series half has its own switch
+> `AUDIOBOOK_SERIES_MODE`, there are seven guards with three admin overrides, the
+> snapshot is written only by a successful full run, and `/api/health` has
+> `fullTick` for "has it stopped?". The flip and the rollback are there too. §1, §3,
+> §6 and §7 below are corrected; the dated measurements are left as they were taken.
+
 > **Audience:** Claude sessions first, the owner second.
 > **Status:** ✅ TRACKED. **Last verified: 2026-09-07 18:03 UTC
 > (W16-LIB-SNAP)** — §2's `snapshotAgeHours` paragraph was **WRONG and is
@@ -77,10 +86,10 @@ book somebody adds, instead of only when the audiobook pipeline next runs.
 Two instances, one shared audio pool, one codebase.
 
 ⚠️ **Since 2026-09-05 one tick does TWO things.** The same four-hourly
-invocation, from the same fetched CSV, also refreshes `series_volume` /
-`series_check` — what `npm run backfill:series-volumes` writes. It runs under
-the **same** `AUDIOBOOK_SWEEP_MODE`; there is deliberately no second switch. Why:
-[`../info/series-formats-and-audiobooks.md` §4.13](../info/series-formats-and-audiobooks.md).
+invocation, from the same fetched CSV, also plans `series_volume` /
+`series_check` — what `npm run backfill:series-volumes` writes. Since 2026-12-01
+that half has its **own** switch, `AUDIOBOOK_SERIES_MODE`. Why:
+[`../info/series-formats-and-audiobooks.md` §4.13 and §4.14](../info/series-formats-and-audiobooks.md).
 
 ---
 
@@ -97,11 +106,11 @@ as it did before. Nothing about the catalogue's behaviour has changed.
 |---|---|
 | `off` | nothing. No fetch, no run row, no cost |
 | **`shadow`** ← today | **both** plans are computed and their COUNTS recorded in `audiobook_sweep_run.detail_json` (`plan` and `seriesVolumes`). **Nothing is written to the holding tables, nor to `series_volume`/`series_check`.** 🔴 **Since 2026-09-06 a full-scope shadow tick fetches UNCONDITIONALLY** — no `If-None-Match`, so it cannot be `304`'d into computing nothing (§6, §7) |
-| `enforce` | the cron writes both halves; the on-add hook goes live. **Keeps the conditional GET** — there, nothing changed really does mean nothing to write |
+| `enforce` | the cron writes the holdings; the on-add hook goes live. Fetches unconditionally too, since 2026-12-01: a CSV that did not change says nothing about our own edits |
 
-🔴 **One switch, both halves — and that is a decision, not an oversight.** A
-second variable would let an instance shadow the holdings and enforce the
-volumes, a state nobody could read off `/api/health` and nothing needs.
+🔴 **`AUDIOBOOK_SERIES_MODE` decides the series half**, with the same three values,
+in both `[vars]` blocks (`"shadow"` today). It is capped by the switch above, and
+`/api/health` reports what it comes to under `seriesVolumes.mode`.
 
 ⚠️ **It fails CLOSED.** Unset, blank, misspelt, `"on"`, `"true"` — every one of
 them resolves to `off`. That is the opposite of `BILLING_POLICY` a few lines
@@ -304,13 +313,12 @@ curl -s https://library.heygabi.ai/api/admin/audiobooks/sweep \
   -H "Authorization: Bearer $ID_TOKEN"
 ```
 
-🔴 **`force` was added 2026-09-06 and without it this curl usually shows you
-nothing.** `{"dryRun":true}` alone sends the stored etag; the origin answers
-`304`; the reply is `state: "skipped"`, `detail: "unchanged"`, **`plan: null`**.
-That is not a broken route — there was genuinely nothing new to fetch — but it
-made the instrument §7.1 calls *"the ONLY way to answer the phase-1 gate"* unable
-to answer it, for a whole day. `force: true` skips `If-None-Match`, costs one
-1.4 MB GET, and always returns a plan.
+**`force` no longer does anything** (2026-12-01): no run sends `If-None-Match`, so
+`{"dryRun":true}` alone always returns a plan. It is still accepted.
+
+🔴 **Three overrides, each for one run and one guard:** `{"allowStale":true}`,
+`{"acceptRows":<n>}`, `{"acceptWorks":<n>}`. The refused run's `detail` names the one
+it needs and the number. Add `"dryRun":true` to rehearse it first.
 
 ⚠️ **Only an explicit `true` is a dry run.** `{"dryRun":"false"}` is a REAL run —
 the parse is strict on purpose, because the dangerous direction is a rehearsal
@@ -318,11 +326,8 @@ that turns out to have written. **`force` is parsed exactly as strictly**, for
 the opposite reason: `"force":"true"` quietly meaning `false` sends you back to
 the `plan: null` the flag exists to end.
 
-⚠️ **They are INDEPENDENT flags, and only `dryRun` decides whether anything is
-written.** `{"force":true}` on its own, in `enforce` mode, is a **real sweep**
-over a body that may be byte-identical to the last one — safe, because the sweep
-is idempotent, but it is not a rehearsal. Pass both when a rehearsal is what you
-meant.
+⚠️ **Only `dryRun` decides whether anything is written.** Any body without it, in
+`enforce` mode, is a **real sweep**.
 
 ⚠️ **A refused sweep answers `200`, with the reason in words under `says`.** The
 REQUEST succeeded; the sweep refused. An HTTP error would put *"the fetch came
@@ -552,6 +557,9 @@ one.
 Full record and the numbers: [`../TODO.md`](../TODO.md), *"THE FLIP TO
 `enforce` WAS REFUSED 2026-09-06"*.
 
+🔴 **The procedure is §4.14 of the info doc** (both lines, the pinned test,
+`deploy:both`, a dry run to look at, the first real tick). In short:
+
 Then, and only then: change **both** `AUDIOBOOK_SWEEP_MODE` lines in
 `apps/worker/wrangler.toml` to `"enforce"`, in **one commit of its own**, and
 deploy the pair. ⚠️ Never as a side effect of an unrelated deploy — that is the
@@ -585,9 +593,9 @@ Version ids live in [`rollback-points.md`](rollback-points.md) and `docs/deploys
 |---|---|
 | Money | **nothing.** No model is called. The only external request is one GET |
 | Subrequests, cron tick | ~11 of the 50 an invocation gets: 1 fetch, 5 D1 reads (the gate counter is `/api/health`'s, not the tick's), 1 batch, 3 run-row writes |
-| Bandwidth, **`enforce`/`off`** | 1.4 MB per tick **only when the CSV changed** — an `If-None-Match` `304` costs a few hundred bytes |
+| Bandwidth, **`off`** | nothing. `enforce` costs what `shadow` does since 2026-12-01: about 1.6 MB every tick |
 | 🔴 Bandwidth, **`shadow`** | **1.4 MB EVERY tick.** Six ticks a day × two instances ≈ **17 MB/day**, against a CSV that genuinely changes ≈3×/day. That is the price of the change made 2026-09-06 and it was paid deliberately: while shadow could be `304`'d it produced ~1 usable tick a day out of 6, so the gate's *"a week"* was really ~14 days of waiting on somebody else's publish schedule. Shadow writes nothing to any catalogue table either way — the only thing the extra bytes buy is the **record**, which is the entire purpose of the mode. It ends when the mode flips |
-| On an add | one **conditional** GET, on `ctx.waitUntil`, after the response has gone out. ⚠️ The scoped run kept `If-None-Match` in every mode: it plans no series volumes at all (guard 3), so making every book somebody adds pull 1.4 MB would buy no evidence |
+| On an add | one GET of about 1.6 MB, on `ctx.waitUntil`, after the response has gone out. Unconditional since 2026-12-01: answered `304` it had no rows to plan with, and all 24 runs on the main instance up to then planned nothing |
 
 ⚠️ **The on-add hook DOES fetch**, which the design said it must not. There is no
 row cache to read instead — migration 0470 stores the etag and the row count, not

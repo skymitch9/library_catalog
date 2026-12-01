@@ -737,7 +737,7 @@ same curl:
 | Question | The field that answers it |
 |---|---|
 | Has the sibling pipeline stopped publishing? | `snapshotAgeHours` |
-| **Has the sweep stopped running?** | **`lastRunAt` (≤ 4 h) and `gate.cronPlanTicks`** |
+| **Has the sweep stopped running?** | **`lastRunAt` (≤ 4 h) and `gate.cronPlanTicks`**; since 2026-12-01 **`fullTick.hoursSinceSuccess`**, which on-add runs cannot hide |
 
 Measured the same minute, both instances: `lastRunAt 2026-09-07 16:23:15`,
 `state: shadow`, `detail: "shadow — nothing written (unchanged-replayed)"`,

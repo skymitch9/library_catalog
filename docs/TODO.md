@@ -502,6 +502,16 @@ why "right away" never happens today, and item 3 below is the standing fix.
    — the owner's original complaint is not closed yet**, and nothing moves to
    [`DONE.md`](DONE.md) before it is.
 
+   ☐ **READY TO REPLACE STEP 11 — built 2026-12-01 on `feat/sweep-enforce-ready`,
+   not merged, not deployed.** Full ticks and the on-add hook always plan (no
+   conditional GET), seven guards with three admin overrides, the snapshot only
+   after a successful full run, `AUDIOBOOK_SERIES_MODE` for the series half (so the
+   flip below no longer starts it), `fullTick` on `/api/health`. Why, the flip and
+   the rollback:
+   [`info/series-formats-and-audiobooks.md` §4.14](info/series-formats-and-audiobooks.md).
+   Left: merge and `deploy:both` in shadow, read one shadow tick on both, then the
+   owner's flip.
+
    ☐ **THE GATE, and it is a number:** flip `AUDIOBOOK_SWEEP_MODE` to
    `"enforce"` in BOTH `[vars]` blocks **after ≥42 shadow ticks (a week at
    four-hourly) with ZERO divergences** between the route's recorded plan and
