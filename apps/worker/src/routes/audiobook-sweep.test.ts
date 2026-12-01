@@ -40,7 +40,20 @@ afterEach(() => {
  *   exercise `force`: with no stored etag there is no `If-None-Match` to skip,
  *   so a route that ignored the flag entirely would pass anyway.
  */
-function stubDb(opts: { snapshotEtag?: string } = {}) {
+interface StubOptions {
+  snapshotEtag?: string;
+  snapshotRows?: number;
+  /** `plan.workCount` of the last successful full tick. */
+  lastFullWorks?: number;
+  /** Live editions no plan over CSV reproduces. */
+  goneEditions?: number;
+  /** What `lastFullSweepAttempt` finds. */
+  attempt?: { trigger: string; started_at: string; state: string; detail: string | null };
+  /** What `lastSuccessfulFullSweep` finds as its time. */
+  successAt?: string;
+}
+
+function stubDb(opts: StubOptions = {}) {
   const written: string[] = [];
   const db = {
     prepare(sql: string) {
@@ -56,9 +69,22 @@ function stubDb(opts: { snapshotEtag?: string } = {}) {
           if (/INSERT INTO audiobook_sweep_run/.test(sql)) return { id: 1 };
           if (/FROM audiobook_snapshot/.test(sql)) {
             return opts.snapshotEtag
-              ? { etag: opts.snapshotEtag, fetched_at: '2026-09-06 04:23:00', row_count: 1 }
+              ? { etag: opts.snapshotEtag, fetched_at: '2026-09-06 04:23:00', row_count: opts.snapshotRows ?? 1 }
               : null;
           }
+          // The last successful full tick, and the last one that started.
+          if (/plan\.workCount/.test(sql)) {
+            return opts.lastFullWorks !== undefined || opts.successAt
+              ? {
+                  trigger: 'cron',
+                  started_at: opts.successAt ?? '2026-12-01 16:23:36',
+                  finished_at: null,
+                  state: 'applied',
+                  works: opts.lastFullWorks ?? 1,
+                }
+              : null;
+          }
+          if (/<> 'on-add'/.test(sql)) return opts.attempt ?? null;
           // The gate counters — one aggregate, three numbers (added 2026-09-06).
           if (/plan_ticks/.test(sql)) return { plan_ticks: 5, sv_ticks: 3, cron_ticks: 4 };
           if (/FROM audiobook_sweep_run ORDER BY id DESC/.test(sql)) {
@@ -93,6 +119,16 @@ function stubDb(opts: { snapshotEtag?: string } = {}) {
                   series_index_sort: 1,
                 },
               ],
+            };
+          }
+          if (/FROM audiobook_edition_holding/.test(sql)) {
+            return {
+              results: Array.from({ length: opts.goneEditions ?? 0 }, (_, i) => ({
+                work_id: 900 + i,
+                audio_key: `gone ${i}`,
+                matched_via: 'exact',
+                stale_at: null,
+              })),
             };
           }
           return { results: [] };
@@ -251,7 +287,7 @@ describe('POST — dryRun writes nothing', () => {
   });
 });
 
-describe('🔴 POST — `force`, the flag that lets a dry run answer the gate', () => {
+describe('POST — `force`, accepted and without effect', () => {
   /** An origin that behaves like the real one: 304 to a conditional GET, 200 otherwise. */
   function conditionalOrigin(etag: string) {
     const seen: (Record<string, string> | undefined)[] = [];
@@ -264,63 +300,28 @@ describe('🔴 POST — `force`, the flag that lets a dry run answer the gate', 
     return seen;
   }
 
-  it('without it, a dry run against an unchanged CSV returns `plan: null` — the bug', async () => {
-    // Measured in production 2026-09-06: the route documented as *"the ONLY way
-    // to answer the phase-1 gate"* answered `skipped` / `unchanged` for a day,
-    // because the origin's etag had not moved since 04:23Z.
-    conditionalOrigin('"abc"');
-    const res = await app('owner').request(
-      '/api/admin/audiobooks/sweep',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ dryRun: true }),
-      },
-      envWith(stubDb({ snapshotEtag: '"abc"' }), 'enforce'),
-    );
-    const body = (await res.json()) as { state: string; plan: unknown; detail: string };
-    assert.equal(body.state, 'skipped');
-    assert.equal(body.detail, 'unchanged');
-    assert.equal(body.plan, null);
-  });
-
-  it('`{"dryRun":true,"force":true}` skips If-None-Match and ALWAYS returns a plan', async () => {
-    const seen = conditionalOrigin('"abc"');
-    const db = stubDb({ snapshotEtag: '"abc"' });
-    const res = await app('owner').request(
-      '/api/admin/audiobooks/sweep',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ dryRun: true, force: true }),
-      },
-      envWith(db, 'enforce'),
-    );
-    assert.equal(res.status, 200);
-    const body = (await res.json()) as { state: string; plan: unknown; says: string };
-    assert.deepEqual(seen[0], {}, 'force must not send the stored etag');
-    assert.equal(body.state, 'shadow');
-    assert.ok(body.plan, 'the whole reason the flag exists');
-    assert.deepEqual(db._written, [], 'and it is still a rehearsal');
-  });
-
-  it('⚠️ only an explicit `true` forces — `"true"` is not a forced fetch', async () => {
-    // Same strictness as `dryRun`, for a different reason: a string that quietly
-    // means `false` sends somebody back to the `plan: null` this flag ends.
-    const seen = conditionalOrigin('"abc"');
-    const res = await app('owner').request(
-      '/api/admin/audiobooks/sweep',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ dryRun: true, force: 'true' }),
-      },
-      envWith(stubDb({ snapshotEtag: '"abc"' }), 'enforce'),
-    );
-    const body = (await res.json()) as { state: string };
-    assert.deepEqual(seen[0], { 'If-None-Match': '"abc"' });
-    assert.equal(body.state, 'skipped');
-  });
+  for (const force of [undefined, true, 'true']) {
+    it(`a dry run against an unchanged CSV returns a plan, force ${JSON.stringify(force)}`, async () => {
+      // It used to answer `skipped` / `plan: null` without the flag.
+      const seen = conditionalOrigin('"abc"');
+      const db = stubDb({ snapshotEtag: '"abc"' });
+      const res = await app('owner').request(
+        '/api/admin/audiobooks/sweep',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ dryRun: true, force }),
+        },
+        envWith(db, 'enforce'),
+      );
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as { state: string; plan: unknown };
+      assert.equal(new Headers(seen[0]).get('if-none-match'), null);
+      assert.equal(body.state, 'shadow');
+      assert.ok(body.plan);
+      assert.deepEqual(db._written, [], 'and it is still a rehearsal');
+    });
+  }
 
   it('⚠️ force WITHOUT dryRun is a real run — the flags are independent', async () => {
     // `force` decides what is fetched; `dryRun` and the mode decide what is
@@ -340,6 +341,58 @@ describe('🔴 POST — `force`, the flag that lets a dry run answer the gate', 
     assert.equal(body.state, 'applied');
     assert.ok(db._written.length > 0, 'a non-dry forced run is a real sweep');
   });
+});
+
+describe('🔴 POST — the three overrides, parsed strictly', () => {
+  /** A catalogue of one row against a baseline of 100: the drift guard is up. */
+  const post = async (body: unknown, opts: StubOptions) => {
+    globalThis.fetch = (async () =>
+      new Response(CSV, { status: 200, headers: { etag: '"x"' } })) as typeof fetch;
+    const db = stubDb(opts);
+    const res = await app('owner').request(
+      '/api/admin/audiobooks/sweep',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      envWith(db, 'enforce'),
+    );
+    const answer = (await res.json()) as { state: string; detail: string | null; says: string };
+    return { ...answer, written: db._written };
+  };
+  const DRIFT: StubOptions = { snapshotEtag: '"old"', snapshotRows: 100 };
+  const SHORT: StubOptions = { lastFullWorks: 100 };
+  const STALE: StubOptions = { goneEditions: 6 };
+
+  for (const [flag, opts, good, guard] of [
+    ['acceptRows', DRIFT, 1, /^drift/],
+    ['acceptWorks', SHORT, 1, /^short-read/],
+    ['allowStale', STALE, true, /^stale cap/],
+  ] as Array<[string, StubOptions, unknown, RegExp]>) {
+    it(`${flag}: without it the guard holds, and the answer carries the reason in words`, async () => {
+      const r = await post({}, opts);
+      assert.equal(r.state, 'failed');
+      assert.match(r.detail ?? '', guard);
+      assert.match(r.says, new RegExp(`"${flag}"`));
+      assert.deepEqual(r.written, []);
+    });
+
+    it(`${flag}: ${JSON.stringify(good)} passes it`, async () => {
+      const r = await post({ [flag]: good }, opts);
+      assert.equal(r.state, 'applied', r.detail ?? '');
+      assert.ok(r.written.length > 0);
+    });
+
+    const bad = flag === 'allowStale' ? ['true', 1, 'yes', {}, null] : ['1', true, 1.5, 2, 0, null, [1]];
+    for (const value of bad) {
+      it(`${flag}: ${JSON.stringify(value)} is no override`, async () => {
+        const r = await post({ [flag]: value }, opts);
+        assert.equal(r.state, 'failed');
+        assert.deepEqual(r.written, []);
+      });
+    }
+  }
 });
 
 describe('/api/health — additive only, and it can never fail the check', () => {
@@ -382,6 +435,66 @@ describe('/api/health — additive only, and it can never fail the check', () =>
     assert.equal(gate.divergences, null);
   });
 
+  const line = async (opts: StubOptions, env: Partial<Env> = {}) => {
+    const app = new Hono<AppBindings>();
+    app.route('/api/health', healthRoutes);
+    const res = await app.request('/api/health', {}, { ...envWith(stubDb(opts), 'enforce'), ...env });
+    const body = (await res.json()) as {
+      ok: boolean;
+      detail: {
+        audiobookSweep: { fullTick: Record<string, unknown>; seriesVolumes: Record<string, unknown> };
+      };
+    };
+    assert.equal(body.ok, true);
+    return body.detail.audiobookSweep;
+  };
+  const stamp = (hoursAgo: number) =>
+    new Date(Date.now() - hoursAgo * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+
+  it('🔴 the alarm for silence: hours since a full tick SUCCEEDED, and the last one failed, and why', async () => {
+    const { fullTick } = await line({
+      successAt: stamp(31),
+      attempt: {
+        trigger: 'cron',
+        started_at: stamp(1),
+        state: 'failed',
+        detail: 'stale cap: this run would mark 40 of 132 live editions …',
+      },
+    });
+    assert.ok(Math.abs(Number(fullTick.hoursSinceSuccess) - 31) < 0.2);
+    assert.equal(fullTick.lastSuccessState, 'applied');
+    assert.equal(fullTick.lastAttemptFailed, true);
+    assert.equal(fullTick.lastAttemptState, 'failed');
+    assert.equal(fullTick.lastAttemptTrigger, 'cron');
+    assert.match(String(fullTick.lastAttemptDetail), /^stale cap/);
+    assert.ok(Date.parse(`${String(fullTick.lastAttemptAt).replace(' ', 'T')}Z`) > 0);
+  });
+
+  it('a killed tick reads `running` — not failed, and not a success', async () => {
+    const { fullTick } = await line({
+      successAt: stamp(9),
+      attempt: { trigger: 'cron', started_at: stamp(5), state: 'running', detail: null },
+    });
+    assert.equal(fullTick.lastAttemptState, 'running');
+    assert.equal(fullTick.lastAttemptFailed, false);
+    assert.ok(Number(fullTick.hoursSinceSuccess) > 8);
+  });
+
+  it('never succeeded is NULL hours, not zero', async () => {
+    const { fullTick } = await line({});
+    assert.equal(fullTick.hoursSinceSuccess, null);
+    assert.equal(fullTick.lastSuccessAt, null);
+    assert.equal(fullTick.lastAttemptFailed, null);
+  });
+
+  it('reports the series half’s mode as it takes effect, capped by the sweep', async () => {
+    const at = async (env: Partial<Env>) => (await line({}, env)).seriesVolumes.mode;
+    assert.equal(await at({ AUDIOBOOK_SERIES_MODE: 'shadow' }), 'shadow');
+    assert.equal(await at({ AUDIOBOOK_SERIES_MODE: 'enforce' }), 'enforce');
+    assert.equal(await at({}), 'off');
+    assert.equal(await at({ AUDIOBOOK_SWEEP_MODE: 'shadow', AUDIOBOOK_SERIES_MODE: 'enforce' }), 'shadow');
+  });
+
   it('🔴 an instance without migration 0470 still answers ok', async () => {
     // An additive key that can take the status page red is not additive. Both
     // instances answer this route before they are migrated, every deploy.
@@ -418,10 +531,19 @@ describe('/api/health — additive only, and it can never fail the check', () =>
           state: unknown;
           editionsLive: unknown;
           gate: Record<string, unknown>;
+          fullTick: Record<string, unknown>;
+          seriesVolumes: Record<string, unknown>;
         };
       };
     };
     assert.equal(res.status, 200);
+    assert.deepEqual(
+      new Set(Object.values(body.detail.audiobookSweep.fullTick)),
+      new Set([null]),
+      'every key is there, and none of them claims a zero',
+    );
+    assert.equal(body.detail.audiobookSweep.fullTick.hoursSinceSuccess, null);
+    assert.equal(body.detail.audiobookSweep.seriesVolumes.mode, 'off');
     assert.equal(body.ok, true);
     // The posture is still readable — it is a var, not a row.
     assert.equal(body.detail.audiobookSweep.mode, 'shadow');

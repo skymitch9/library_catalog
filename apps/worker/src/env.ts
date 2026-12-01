@@ -325,6 +325,16 @@ export interface Env {
   AUDIOBOOK_SWEEP_MODE?: string;
 
   /**
+   * The sweep's OTHER half, `series_volume` / `series_check`, on its own ladder
+   * (`off | shadow | enforce`, since 2026-12-01): enforcing the holdings half
+   * replaces STEP 11, and STEP 11 never wrote these tables. Fails closed to
+   * `off`, is capped by `AUDIOBOOK_SWEEP_MODE` (a shadow tick writes nothing),
+   * and never changes what the holdings half does. `/api/health` reports what
+   * takes effect under `detail.audiobookSweep.seriesVolumes.mode`.
+   */
+  AUDIOBOOK_SERIES_MODE?: string;
+
+  /**
    * Per-instance posture lever: the role the estate auto-grant hands out on
    * THIS instance, overriding LIBRARY_POSTURE's `member`. Built for the
    * second instance (friend-ingest-design.md §3 — its wrangler env can say

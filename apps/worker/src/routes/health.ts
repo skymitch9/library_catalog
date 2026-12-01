@@ -4,6 +4,8 @@ import {
   audiobookHoldingCounts,
   audiobookSweepGateCounts,
   isDatabaseReachable,
+  lastFullSweepAttempt,
+  lastSuccessfulFullSweep,
   latestAudiobookSweepRun,
   latestAuditRun,
   readAudiobookSnapshot,
@@ -14,7 +16,11 @@ import { describeEstateGate } from '@lc/estate-auth';
 import { edgeMode } from '@lc/research';
 import { seriesCanonEntryCount, universeNames, universesDocument } from '@lc/universes';
 import type { AppBindings, Env } from '../env.js';
-import { AUDIOBOOK_SWEEP_GATE_TICKS, audiobookSweepMode } from '../lib/audiobook-sweep-run.js';
+import {
+  AUDIOBOOK_SWEEP_GATE_TICKS,
+  audiobookSeriesMode,
+  audiobookSweepMode,
+} from '../lib/audiobook-sweep-run.js';
 
 /**
  * Unauthenticated on purpose: this is the endpoint you curl to prove the
@@ -105,13 +111,16 @@ import { AUDIOBOOK_SWEEP_GATE_TICKS, audiobookSweepMode } from '../lib/audiobook
  */
 async function audiobookSweepStatus(env: Env) {
   const mode = audiobookSweepMode(env);
+  const seriesMode = audiobookSeriesMode(env);
   try {
-    const [run, snapshot, counts, volumes, gate] = await Promise.all([
+    const [run, snapshot, counts, volumes, gate, success, attempt] = await Promise.all([
       latestAudiobookSweepRun(env.DB),
       readAudiobookSnapshot(env.DB),
       audiobookHoldingCounts(env.DB),
       seriesVolumeCounts(env.DB),
       audiobookSweepGateCounts(env.DB),
+      lastSuccessfulFullSweep(env.DB),
+      lastFullSweepAttempt(env.DB),
     ]);
     const detail =
       run?.detail && typeof run.detail === 'object' && 'detail' in run.detail
@@ -154,9 +163,30 @@ async function audiobookSweepStatus(env: Env) {
        * is the number the script's own closing line reports.
        */
       seriesVolumes: {
+        /** What `AUDIOBOOK_SERIES_MODE` comes to under the sweep's own mode. */
+        mode: seriesMode,
         lastRun: recorded,
         volumesLive: volumes.volumesLive,
         seriesChecked: volumes.seriesChecked,
+      },
+      /**
+       * 🔴 **The alarm for silence, about FULL ticks only.** The fields above
+       * describe the latest run of any kind, so one on-add run hides a cron that
+       * has been refusing for days. `hoursSinceSuccess` is the number to alarm
+       * on: it climbs when ticks fail and it climbs just the same when none fires
+       * at all. `lastAttempt` says which, and why: a `failed` with its phrase, or
+       * a `running` from hours ago, which is a tick that was killed. Rehearsals
+       * and on-add runs count for neither.
+       */
+      fullTick: {
+        lastSuccessAt: success?.startedAt ?? null,
+        lastSuccessState: success?.state ?? null,
+        hoursSinceSuccess: ageHours(success?.startedAt ?? null),
+        lastAttemptAt: attempt?.startedAt ?? null,
+        lastAttemptTrigger: attempt?.trigger ?? null,
+        lastAttemptState: attempt?.state ?? null,
+        lastAttemptDetail: attempt?.detail ?? null,
+        lastAttemptFailed: attempt ? attempt.state === 'failed' : null,
       },
       /**
        * 🔴 **The `enforce` gate, answered here instead of by hand.**
@@ -205,7 +235,17 @@ async function audiobookSweepStatus(env: Env) {
       editionsLive: null,
       rungsLive: null,
       seriesCanonEntries: seriesCanonEntryCount,
-      seriesVolumes: { lastRun: null, volumesLive: null, seriesChecked: null },
+      seriesVolumes: { mode: seriesMode, lastRun: null, volumesLive: null, seriesChecked: null },
+      fullTick: {
+        lastSuccessAt: null,
+        lastSuccessState: null,
+        hoursSinceSuccess: null,
+        lastAttemptAt: null,
+        lastAttemptTrigger: null,
+        lastAttemptState: null,
+        lastAttemptDetail: null,
+        lastAttemptFailed: null,
+      },
       // ⚠️ Nulls, not zeroes. "The database is down or unmigrated" and "42 ticks
       // are required and none have happened" are different facts, and a 0 here
       // would read as the second while meaning the first.

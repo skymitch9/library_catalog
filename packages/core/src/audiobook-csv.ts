@@ -80,6 +80,38 @@ export function parseCsv(text: string): string[][] {
 }
 
 /**
+ * Every column `parseAudiobookCsv` reads. A header that lacks one of them still
+ * parses: the field simply comes back empty in EVERY row, and a sweep planned
+ * over that marks live holdings stale. `audiobook-csv.test.ts` reads the parser
+ * below and fails when this list and its `col(...)` calls disagree.
+ */
+export const AUDIOBOOK_CSV_COLUMNS = [
+  'title',
+  'series',
+  'series_index_display',
+  'series_index_sort',
+  'author',
+  'narrator',
+  'year',
+  'genre',
+  'cover_href',
+  'desc',
+] as const;
+
+/**
+ * Which of those columns a `catalog.csv` does NOT carry. Empty = safe to parse.
+ *
+ * Reads the first line only, through the same `parseCsv`, and compares names
+ * exactly as the parser's own lookup does (no trim, no case fold): a header the
+ * parser cannot use must not pass here.
+ */
+export function missingAudiobookColumns(text: string): string[] {
+  const end = text.indexOf('\n');
+  const header = new Set(parseCsv(end === -1 ? text : text.slice(0, end))[0] ?? []);
+  return AUDIOBOOK_CSV_COLUMNS.filter((name) => !header.has(name));
+}
+
+/**
  * Every audiobook row of a `catalog.csv`, with its title already stripped of
  * Audible's decoration.
  *

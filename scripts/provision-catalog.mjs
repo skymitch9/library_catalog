@@ -535,7 +535,7 @@ bucket_name = ${tomlString(names.bucketName)}
 # while this file still looks configured. It ships beside
 # AUDIOBOOK_SWEEP_MODE = "shadow" below, so the first ticks compute a plan and
 # write nothing — a new instance must not start ENFORCING a stale sweep against
-# a catalog nobody has looked at yet. This tick costs one conditional GET and
+# a catalog nobody has looked at yet. This tick costs one GET of about 1.6 MB and
 # spends no money.
 [env.${i}.triggers]
 crons = ["${cron}", "${audiobookCron}"]
@@ -658,6 +658,10 @@ BILLING_POLICY = "off"
 # sweep marking every holding stale and the pages telling somebody they do not
 # own books that are on their shelf.
 AUDIOBOOK_SWEEP_MODE = "shadow"
+
+# The same tick's other half (series_volume, series_check), its own switch, same
+# three values, capped by the line above. Mirrors both existing instances.
+AUDIOBOOK_SERIES_MODE = "shadow"
 `;
 }
 

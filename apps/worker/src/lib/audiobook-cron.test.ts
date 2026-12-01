@@ -113,6 +113,37 @@ describe('the mode ships SHADOW on both instances, and never enforce by accident
   });
 });
 
+describe('AUDIOBOOK_SERIES_MODE — the series half, on both instances', () => {
+  /** One TABLE of the toml, comments out: a line in the wrong table is no line. */
+  const table = (name: string): string => {
+    const lines = toml.split(/\r?\n/);
+    const start = lines.indexOf(`[${name}]`);
+    assert.notEqual(start, -1, `wrangler.toml has no [${name}]`);
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((l) => /^\[/.test(l));
+    return (end === -1 ? rest : rest.slice(0, end)).filter((l) => !/^\s*#/.test(l)).join('\n');
+  };
+
+  for (const name of ['vars', 'env.friend.vars']) {
+    it(`[${name}] declares it exactly once, as "shadow"`, () => {
+      // Unset it resolves to `off` and that instance silently stops recording.
+      // "enforce" writes two tables STEP 11 never wrote: its own decision.
+      const values = [...table(name).matchAll(/^AUDIOBOOK_SERIES_MODE\s*=\s*"([^"]*)"/gm)].map(
+        (m) => m[1],
+      );
+      assert.deepEqual(values, ['shadow']);
+    });
+
+    it(`[${name}] carries AUDIOBOOK_SWEEP_MODE in the same table`, () => {
+      assert.match(table(name), /^AUDIOBOOK_SWEEP_MODE\s*=/m);
+    });
+  }
+
+  it('the toml has no third one', () => {
+    assert.equal([...toml.matchAll(/^AUDIOBOOK_SERIES_MODE\s*=/gm)].length, 2);
+  });
+});
+
 describe('the dispatcher knows both, and guesses at neither', () => {
   it('scheduled() branches on AUDIOBOOK_SWEEP_CRON by name', () => {
     assert.match(

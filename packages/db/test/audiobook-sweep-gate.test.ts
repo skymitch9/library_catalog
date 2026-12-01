@@ -20,7 +20,11 @@ import { strict as assert } from 'node:assert';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
 
-import { audiobookSweepGateCounts } from '../src/audiobook-holdings.ts';
+import {
+  audiobookSweepGateCounts,
+  lastFullSweepAttempt,
+  lastSuccessfulFullSweep,
+} from '../src/audiobook-holdings.ts';
 
 /** The narrow D1 surface the counter touches: prepare().first(). */
 function d1(db: DatabaseSync): D1Database {
@@ -176,5 +180,104 @@ describe('audiobookSweepGateCounts — the enforce gate, as a number', () => {
       seriesVolumeTicks: 0,
       cronPlanTicks: 0,
     });
+  });
+});
+
+/** A full tick's detail, as `finish` in audiobook-sweep-run.ts records it. */
+const full = (works: number | null, over: Record<string, unknown> = {}) => ({
+  detail: null,
+  scope: 'all',
+  dryRun: false,
+  plan: works === null ? null : { workCount: works },
+  ...over,
+});
+
+describe('lastSuccessfulFullSweep — the short-read baseline, and the alarm', () => {
+  it('none yet is null', async () => {
+    assert.equal(await lastSuccessfulFullSweep(fixture().d1), null);
+  });
+
+  for (const state of ['applied', 'in-sync', 'shadow']) {
+    it(`a full ${state} tick counts, with the works it read`, async () => {
+      const { db, d1: api } = fixture();
+      addRun(db, { trigger: 'cron', state, detail: full(441) });
+      const found = await lastSuccessfulFullSweep(api);
+      assert.deepEqual(found, {
+        trigger: 'cron',
+        startedAt: '2026-09-06 00:00:00',
+        finishedAt: '2026-09-06 00:00:01',
+        state,
+        workCount: 441,
+      });
+    });
+  }
+
+  it('the rows production already has — no dryRun key — count', async () => {
+    const { db, d1: api } = fixture();
+    const { dryRun: _gone, ...legacy } = full(441, { detail: 'shadow — nothing written (unchanged-replayed)' });
+    addRun(db, { trigger: 'cron', state: 'shadow', detail: legacy });
+    assert.equal((await lastSuccessfulFullSweep(api))?.workCount, 441);
+  });
+
+  it('🔴 nothing else counts', async () => {
+    const { db, d1: api } = fixture();
+    addRun(db, { trigger: 'cron', state: 'shadow', detail: full(441) });
+    addRun(db, { trigger: 'cron', state: 'failed', detail: full(10, { detail: 'stale cap: …' }) });
+    addRun(db, { trigger: 'cron', state: 'skipped', detail: full(null, { detail: 'unchanged' }) });
+    addRun(db, { trigger: 'on-add', state: 'applied', detail: full(11, { scope: 'works' }) });
+    addRun(db, { trigger: 'on-add', state: 'shadow', detail: full(12, { scope: 'works' }) });
+    addRun(db, { trigger: 'admin', state: 'shadow', detail: full(13, { dryRun: true }) });
+    addRun(db, {
+      trigger: 'admin',
+      state: 'shadow',
+      detail: { detail: 'dry run — nothing written', scope: 'all', plan: { workCount: 14 } },
+    });
+    addRun(db, { trigger: 'cron', state: 'shadow', detail: full(null) });
+    addRun(db, { trigger: 'cron', state: 'running', detail: undefined });
+    assert.equal((await lastSuccessfulFullSweep(api))?.workCount, 441);
+  });
+
+  it('the LATEST wins, a smaller one too', async () => {
+    const { db, d1: api } = fixture();
+    addRun(db, { trigger: 'cron', state: 'applied', detail: full(441) });
+    addRun(db, { trigger: 'admin', state: 'applied', detail: full(400) });
+    assert.equal((await lastSuccessfulFullSweep(api))?.workCount, 400);
+  });
+});
+
+describe('lastFullSweepAttempt — did the last full tick fail, and why', () => {
+  it('none yet is null', async () => {
+    assert.equal(await lastFullSweepAttempt(fixture().d1), null);
+  });
+
+  it('🔴 an on-add run and a rehearsal after it do not hide a failed tick', async () => {
+    const { db, d1: api } = fixture();
+    addRun(db, { trigger: 'cron', state: 'failed', detail: full(null, { detail: 'header: no author' }) });
+    addRun(db, { trigger: 'on-add', state: 'applied', detail: full(441, { scope: 'works' }) });
+    addRun(db, { trigger: 'admin', state: 'shadow', detail: full(441, { dryRun: true }) });
+    addRun(db, { trigger: 'admin', state: 'failed', detail: full(441, { dryRun: true, detail: 'stale cap' }) });
+    addRun(db, { trigger: 'admin', state: 'shadow', detail: { detail: 'dry run — nothing written' } });
+    assert.deepEqual(await lastFullSweepAttempt(api), {
+      trigger: 'cron',
+      startedAt: '2026-09-06 00:00:00',
+      state: 'failed',
+      detail: 'header: no author',
+    });
+  });
+
+  it('a tick that never finished is reported as running', async () => {
+    const { db, d1: api } = fixture();
+    addRun(db, { trigger: 'cron', state: 'applied', detail: full(441) });
+    addRun(db, { trigger: 'cron', state: 'running', detail: undefined });
+    const found = await lastFullSweepAttempt(api);
+    assert.equal(found?.state, 'running');
+    assert.equal(found?.detail, null);
+  });
+
+  it('a real admin run is an attempt like the cron’s', async () => {
+    const { db, d1: api } = fixture();
+    addRun(db, { trigger: 'cron', state: 'failed', detail: full(null, { detail: 'drift' }) });
+    addRun(db, { trigger: 'admin', state: 'applied', detail: full(441) });
+    assert.equal((await lastFullSweepAttempt(api))?.trigger, 'admin');
   });
 });

@@ -26,7 +26,7 @@
  * instance pair — once the CSV fetch and the shared parser exist, this costs one
  * function"*. The audiobook sweep's four-hourly tick
  * (`apps/worker/src/lib/audiobook-sweep-run.ts`) now plans this half from the
- * same parsed CSV it already fetches, under the same `AUDIOBOOK_SWEEP_MODE`.
+ * same parsed CSV it already fetches, under its own `AUDIOBOOK_SERIES_MODE`.
  *
  * 🔴 **This script is NEVER retired**, for the three reasons the audiobook
  * backfill's header gives: it is the only path that works when the Worker is

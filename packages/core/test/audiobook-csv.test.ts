@@ -12,9 +12,17 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { parseAudiobookCsv, parseCsv, type AudiobookRow } from '../src/audiobook-csv.js';
+import {
+  AUDIOBOOK_CSV_COLUMNS,
+  missingAudiobookColumns,
+  parseAudiobookCsv,
+  parseCsv,
+  type AudiobookRow,
+} from '../src/audiobook-csv.js';
 
 /** The 16 columns the live CSV carries, in the live order (measured 2026-09-05). */
 const HEADER =
@@ -164,5 +172,42 @@ describe('parseAudiobookCsv — the row mapping', () => {
     assert.notEqual(lf, crlf, 'the fixture must actually differ, or this proves nothing');
     assert.deepEqual(parseAudiobookCsv(crlf), parseAudiobookCsv(lf));
     assert.equal(parseAudiobookCsv(lf).length, 2);
+  });
+});
+
+describe('the columns the parser reads', () => {
+  const source = readFileSync(
+    fileURLToPath(new URL('../src/audiobook-csv.ts', import.meta.url).href),
+    'utf8',
+  );
+  const header = [...AUDIOBOOK_CSV_COLUMNS].join(',');
+
+  it('🔴 the list IS what the parser reads — a new `col(...)` call must join it', () => {
+    const read = new Set([...source.matchAll(/col\(r, '([^']+)'\)/g)].map((m) => m[1]));
+    assert.ok(read.size > 0, 'the pattern no longer finds the parser reading anything');
+    assert.deepEqual([...read].sort(), [...AUDIOBOOK_CSV_COLUMNS].sort());
+  });
+
+  it('a whole header misses nothing, whatever the order, the extras and the line ending', () => {
+    assert.deepEqual(missingAudiobookColumns(header), []);
+    assert.deepEqual(missingAudiobookColumns(`${header}\r\nrow`), []);
+    const shuffled = `extra,${[...AUDIOBOOK_CSV_COLUMNS].reverse().join(',')}`;
+    assert.deepEqual(missingAudiobookColumns(`${shuffled}\nrow`), []);
+  });
+
+  for (const name of AUDIOBOOK_CSV_COLUMNS) {
+    it(`names "${name}" when it is gone, and only it`, () => {
+      const rest = AUDIOBOOK_CSV_COLUMNS.filter((c) => c !== name).join(',');
+      assert.deepEqual(missingAudiobookColumns(`${rest}\n${name},x`), [name]);
+    });
+  }
+
+  it('compares as the parser looks up: no trim, no case fold', () => {
+    assert.deepEqual(missingAudiobookColumns(header.replace('author', ' author')), ['author']);
+    assert.deepEqual(missingAudiobookColumns(header.replace('author', 'Author')), ['author']);
+  });
+
+  it('reads the first line only: a data row cannot stand in for the header', () => {
+    assert.equal(missingAudiobookColumns(`a,b\n${header}`).length, AUDIOBOOK_CSV_COLUMNS.length);
   });
 });

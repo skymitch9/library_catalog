@@ -18,33 +18,44 @@
  * the reason that row ends on: **two audiobook-derived tables that fall out of
  * step is a worse bug than either being stale.**
  *
- * 🔴 **No second mode variable.** `AUDIOBOOK_SWEEP_MODE` expresses this half
- * exactly — `off` means no fetch at all, `shadow` means the plan is computed and
- * its counts recorded under `detail_json.seriesVolumes` with nothing written,
- * `enforce` means it is applied. A second switch would let one instance shadow
- * one half and enforce the other, which is a state nobody could read off
- * `/api/health` and nothing needs.
+ * 🔴 **Two switches, changed 2026-12-01.** Until then this paragraph argued for
+ * one: `AUDIOBOOK_SWEEP_MODE` decided both halves, because a second variable
+ * would allow a state nobody could read off `/api/health`. The series half now
+ * has its own, `AUDIOBOOK_SERIES_MODE` (off | shadow | enforce, fails closed to
+ * `off`), because the sweep is to REPLACE pipeline STEP 11 and this half is not
+ * part of what STEP 11 does:
+ *
+ * - it writes `series_volume` and `series_check`, tables STEP 11 has never
+ *   written, so enforcing the replacement would also have started something new;
+ * - its `series_check` upsert has no guard for a hand-made row (`series_volume`
+ *   protects `source = 'manual'`, `series_check` protects nothing);
+ * - it folds names by `normaliseTitle` alone and skips the series canon, so a
+ *   series can be recorded "never heard of" here while the holdings half, which
+ *   applies the canon, holds live rungs for it.
+ *
+ * The state that used to be unreadable is published:
+ * `/api/health` → `audiobookSweep.seriesVolumes.mode`. The switch only ever
+ * NARROWS: a tick whose own mode is `shadow` (or a dry run) writes nothing,
+ * whatever this one says. And the holdings half never reads it: what it plans,
+ * writes, records and answers is the same under all three values.
  *
  * ⚠️ The two halves share a TICK, not a FATE. Each is planned and applied in its
  * own `try`/batch, so a missing or unreadable `series_volume` table records
  * `seriesVolumes.detail` and leaves the holdings the work pages draw from
  * untouched.
  *
- * ## 🔴 SHADOW fetches unconditionally — added 2026-09-06
+ * ## 🔴 Every run fetches unconditionally — shadow since 2026-09-06, all since 2026-12-01
  *
- * A full-scope tick in `shadow` mode (and anything passed `force`) sends **no**
- * `If-None-Match`, so it cannot be answered `304` and always computes both
- * halves of the plan. `enforce` and `off` keep the conditional GET and keep the
- * `304` short-circuit.
- *
- * **Why:** shadow mode exists to produce evidence for the §8 phase-2 gate, and
- * for a day it produced none — W10-LIB-FLIP measured **3 run rows per instance,
- * 1 with a plan, 0 with `seriesVolumes`**, because the `304` return is upstream
- * of the parse, the D1 read and both planners. The input changes ≈3×/day, so the
- * gate's *"a week at four-hourly"* was really ~14 days. Shadow writes nothing to
- * any catalogue table in either case; the only thing the extra 1.4 MB buys is
- * the record, which is the whole point of the mode. The reasoning, and why a
- * stored-snapshot replay is impossible (0470 caches no rows), is at the fetch.
+ * No run sends `If-None-Match`, in any mode or scope. A `304` says the CSV did
+ * not change; it says nothing about OUR side. STEP 11 re-plans and heals on
+ * every run, and a conditional GET cannot: a library title edited, an alias
+ * added, an ingest that deferred its association, a batch that failed — all of
+ * them would have waited for the sibling catalog's next publish (median 14.8 h,
+ * up to 12 days). The on-add hook fetches too, because it has no rows to plan
+ * with otherwise (0470 caches none): measured 2026-12-01 on the main instance,
+ * every one of its 24 runs to date was answered `304` and planned nothing. The
+ * price is about 1.6 MB per run. The etag is still stored and recorded, as
+ * information: it is how a replay is told from news.
  *
  * ⚠️ A tick that fetched unconditionally and got the SAME body back records
  * `detail: "… (unchanged-replayed)"` and does **not** re-stamp the snapshot's
@@ -64,21 +75,25 @@
  * | # | Guard | Rule |
  * |---|---|---|
  * | 1 | **Zero audiobook rows** | abort, `failed: empty snapshot`, write nothing. The script's own check, ported exactly. Also the index Worker's rule: *"zero rows is a failed export, not an empty catalog"* |
- * | 2 | **Mass drift** | more than **3%** fewer rows than the last successful fetch aborts with `failed: drift` and BOTH numbers. Precedent: `drive_role_parity.py`'s `MASS_DRIFT_CAP=3`. A catalog does not lose 3% of its rows between ticks; a broken fetch does |
+ * | 2 | **Mass drift** | more than **3%** fewer rows than the last successful full run aborts with `failed: drift` and BOTH numbers. Precedent: `drive_role_parity.py`'s `MASS_DRIFT_CAP=3`. A catalog does not lose 3% of its rows between ticks; a broken fetch does. It must not block for ever on a REAL shrink, so an admin run with `acceptRows: <that exact count>` accepts that one count and re-baselines |
  * | 3 | **A scoped run stales nothing** | enforced in the planner as a TYPE, not here — `scope: { kind: 'works' }` produces zero stale entries and `packages/core/test/audiobook-sweep-scope.test.ts` pins it |
  * | 4 | **Zero WORKS read** | abort, `failed: empty-read`. ⚠️ Not in §6.2 — added because phase 0 measured it: one `--remote` run returned `0 work(s) in the REMOTE database` and **exited 0**, wrangler handing back an empty result set with no error. Re-running gave the full 411. In a Worker the same empty read reaches the stale sweep with nothing to reproduce, which is guard 1's disaster arriving through the other door |
+ * | 5 | **Header** | a CSV without one of the columns the parser reads aborts with `failed: header` before anything is parsed. A renamed column still yields every row, with that field empty in all of them, and drift sees nothing |
+ * | 6 | **Short read** | fewer than **95%** of the works the last successful full run read aborts with `failed: short-read`. Guard 4 only sees a read of zero. A real deletion that size is accepted by an admin run with `acceptWorks: <that exact count>` |
+ * | 7 | **Stale cap** | a full run that would mark stale more than the larger of **5 rows and 10%** of the live edition rows, or of the live rung rows, writes NOTHING and records `failed: stale cap` with both numbers. The last line: it does not care why the plan is wrong. One admin run with `allowStale: true` may pass it, that run only |
  *
- * ⚠️ **All four cover the series-volume half too**, and three of them for free:
- * it is planned downstream of guards 1, 2 and 4, so a zero-row CSV, a drifted
- * CSV or a zero-WORKS read has already returned with nothing written. Guard 3 it
+ * ⚠️ **All of them cover the series-volume half too**, and most of them for free:
+ * it is planned after every guard has passed, so a refused
+ * tick has already returned with nothing written. Guard 3 it
  * gets in its own form — a scoped run plans NONE of it, because a
  * `series_check` row is a per-series claim that a source was consulted and a run
  * that looked at one book has consulted nothing about the rest.
  *
- * ⚠️ **The snapshot is written only AFTER the guards pass.** A snapshot written
- * from a refused fetch would poison the drift baseline: the next tick would
- * compare against the broken number, find no drift, and sail through. Guard 2
- * would have destroyed itself on first use.
+ * ⚠️ **The snapshot is written only by a full run that SUCCEEDED** — in `enforce`
+ * after the holdings batch landed, in `shadow` after the whole plan was computed.
+ * Never by a refused fetch, an on-add run, a rehearsal, or a tick whose batch
+ * failed. A snapshot from any of those would poison the drift baseline: the next
+ * tick would compare against a number no full run ever stood behind.
  *
  * ## ⚠️ It never throws — and that is a promise to `scheduled()`
  *
@@ -100,10 +115,10 @@
  * — which is exactly what step 6 of §9 specifies. There is no row store, so
  * there is nothing warm to read.
  *
- * The choice made here, and why: **the scoped run fetches, conditionally, like
- * the cron does.** §4.3's objection to fetching was that it would slow the add;
+ * The choice made here, and why: **the scoped run fetches, like the cron does.**
+ * §4.3's objection to fetching was that it would slow the add;
  * `ctx.waitUntil` already answers that, because the person's response has gone
- * out before any of this starts. What is genuinely spent is one 1.4 MB GET per
+ * out before any of this starts. What is genuinely spent is one 1.6 MB GET per
  * book added — and books are added a handful of times a day, against a cron that
  * fetches six times a day regardless. Paying that to close the owner's *"it
  * didn't associate right away"* is the trade the whole route exists to make.
@@ -115,22 +130,25 @@
 
 import {
   groupWorkAliases,
+  missingAudiobookColumns,
   parseAudiobookCsv,
   planAudiobookSweep,
   planSeriesVolumes,
+  type AudiobookRow,
   type SeriesVolumePlan,
   type SweepPlan,
   type SweepScope,
+  type SweepWork,
 } from '@lc/core';
 import {
   applyAudiobookSweepPlan,
   applySeriesVolumePlan,
   finishAudiobookSweepRun,
+  lastSuccessfulFullSweep,
   readAudiobookSnapshot,
   readAudiobookSweepInputs,
   readSeriesVolumeRows,
   saveAudiobookSnapshot,
-  seriesVolumeStatements,
   startAudiobookSweepRun,
   type AudiobookSweepTrigger,
 } from '@lc/db';
@@ -143,9 +161,9 @@ import type { Env } from '../env.js';
  * does not know, so a drift makes the sweep stop firing while both files still
  * look correct. `audiobook-cron.test.ts` reads the toml and proves it.
  *
- * **Four-hourly, not hourly**: the sibling catalog's CSV changes ≈3×/day, so an
- * hourly tick would conditional-GET 24 times for three real changes. Six ticks
- * comfortably cover three writes.
+ * **Four-hourly, not hourly**: the sibling catalog's CSV changes less than once a
+ * day, and every tick fetches and plans the whole of it. Six a day bound how long
+ * a library-side edit waits to be healed.
  *
  * **Minute 23**, and neither `:00` nor `:07`. Not `:00` because the whole world
  * fires there (the details sweep's own comment says so); not `:07` because that
@@ -182,6 +200,25 @@ export const AUDIOBOOK_CSV_URL = 'https://audiobooks.heygabi.ai/catalog.csv';
 export const MASS_DRIFT_CAP_PERCENT = 3;
 
 /**
+ * How few works a read may return, as a share of what the last successful full
+ * run read, before it is a short read rather than a smaller catalogue. Percent.
+ */
+export const SHORT_READ_FLOOR_PERCENT = 95;
+
+/**
+ * The stale cap: a full run may mark stale at most the larger of these two, per
+ * table. The row floor keeps a small table workable (two of twelve rungs going
+ * away is an ordinary edit); the percentage is what protects a real one.
+ */
+export const STALE_CAP_ROWS = 5;
+export const STALE_CAP_PERCENT = 10;
+
+/** Would marking `stales` of `live` rows stale go over the cap? Strictly more than. */
+export function overStaleCap(stales: number, live: number): boolean {
+  return stales > Math.max(STALE_CAP_ROWS, (live * STALE_CAP_PERCENT) / 100);
+}
+
+/**
  * 🔴 **The `enforce` gate, as a number — one home for it.**
  *
  * *"≥42 shadow ticks with ZERO divergences on BOTH halves"*, from §8 phase 2 of
@@ -192,7 +229,7 @@ export const MASS_DRIFT_CAP_PERCENT = 3;
  * 2026-09-06, when *"42"* was quoted back as if it were a reading.
  *
  * ⚠️ It is 42 because the gate was written as *"a week at four-hourly"*. The
- * arithmetic only holds now that shadow fetches unconditionally; while every
+ * arithmetic only holds because shadow fetches unconditionally; while every
  * tick could `304`, six ticks a day bought about three.
  */
 export const AUDIOBOOK_SWEEP_GATE_TICKS = 42;
@@ -205,12 +242,13 @@ const FETCH_TIMEOUT_MS = 20_000;
  * only on measured equality and never as a side effect of an unrelated deploy.
  *
  * - **`off`** — costs nothing and asks nothing. No fetch, no run row.
- * - **`shadow`** — computes BOTH plans and **writes nothing** to the holding
- *   tables or to `series_volume`/`series_check`; the counts land in
- *   `audiobook_sweep_run.detail_json` (`plan` and `seriesVolumes`), which is what
- *   makes a shadow tick evidence rather than a no-op. STEP 11 of the audiobook
- *   pipeline and `npm run backfill:series-volumes` are still doing the writing.
- * - **`enforce`** — both plans are applied.
+ * - **`shadow`** — computes the plan and **writes nothing** to the holding tables;
+ *   the counts land in `audiobook_sweep_run.detail_json` (`plan`, and
+ *   `seriesVolumes` for the other half), which is what makes a shadow tick
+ *   evidence rather than a no-op. STEP 11 of the audiobook pipeline is still doing
+ *   the writing.
+ * - **`enforce`** — the holdings plan is applied. Whether the series half is too
+ *   is `AUDIOBOOK_SERIES_MODE`'s decision.
  */
 export type AudiobookSweepMode = 'off' | 'shadow' | 'enforce';
 
@@ -230,6 +268,21 @@ export function audiobookSweepMode(env: Pick<Env, 'AUDIOBOOK_SWEEP_MODE'>): Audi
 }
 
 /**
+ * The series half's own switch, as it takes effect. Fails closed like the one
+ * above, and is capped by it: a tick that writes no holdings (`off`, `shadow`)
+ * writes no series rows either, so `shadow — nothing written` stays true of the
+ * whole tick. This is the value `/api/health` publishes.
+ */
+export function audiobookSeriesMode(
+  env: Pick<Env, 'AUDIOBOOK_SWEEP_MODE' | 'AUDIOBOOK_SERIES_MODE'>,
+): AudiobookSweepMode {
+  const own = audiobookSweepMode({ AUDIOBOOK_SWEEP_MODE: env.AUDIOBOOK_SERIES_MODE });
+  const sweep = audiobookSweepMode(env);
+  if (own === 'off' || sweep === 'off') return 'off';
+  return own === 'enforce' && sweep === 'enforce' ? 'enforce' : 'shadow';
+}
+
+/**
  * What a tick decided.
  *
  * ⚠️ `state` is the vocabulary `audiobook_sweep_run.state` stores, and it is
@@ -241,7 +294,7 @@ export type SweepRunState = 'applied' | 'shadow' | 'in-sync' | 'skipped' | 'fail
 
 export interface AudiobookSweepRunResult {
   state: SweepRunState;
-  /** One phrase: 'unchanged', 'empty snapshot', 'drift', 'empty-read', 'mode off', … */
+  /** One phrase: 'empty snapshot', 'header', 'drift', 'empty-read', 'short-read', 'stale cap', 'mode off', … */
   detail: string | null;
   trigger: AudiobookSweepTrigger;
   mode: AudiobookSweepMode;
@@ -249,7 +302,7 @@ export interface AudiobookSweepRunResult {
   runId: number | null;
   /** Counts only — see `planCounts`. Null when no plan was computed. */
   plan: PlanCounts | null;
-  /** What was actually written. Null in shadow, in a dry run, and on a refusal. */
+  /** Holdings written. Null in shadow, in a dry run, in sync, and on a refusal. */
   written: { statements: number; transitions: number } | null;
   /**
    * The OTHER half of the same tick — `series_volume` / `series_check`. Null
@@ -386,21 +439,25 @@ export interface AudiobookSweepRunOptions {
    */
   dryRun?: boolean;
   /**
-   * 🔴 **Skip `If-None-Match` — fetch the body whatever the etag says.**
-   *
-   * The admin route's `force`, and the answer to the thing that broke the
-   * phase-1 gate on 2026-09-06: `dryRun` is documented as *"the ONLY way to
-   * answer the phase-1 gate"* and it could not, because it sent the stored etag
-   * like everything else and the origin answered `304`. A rehearsal that
-   * returns `plan: null` is not an instrument.
-   *
-   * ⚠️ It changes **what is fetched, never what is written.** `dryRun` and the
-   * mode ladder still decide that. `force` on its own in `enforce` mode is a
-   * real run against a body that may be byte-identical to the last one — which
-   * is safe (the sweep is idempotent) but is not a rehearsal; pass `dryRun`
-   * too if that is what you meant.
+   * Accepted and without effect since 2026-12-01: it used to skip
+   * `If-None-Match`, and no run sends one any more. Kept so that the documented
+   * `{"dryRun":true,"force":true}` goes on meaning what it says.
    */
   force?: boolean;
+  /**
+   * Let THIS run past the stale cap. Honoured for `trigger: 'admin'` only, and
+   * for nothing but the cap: every other guard still applies.
+   */
+  allowStale?: boolean;
+  /**
+   * Let THIS run past the drift guard, if and only if the catalogue has exactly
+   * this many rows. A run that then succeeds in full re-baselines on it. Honoured
+   * for `trigger: 'admin'` only. The exact count, not a yes: a yes given for one
+   * shrink must not cover a broken body that arrives a second later.
+   */
+  acceptRows?: number | undefined;
+  /** The same for the short-read guard: exactly this many works. Admin only. */
+  acceptWorks?: number | undefined;
 }
 
 /**
@@ -413,6 +470,12 @@ export async function runAudiobookSweep(
   const trigger = opts.trigger;
   const mode = audiobookSweepMode(env);
   const scope: SweepScope = opts.scope ?? { kind: 'all' };
+  const dryRun = opts.dryRun === true;
+  // The overrides belong to a person at the admin route. A cron or an on-add run
+  // that carried one is a bug, and it does not get through.
+  const allowStale = trigger === 'admin' && opts.allowStale === true;
+  const acceptRows = trigger === 'admin' ? opts.acceptRows : undefined;
+  const acceptWorks = trigger === 'admin' ? opts.acceptWorks : undefined;
 
   const base = {
     trigger,
@@ -452,6 +515,8 @@ export async function runAudiobookSweep(
           trigger,
           mode,
           scope: scope.kind,
+          dryRun,
+          seriesMode: audiobookSeriesMode(env),
           plan: full.plan,
           written: full.written,
           seriesVolumes: full.seriesVolumes,
@@ -467,77 +532,51 @@ export async function runAudiobookSweep(
   };
 
   try {
-    const previous = await readAudiobookSnapshot(env.DB).catch(() => null);
+    // ⚠️ Not caught: "could not read the baseline" is not "there is none". A
+    // swallowed error here would switch the drift guard off for that tick.
+    const previous = await readAudiobookSnapshot(env.DB);
 
     // ── The fetch ─────────────────────────────────────────────────────────
     //
-    // 🔴 **SHADOW FETCHES UNCONDITIONALLY. Enforce does not.** Added 2026-09-06
-    // after W10-LIB-FLIP measured what shadow mode had actually produced in a
-    // day of running: **1 tick with a plan and 0 carrying `seriesVolumes`, out
-    // of 3, on both instances.** The conditional GET is what makes a tick cheap,
-    // and it is also what made shadow mode — whose ENTIRE PURPOSE is evidence —
-    // produce none, because a `304` returns below, upstream of the parse, the D1
-    // read, the planner and both halves of the plan. The sibling CSV changes
-    // ≈3×/day, so *"42 ticks = a week at four-hourly"* was really ~14 days of
-    // waiting on somebody else's publish schedule.
-    //
-    // ⚠️ **The 304 short-circuit is KEPT for `enforce` (and `off`), deliberately.**
-    // There the conditional GET is exactly right: nothing changed means nothing
-    // to write, and re-planning to discover that costs 1.4 MB to reach the same
-    // batch of zero statements. Shadow writes nothing either way, so the only
-    // thing it can spend bandwidth on is the record — which is the thing being
-    // asked for.
-    //
-    // ⚠️ **Full-scope only.** The on-add hook's scoped run plans no series
-    // volumes at all (guard 3) and therefore generates no gate evidence, so
-    // making every book somebody adds pull 1.4 MB would buy nothing. It keeps
-    // the conditional GET in every mode.
-    //
-    // 🔴 **Why not replay the STORED snapshot instead of re-fetching?** Because
-    // there is nothing to replay: migration 0470's `audiobook_snapshot` holds an
-    // `etag`, a `fetched_at` and a `row_count` — *"⚠️ Neither table is a cache of
-    // the CSV"*, in the migration's own words. There are no rows in the database
-    // to plan over, so an unconditional fetch is the smallest honest way to get
-    // a plan out of a quiet input.
-    const unconditional = opts.force === true || (mode === 'shadow' && scope.kind === 'all');
-    const conditionalEtag = unconditional ? null : (previous?.etag ?? null);
-
+    // 🔴 **No `If-None-Match`, in any mode or scope.** See the header: a `304` is
+    // a fact about the CSV, and what has to be healed may be on our side. There
+    // is nothing stored to plan over instead: 0470's `audiobook_snapshot` holds an
+    // `etag`, a `fetched_at` and a `row_count`, no rows.
     let res: Response;
     try {
-      res = await fetch(AUDIOBOOK_CSV_URL, {
-        headers: conditionalEtag ? { 'If-None-Match': conditionalEtag } : {},
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      });
+      res = await fetch(AUDIOBOOK_CSV_URL, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     } catch (err) {
       return finish({ ...base, state: 'failed', detail: `fetch failed: ${message(err)}` });
     }
 
-    if (res.status === 304) {
-      // Nothing has changed since the last body we read, so there is nothing to
-      // re-plan. ⚠️ Not `in-sync`: `in-sync` is a claim about the CATALOG and
-      // this is a claim about the CSV — they are different facts, and conflating
-      // them would hide a holding table that had drifted while the source stood
-      // still.
-      //
-      // ⚠️ Only reachable when the GET was conditional — i.e. `enforce`/`off`, or
-      // a scoped on-add run. A full-scope shadow tick and anything with `force`
-      // sent no `If-None-Match` and cannot be answered `304`.
-      return finish({
-        ...base,
-        state: 'skipped',
-        detail: 'unchanged',
-        snapshot: previous ? { etag: previous.etag, rowCount: previous.rowCount } : null,
-      });
-    }
-
     if (!res.ok) {
-      // ⚠️ Recorded, never thrown. An origin error is news, not an exception.
+      // ⚠️ Recorded, never thrown. An origin error is news, not an exception. A
+      // `304` nobody asked for lands here too: it carries no rows, so nothing was
+      // checked, and calling it `skipped` would let the sweep stop in silence.
       return finish({ ...base, state: 'failed', detail: `origin answered ${res.status}` });
     }
 
     const text = await res.text().catch(() => '');
-    const audiobooks = parseAudiobookCsv(text);
     const etag = res.headers.get('etag');
+
+    // ── Guard 5: a column the parser reads is missing ─────────────────────
+    //
+    // Before anything is parsed: the parser does not mind, it returns every row
+    // with that field empty. A body of nothing at all is left to guard 1, whose
+    // name for it is the better one.
+    const missing = text.trim() === '' ? [] : missingAudiobookColumns(text);
+    if (missing.length > 0) {
+      return finish({
+        ...base,
+        state: 'failed',
+        detail:
+          `header: the audiobook catalogue has no column ${missing.join(', ')}. Nothing was` +
+          ' written. Either the body is not the catalogue, or its columns were renamed:' +
+          ' then AUDIOBOOK_CSV_COLUMNS and the parser have to follow.',
+      });
+    }
+
+    const audiobooks = parseAudiobookCsv(text);
 
     // ── Guard 1: zero rows is a failure, not an empty catalog ─────────────
     if (audiobooks.length === 0) {
@@ -548,17 +587,28 @@ export async function runAudiobookSweep(
       });
     }
 
+    /** What an admin override let through. Ends up in the recorded detail. */
+    const notes: string[] = [];
+
     // ── Guard 2: mass drift ───────────────────────────────────────────────
     if (previous && previous.rowCount > 0) {
       const floor = previous.rowCount * (1 - MASS_DRIFT_CAP_PERCENT / 100);
       if (audiobooks.length < floor) {
-        return finish({
-          ...base,
-          state: 'failed',
-          detail: `drift: ${audiobooks.length} rows against ${previous.rowCount} last time` +
-            ` (cap ${MASS_DRIFT_CAP_PERCENT}%)`,
-          snapshot: { etag, rowCount: audiobooks.length },
-        });
+        const numbers =
+          `${audiobooks.length} rows against ${previous.rowCount} last time` +
+          ` (cap ${MASS_DRIFT_CAP_PERCENT}%)`;
+        if (acceptRows !== audiobooks.length) {
+          return finish({
+            ...base,
+            state: 'failed',
+            detail:
+              `drift: ${numbers}. Nothing was written. If the audiobook catalogue really` +
+              ` shrank, an admin run with {"acceptRows":${audiobooks.length}} accepts exactly` +
+              ' that count once and makes it the new baseline.',
+            snapshot: { etag, rowCount: audiobooks.length },
+          });
+        }
+        notes.push(`drift accepted: ${numbers}`);
       }
     }
 
@@ -568,6 +618,27 @@ export async function runAudiobookSweep(
     // ── Guard 4: a zero-WORKS read is a refused run, not a stale sweep ────
     if (rows.works.length === 0) {
       return finish({ ...base, state: 'failed', detail: 'empty-read' });
+    }
+
+    // ── Guard 6: a works read far smaller than the last full run's ────────
+    const lastFull = await lastSuccessfulFullSweep(env.DB);
+    if (lastFull && rows.works.length * 100 < lastFull.workCount * SHORT_READ_FLOOR_PERCENT) {
+      const numbers =
+        `${rows.works.length} works against ${lastFull.workCount} last time` +
+        ` (floor ${SHORT_READ_FLOOR_PERCENT}%)`;
+      if (acceptWorks !== rows.works.length) {
+        const again = notes.length > 0 ? `"acceptRows":${audiobooks.length},` : '';
+        return finish({
+          ...base,
+          state: 'failed',
+          detail:
+            `short-read: ${numbers}. Nothing was written. If the works really were removed,` +
+            ` an admin run with {${again}"acceptWorks":${rows.works.length}} accepts exactly` +
+            ' that count once.',
+          snapshot: { etag, rowCount: audiobooks.length },
+        });
+      }
+      notes.push(`short read accepted: ${numbers}`);
     }
 
     const plan = planAudiobookSweep({
@@ -586,65 +657,55 @@ export async function runAudiobookSweep(
 
     const counts = planCounts(plan);
 
-    // ── The OTHER half of the same tick — `series_volume` / `series_check` ──
+    // ── Guard 7: the stale cap ────────────────────────────────────────────
     //
-    // Platform inventory §7 row #2. It reads the SAME parsed CSV and the SAME
-    // works, so it costs one D1 read and no second fetch — and the two
-    // audiobook-derived tables cannot fall out of step, which was the argument
-    // for folding it in here rather than giving it a cron of its own.
-    //
-    // 🔴 **Guard 3, applied to this half: a scoped run plans NONE of it.** The
-    // audiobook half's scoped form has a type-level reason to be safe (zero
-    // stale entries); this half's reason is different and needs saying: a
-    // `series_check` row is a per-series claim that a source was consulted, and
-    // a run that looked at one book has not consulted anything about the rest of
-    // the catalogue. The cron owns it. Guards 1, 2 and 4 are inherited whole —
-    // this code is downstream of all three, so a zero-row CSV, a drifted CSV or
-    // a zero-WORKS read has already returned above with nothing written.
-    let seriesPlan: SeriesVolumePlan | null = null;
-    let seriesVolumes: SeriesVolumeRunCounts;
-    if (scope.kind !== 'all') {
-      seriesVolumes = { planned: null, written: null, detail: 'scoped run — the cron owns this half' };
-    } else {
-      try {
-        const existingVolumes = await readSeriesVolumeRows(env.DB);
-        seriesPlan = planSeriesVolumes({
-          works: rows.works,
-          audiobooks,
-          existing: existingVolumes,
+    // The last line, and the only one that does not ask WHY the plan looks the
+    // way it does. A scoped run stales nothing, so it cannot meet it. It applies
+    // in shadow and in a dry run too (with the counts on the row), so a rehearsal
+    // before the flip shows exactly what the real tick would refuse.
+    const liveEditions = rows.existingEditions.filter((r) => !r.staleAt).length;
+    const liveRungs = rows.existingRungs.filter((r) => !r.staleAt).length;
+    if (
+      scope.kind === 'all' &&
+      (overStaleCap(plan.editionStales.length, liveEditions) ||
+        overStaleCap(plan.rungStales.length, liveRungs))
+    ) {
+      const numbers =
+        `${plan.editionStales.length} of ${liveEditions} live editions and` +
+        ` ${plan.rungStales.length} of ${liveRungs} live rungs`;
+      if (!allowStale) {
+        const again = notes.length > 0 ? ' beside the accept flag this run needed' : '';
+        return finish({
+          ...base,
+          state: 'failed',
+          detail:
+            `stale cap: this run would mark ${numbers} stale (cap: the larger of` +
+            ` ${STALE_CAP_ROWS} rows and ${STALE_CAP_PERCENT}%). Nothing was written. Find out` +
+            ' why first; if the change is real, one admin run with {"allowStale":true}' +
+            `${again} applies it.`,
+          plan: counts,
+          snapshot: { etag, rowCount: audiobooks.length },
         });
-        seriesVolumes = { planned: seriesVolumePlanCounts(seriesPlan), written: null, detail: null };
-      } catch (err) {
-        // ⚠️ Recorded, never thrown, and it does NOT fail the audiobook half.
-        // The two halves share a tick, not a fate: a `series_volume` table that
-        // is missing or unreadable is no reason to withhold the holdings the
-        // work pages draw from.
-        seriesPlan = null;
-        seriesVolumes = { planned: null, written: null, detail: `series volumes failed: ${message(err)}` };
       }
+      notes.push(`stale cap passed: ${numbers}`);
     }
 
-    // 🔴 **A REPLAY: an unconditional GET that brought back the body we already
-    // had.** The etag matched and the parse produced the same number of rows, so
-    // this plan was computed over an input that has not moved since the last
-    // fetch. It is still evidence — the planner really ran, over the really-live
-    // CSV, and both halves really produced counts — but a reader must be able to
-    // tell it from a tick that saw something new, or *"42 shadow ticks"* would
+    // 🔴 **A REPLAY: the same body as last time.** The etag matched and the parse
+    // produced the same number of rows, so this plan was computed over a CSV that
+    // has not moved since the last successful full run. It is still evidence —
+    // the planner really ran, over the really-live CSV — but a reader must be able
+    // to tell it from a tick that saw something new, or *"42 shadow ticks"* would
     // silently become *"42 readings of one CSV"*.
-    //
-    // ⚠️ It is deliberately NOT enough that `unconditional` is true: a forced
-    // fetch that brings back a CHANGED body is an ordinary tick, and calling it
-    // a replay would be the lie in the other direction.
     const replayed =
-      unconditional &&
       previous !== null &&
       etag !== null &&
       previous.etag !== null &&
       etag === previous.etag &&
       audiobooks.length === previous.rowCount;
 
-    // ⚠️ Only now. A snapshot written before the guards would poison the drift
-    // baseline for every tick after it.
+    // ⚠️ Called only once a FULL run has succeeded, at the two places below where
+    // that is true. A snapshot from anything less would poison the drift baseline
+    // for every tick after it.
     //
     // ⚠️ **And not at all on a replay.** `fetched_at` answers *"how old is our
     // picture of the sibling catalog"* — the migration says so in as many words,
@@ -653,77 +714,78 @@ export async function runAudiobookSweep(
     // forever and destroy the one signal that says the sibling pipeline has
     // stopped publishing. `etag` and `row_count` are identical by definition
     // here, so the write would change nothing else.
-    if (!replayed) {
-      await saveAudiobookSnapshot(env.DB, { etag, rowCount: audiobooks.length }).catch(() => {});
-    }
+    //
+    // A failed save is recorded, not thrown: the holdings have landed, and the
+    // old baseline simply stays for the next tick.
+    const saveBaseline = async (): Promise<void> => {
+      if (scope.kind !== 'all' || dryRun || replayed) return;
+      try {
+        await saveAudiobookSnapshot(env.DB, { etag, rowCount: audiobooks.length });
+      } catch (err) {
+        notes.push(`snapshot not saved: ${message(err)}`);
+      }
+    };
 
-    if (mode === 'shadow' || opts.dryRun) {
+    /** The other half. Always LAST: nothing it does can precede a holdings write. */
+    const seriesHalf = (): Promise<SeriesVolumeRunCounts> =>
+      runSeriesHalf(env, {
+        scope,
+        works: rows.works,
+        audiobooks,
+        write: mode === 'enforce' && !dryRun,
+      });
+
+    const detailOf = (lead: string | null): string | null =>
+      [...(lead ? [lead] : []), ...notes].join('; ') || null;
+
+    if (mode === 'shadow' || dryRun) {
+      await saveBaseline();
+      const seriesVolumes = await seriesHalf();
       return finish({
         ...base,
         state: 'shadow',
         // ⚠️ The `(unchanged-replayed)` suffix is the distinguishing marker, and
         // it is in `detail` because `detail` is where every other silence in
         // this function is told apart — the runbook's silence table reads this
-        // one field. `unchanged` (a 304) and `unchanged-replayed` (a full fetch
-        // of an unchanged body, which DID compute a plan) are opposite facts
-        // about the same quiet input.
-        detail:
-          `${opts.dryRun ? 'dry run' : 'shadow'} — nothing written` +
-          (replayed ? ' (unchanged-replayed)' : ''),
+        // one field.
+        detail: detailOf(
+          `${dryRun ? 'dry run' : 'shadow'} — nothing written` +
+            (replayed ? ' (unchanged-replayed)' : ''),
+        ),
         plan: counts,
         seriesVolumes,
         snapshot: { etag, rowCount: audiobooks.length },
       });
     }
 
-    const seriesStatements = seriesPlan ? seriesVolumeStatements(seriesPlan).length : 0;
-
+    // ⚠️ The holdings' own verdict, and only theirs. It used to count the series
+    // statements too; a state that moved with AUDIOBOOK_SERIES_MODE would make the
+    // holdings half read differently under a switch that is not its own. What the
+    // series half did stands beside it, in `seriesVolumes.written`.
     const nothingToDo =
       plan.editionUpserts.length === 0 &&
       plan.editionStales.length === 0 &&
       plan.rungUpserts.length === 0 &&
-      plan.rungStales.length === 0 &&
-      // ⚠️ Both halves, or `in-sync` would be a lie the moment the holdings were
-      // steady and a new series volume had appeared.
-      seriesStatements === 0;
+      plan.rungStales.length === 0;
 
-    if (nothingToDo) {
-      return finish({
-        ...base,
-        state: 'in-sync',
-        detail: null,
-        plan: counts,
-        seriesVolumes,
-        snapshot: { etag, rowCount: audiobooks.length },
-      });
-    }
+    // One batch, and it throws when it fails: the catch below records it, and
+    // neither the snapshot nor the series half is reached.
+    const written = nothingToDo
+      ? null
+      : await applyAudiobookSweepPlan(env.DB, plan, {
+          trigger,
+          existingEditions: rows.existingEditions,
+        });
 
-    // ⚠️ Called even when only the series half has work: an empty plan batches
-    // nothing (`applyAudiobookSweepPlan` skips the batch at zero statements) and
-    // reports zero, which is cheaper than a second branch that could drift.
-    const written = await applyAudiobookSweepPlan(env.DB, plan, {
-      trigger,
-      existingEditions: rows.existingEditions,
-    });
-
-    if (seriesPlan && seriesStatements > 0) {
-      try {
-        const applied = await applySeriesVolumePlan(env.DB, seriesPlan);
-        seriesVolumes = { ...seriesVolumes, written: applied.statements };
-      } catch (err) {
-        // Same reasoning as the planning catch: one half failing is recorded,
-        // it does not un-write the other. ⚠️ Its own batch, so a `series_volume`
-        // failure cannot roll back holdings that landed correctly.
-        seriesVolumes = { ...seriesVolumes, written: 0, detail: `series volumes failed: ${message(err)}` };
-      }
-    }
+    await saveBaseline();
+    const seriesVolumes = await seriesHalf();
 
     return finish({
       ...base,
-      state: 'applied',
-      detail: null,
+      state: nothingToDo ? 'in-sync' : 'applied',
+      detail: detailOf(null),
       plan: counts,
-      written: { statements: written.statements, transitions: written.transitions },
+      written: written && { statements: written.statements, transitions: written.transitions },
       seriesVolumes,
       snapshot: { etag, rowCount: audiobooks.length },
     });
@@ -731,6 +793,61 @@ export async function runAudiobookSweep(
     // Belt and braces. Everything above is already caught; this is here because
     // the one guarantee this function makes to `scheduled()` is that it settles.
     return finish({ ...base, state: 'failed', detail: `sweep failed: ${message(err)}` });
+  }
+}
+
+/**
+ * The series-volume half of one tick: `series_volume` / `series_check`.
+ *
+ * Platform inventory §7 row #2. It reads the SAME parsed CSV and the SAME works,
+ * so it costs one D1 read and no second fetch. It is called after the holdings
+ * half is finished and it settles whatever happens, so nothing here can change
+ * what that half wrote or said: a `series_volume` table that is missing or
+ * unreadable is no reason to withhold the holdings the work pages draw from.
+ *
+ * 🔴 **Guard 3, applied to this half: a scoped run plans NONE of it.** A
+ * `series_check` row is a per-series claim that a source was consulted, and a run
+ * that looked at one book has not consulted anything about the rest of the
+ * catalogue. The cron owns it. The other guards are inherited whole: a refused
+ * tick has returned before it gets here.
+ */
+async function runSeriesHalf(
+  env: Env,
+  input: {
+    scope: SweepScope;
+    works: readonly SweepWork[];
+    audiobooks: readonly AudiobookRow[];
+    /** The tick itself is allowed to write: `enforce`, and not a rehearsal. */
+    write: boolean;
+  },
+): Promise<SeriesVolumeRunCounts> {
+  if (input.scope.kind !== 'all') {
+    return { planned: null, written: null, detail: 'scoped run — the cron owns this half' };
+  }
+  const mode = audiobookSeriesMode(env);
+  if (mode === 'off') {
+    return { planned: null, written: null, detail: 'series mode off' };
+  }
+
+  const writes = mode === 'enforce' && input.write;
+  let planned: SeriesVolumePlanCounts | null = null;
+  try {
+    const plan = planSeriesVolumes({
+      works: input.works,
+      audiobooks: input.audiobooks,
+      existing: await readSeriesVolumeRows(env.DB),
+    });
+    planned = seriesVolumePlanCounts(plan);
+    if (!writes || plan.writes.length === 0) return { planned, written: null, detail: null };
+    // ⚠️ Its own batch, after the holdings': the two share a tick, not a fate.
+    const applied = await applySeriesVolumePlan(env.DB, plan);
+    return { planned, written: applied.statements, detail: null };
+  } catch (err) {
+    return {
+      planned,
+      written: planned ? 0 : null,
+      detail: `series volumes failed: ${message(err)}`,
+    };
   }
 }
 
@@ -777,7 +894,8 @@ export type AssociationPolicy = 'per-work' | 'defer';
  * ever allowed to write.
  *
  * ⚠️ Nothing here can affect the response: the caller has already returned by
- * the time this runs, and `runAudiobookSweep` never rejects. A missing
+ * the time this runs, `runAudiobookSweep` never rejects, and a `waitUntil` that
+ * refuses the promise is caught. A missing
  * `ExecutionContext` (a unit test, an unusual host) is a skipped hook and a log
  * line, never a thrown error inside somebody's book-add.
  */
@@ -822,16 +940,24 @@ export function associateWorkAfterAdd(
     return;
   }
 
-  ctx.waitUntil(
-    runAudiobookSweep(c.env, { trigger: 'on-add', scope: { kind: 'works', ids: [workId] } }).then(
-      (run) =>
-        console.log(
-          JSON.stringify({ evt: 'audiobook_associate', policy, workId, state: run.state, detail: run.detail }),
-        ),
-      // Unreachable — `runAudiobookSweep` never rejects — and kept for the same
-      // reason `scheduled()` keeps its catch: an unhandled rejection in a
-      // background task is invisible in a way a request's never is.
-      (err) => console.error('audiobook associate failed', workId, err),
-    ),
+  const work = runAudiobookSweep(c.env, {
+    trigger: 'on-add',
+    scope: { kind: 'works', ids: [workId] },
+  }).then(
+    (run) =>
+      console.log(
+        JSON.stringify({ evt: 'audiobook_associate', policy, workId, state: run.state, detail: run.detail }),
+      ),
+    // Unreachable — `runAudiobookSweep` never rejects — and kept for the same
+    // reason `scheduled()` keeps its catch: an unhandled rejection in a
+    // background task is invisible in a way a request's never is.
+    (err) => console.error('audiobook associate failed', workId, err),
   );
+  try {
+    ctx.waitUntil(work);
+  } catch (err) {
+    // The book IS added; only its background association is not registered, and
+    // the next full tick heals that.
+    console.error('audiobook associate not registered', workId, err);
+  }
 }

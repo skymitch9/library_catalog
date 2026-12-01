@@ -4,7 +4,7 @@
  *
  * | Route | Does |
  * |---|---|
- * | `POST /api/admin/audiobooks/sweep` | run it now. Body `{ dryRun?: boolean, force?: boolean }` |
+ * | `POST /api/admin/audiobooks/sweep` | run it now. Body `{ dryRun?, force?, allowStale?, acceptRows?, acceptWorks? }` |
  * | `GET  /api/admin/audiobooks/sweep` | what the last run decided |
  *
  * ## ⚠️ `dryRun` is not a convenience — it is the instrument
@@ -15,14 +15,11 @@
  * same CSV?* A `POST … {"dryRun":true}` beside `npm run backfill:audiobooks --
  * --remote` is that comparison, and it costs nothing to run wrong.
  *
- * ## 🔴 …and `force` is what lets `dryRun` keep that promise
+ * ## `force` no longer does anything
  *
- * Added 2026-09-06, because for a day it could **not**. `runAudiobookSweep` sent
- * the stored etag, the origin answered `304`, and the rehearsal came back
- * `state: "skipped"`, `detail: "unchanged"`, **`plan: null`** — an instrument
- * that answers *"nothing to see"* when the question is *"what would you plan?"*
- * is not an instrument. `force: true` skips `If-None-Match`, so the body is
- * always fetched and a plan is always computed.
+ * It was added 2026-09-06 because a dry run was answered `304` and came back with
+ * `plan: null`. Since 2026-12-01 no run sends `If-None-Match`, so every dry run
+ * computes a plan. The flag is still accepted, so the documented command works.
  *
  * ```bash
  * curl -s -X POST https://library.heygabi.ai/api/admin/audiobooks/sweep \
@@ -30,10 +27,17 @@
  *   -d '{"dryRun":true,"force":true}'
  * ```
  *
- * ⚠️ **They are independent, and only `dryRun` decides whether anything is
- * written.** `force` alone, in `enforce` mode, is a REAL sweep over a body that
- * may be byte-identical to the last one — safe, because the sweep is idempotent,
- * but it is not a rehearsal. Pass both when a rehearsal is what you meant.
+ * ## The three flags that let ONE run past ONE guard
+ *
+ * | Flag | Past which guard | Strictness |
+ * |---|---|---|
+ * | `allowStale: true` | the stale cap | exactly `true` |
+ * | `acceptRows: <n>` | the >3% drift guard | a whole number equal to the rows the catalogue has NOW |
+ * | `acceptWorks: <n>` | the short-read guard | a whole number equal to the works the database has NOW |
+ *
+ * The refused run's `detail` names the flag and the number. Nothing is
+ * remembered: the next run meets every guard again, against the baseline this one
+ * left. Combined with `dryRun` they rehearse and write nothing.
  *
  * ## ⚠️ Never a bare status
  *
@@ -110,20 +114,34 @@ export const audiobookSweepRoutes = new Hono<AppBindings>()
     if (refusal) return refusal;
 
     const body = (await c.req.json().catch(() => null)) as
-      | { dryRun?: unknown; force?: unknown }
+      | {
+          dryRun?: unknown;
+          force?: unknown;
+          allowStale?: unknown;
+          acceptRows?: unknown;
+          acceptWorks?: unknown;
+        }
       | null;
     // ⚠️ Anything but an explicit `true` is a real run — a typo in the body must
     // never silently turn a requested write into a rehearsal, and the reverse
     // (a rehearsal read as a write) is the direction that can damage. So the
     // parse is strict and the default is the safe-to-repeat one only when asked.
     const dryRun = body?.dryRun === true;
-    // ⚠️ Parsed the same strict way, for a different reason: `force` costs 1.4 MB
-    // and a `"true"` string quietly meaning `false` would send somebody back to
-    // the `plan: null` this flag exists to end. It changes what is FETCHED, never
-    // what is written — `dryRun` and the mode ladder still own that.
     const force = body?.force === true;
+    // ⚠️ The overrides are parsed the same strict way, in the direction that
+    // refuses: a string, a `1`, a fraction is no override, and the guard stays up.
+    const allowStale = body?.allowStale === true;
+    const acceptRows = exactCount(body?.acceptRows);
+    const acceptWorks = exactCount(body?.acceptWorks);
 
-    const result = await runAudiobookSweep(c.env, { trigger: 'admin', dryRun, force });
+    const result = await runAudiobookSweep(c.env, {
+      trigger: 'admin',
+      dryRun,
+      force,
+      allowStale,
+      acceptRows,
+      acceptWorks,
+    });
 
     // ⚠️ 200 even for `state: 'failed'`, deliberately. The REQUEST succeeded and
     // the answer is the report; an HTTP error here would put a refused sweep and
@@ -168,6 +186,11 @@ export const audiobookSweepRoutes = new Hono<AppBindings>()
     });
   });
 
+/** A count somebody typed: a positive whole NUMBER, or it was not given. */
+function exactCount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 function describeDetail(detail: unknown): string | null {
   if (detail && typeof detail === 'object' && 'detail' in detail) {
     const value = (detail as { detail: unknown }).detail;
@@ -189,7 +212,7 @@ function describeState(state: string, detail: string | null): string {
     case 'applied':
       return 'The sweep ran and updated the catalogue.';
     case 'in-sync':
-      return 'The sweep ran and found nothing to change — the catalogue already agreed ' +
+      return 'The sweep ran and found no holding to change — the catalogue already agreed ' +
         'with the audiobook catalog.';
     case 'shadow':
       return 'The sweep computed the whole plan and wrote nothing. That is shadow mode ' +

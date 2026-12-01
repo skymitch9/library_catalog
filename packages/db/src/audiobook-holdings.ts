@@ -541,10 +541,11 @@ export async function readAudiobookSnapshot(db: D1Database): Promise<AudiobookSn
 /**
  * Record what we just read.
  *
- * ⚠️ Called ONLY after a body actually parsed and passed the guards. A snapshot
- * written from a refused fetch would poison the drift baseline: the next tick
- * would compare against the broken number and find no drift at all, which is
- * precisely the silence guard 2 exists to break.
+ * ⚠️ Called ONLY after a FULL run succeeded: in `enforce` after the holdings
+ * batch landed, in `shadow` after the whole plan was computed. Never by an
+ * on-add run, a rehearsal, a refused fetch or a failed batch. A snapshot written
+ * by any of those would poison the drift baseline: the next tick would compare
+ * against a number no full run ever stood behind.
  */
 export async function saveAudiobookSnapshot(
   db: D1Database,
@@ -577,8 +578,9 @@ export async function saveAudiobookSnapshot(
  * planner run and produce something to compare?"*, so both counters test for the
  * recorded object rather than for the verdict word.
  *
- * ⚠️ **The two counts are separate on purpose.** One switch enforces both
- * halves, so evidence for the holdings half is NOT evidence for the
+ * ⚠️ **The two counts are separate on purpose.** Each half has its own switch
+ * (`AUDIOBOOK_SWEEP_MODE`, `AUDIOBOOK_SERIES_MODE`) and evidence for the
+ * holdings half is NOT evidence for the
  * series-volume half — a scoped on-add run plans the first and deliberately
  * declines the second (guard 3), and every row written before 2026-09-05 has no
  * `seriesVolumes` key at all.
@@ -634,6 +636,96 @@ export interface AudiobookSweepRunRow {
   finishedAt: string | null;
   state: string;
   detail: unknown;
+}
+
+// ---------------------------------------------------------------------------
+// The FULL ticks: did one succeed, when, and why did the last one not?
+// ---------------------------------------------------------------------------
+
+/**
+ * A full-scope run that did its job: `applied` / `in-sync`, or a complete plan
+ * in `shadow`. One definition, two readers: the sweep's short-read guard (how
+ * many works did that run see?) and `/api/health` (how long ago was it?).
+ *
+ * An on-add run (`scope: 'works'`) and an admin rehearsal (`dryRun`) are
+ * neither: they looked at less, or were not the real thing. A rehearsal from
+ * before `detail_json.dryRun` existed is told by its words.
+ */
+const FULL_SUCCESS_SQL =
+  "SELECT \"trigger\", started_at, finished_at, state, json_extract(detail_json, '$.plan.workCount') AS works" +
+  ' FROM audiobook_sweep_run' +
+  " WHERE state IN ('applied', 'in-sync', 'shadow')" +
+  " AND json_extract(detail_json, '$.scope') = 'all'" +
+  " AND COALESCE(json_extract(detail_json, '$.dryRun'), 0) = 0" +
+  " AND COALESCE(json_extract(detail_json, '$.detail'), '') NOT LIKE 'dry run%'" +
+  " AND json_extract(detail_json, '$.plan.workCount') IS NOT NULL" +
+  ' ORDER BY id DESC LIMIT 1';
+
+/**
+ * The latest full tick that was STARTED, whatever became of it. A row still
+ * `running` has no detail yet, so the scope is taken from the trigger: `on-add`
+ * is the only one that is never full.
+ */
+const FULL_ATTEMPT_SQL =
+  "SELECT \"trigger\", started_at, state, json_extract(detail_json, '$.detail') AS detail" +
+  ' FROM audiobook_sweep_run' +
+  " WHERE \"trigger\" <> 'on-add'" +
+  " AND COALESCE(json_extract(detail_json, '$.dryRun'), 0) = 0" +
+  " AND COALESCE(json_extract(detail_json, '$.detail'), '') NOT LIKE 'dry run%'" +
+  ' ORDER BY id DESC LIMIT 1';
+
+export interface AudiobookFullSuccess {
+  trigger: string;
+  startedAt: string;
+  finishedAt: string | null;
+  state: string;
+  /** Works that run read: the short-read baseline. */
+  workCount: number;
+}
+
+/** The last full tick that succeeded, or null when none ever has. */
+export async function lastSuccessfulFullSweep(
+  db: D1Database,
+): Promise<AudiobookFullSuccess | null> {
+  const row = await db.prepare(FULL_SUCCESS_SQL).first<{
+    trigger: string;
+    started_at: string;
+    finished_at: string | null;
+    state: string;
+    works: number;
+  }>();
+  if (!row) return null;
+  return {
+    trigger: row.trigger,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+    state: row.state,
+    workCount: Number(row.works),
+  };
+}
+
+export interface AudiobookFullAttempt {
+  trigger: string;
+  startedAt: string;
+  state: string;
+  detail: string | null;
+}
+
+/** The last full tick that started, or null when none ever has. */
+export async function lastFullSweepAttempt(db: D1Database): Promise<AudiobookFullAttempt | null> {
+  const row = await db.prepare(FULL_ATTEMPT_SQL).first<{
+    trigger: string;
+    started_at: string;
+    state: string;
+    detail: string | null;
+  }>();
+  if (!row) return null;
+  return {
+    trigger: row.trigger,
+    startedAt: row.started_at,
+    state: row.state,
+    detail: typeof row.detail === 'string' ? row.detail : null,
+  };
 }
 
 /** Open a run row. The id is how the finishing write finds it again. */

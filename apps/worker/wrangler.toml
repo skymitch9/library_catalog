@@ -69,10 +69,9 @@ bucket_name = "library-covers"
 # `audiobook-cron.test.ts` reads THIS FILE and asserts both blocks still carry
 # both strings.
 #
-# ⚠️ Four-hourly, not hourly. The sibling catalog's CSV changes about three
-# times a day, so an hourly tick would conditional-GET twenty-four times for
-# three real changes. Six ticks cover three writes comfortably, and every extra
-# tick is cost with no freshness.
+# ⚠️ Four-hourly, not hourly. Every tick fetches the whole CSV (about 1.6 MB, no
+# conditional GET since 2026-12-01) and plans all of it, so six a day is what
+# bounds how long a library-side edit waits to be healed, and what it costs.
 #
 # ⚠️ Minute 23 — and neither :00 nor :07. Not :00 for the same reason the sweep
 # above avoids it. **Not :07 because that is where the details sweep already
@@ -372,6 +371,10 @@ BILLING_POLICY = "off"
 #            of the audiobook pipeline is still doing the writing
 #   enforce  the cron writes, and the on-add hook goes live
 #
+# This is the HOLDINGS half (audiobook_edition_holding, audiobook_series_holding),
+# the part STEP 11 does. The series half has its own line, AUDIOBOOK_SERIES_MODE,
+# just below.
+#
 # ⚠️ **This var fails CLOSED, unlike BILLING_POLICY above.** Unset, blank,
 # misspelt or unrecognised all resolve to `off`. Billing fails open on purpose —
 # its worst case is spending 4¢ — and that reasoning does NOT transfer to a
@@ -386,12 +389,24 @@ BILLING_POLICY = "off"
 # canon is as fresh as the last DEPLOY, the script's as fresh as the last
 # `git pull` of catalog-platform — and it gets diagnosed, never waved through.
 #
-# ⚠️ TWO flips, like BILLING_POLICY: this line and the one in [env.friend.vars].
-# Never as a side effect of an unrelated deploy.
+# ⚠️ TWO flips, like BILLING_POLICY: this line and the one in [env.friend.vars],
+# and the test that pins both (`audiobook-cron.test.ts`). Never as a side effect
+# of an unrelated deploy.
 #
-# Read it back without a sign-in:
+# What an enforcing tick refuses to do, and how a person overrides one refusal
+# (stale cap, shrink, short read), is in docs/info/series-formats-and-audiobooks.md
+# §4.14, with the flip and the rollback. Is it alive? `fullTick` in the same curl:
 #   curl -s https://library.heygabi.ai/api/health   # .detail.audiobookSweep.mode
+#                                                   # .detail.audiobookSweep.fullTick
 AUDIOBOOK_SWEEP_MODE = "shadow"
+
+# The SAME tick's other half: `series_volume` and `series_check` (2026-12-01).
+# Its own switch, because STEP 11 never wrote these tables, `series_check` has no
+# guard for a hand-made row, and this half skips the series canon: enforcing the
+# holdings must not start it. Same three values, same fails-closed rule. It is
+# capped by the line above (a shadow tick writes nothing) and never changes what
+# the holdings half does. `.detail.audiobookSweep.seriesVolumes.mode` reports it.
+AUDIOBOOK_SERIES_MODE = "shadow"
 
 # ── GABI's DELEGATED DOOR (routes/gabi-delegated.ts, 2026-08-18) ─────────────
 #
@@ -728,6 +743,10 @@ BILLING_POLICY = "off"
 # Read it back without a sign-in:
 #   curl -s https://padhard.heygabi.ai/api/health   # .detail.audiobookSweep.mode
 AUDIOBOOK_SWEEP_MODE = "shadow"
+
+# The same tick's other half (`series_volume`, `series_check`), its own switch
+# since 2026-12-01. Mirrored; the reasons are beside the main instance's line.
+AUDIOBOOK_SERIES_MODE = "shadow"
 
 # ── The paused owner decision: her default role ──────────────────────────────
 # friend-ingest-design.md §3 recommends auto-granting `moderator` on HER

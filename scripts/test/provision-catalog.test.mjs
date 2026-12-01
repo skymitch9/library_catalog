@@ -304,7 +304,10 @@ describe('renderEnvBlock — the [env.<i>] block', () => {
     // A brand-new catalog nobody has looked at is the worst possible place to
     // start ENFORCING a sweep whose stale phase marks rows across the whole
     // catalogue.
-    assert.match(block, /AUDIOBOOK_SWEEP_MODE = "shadow"/);
+    assert.match(block, /^AUDIOBOOK_SWEEP_MODE = "shadow"$/m);
+    // The series half has its own switch; unset it would silently be `off` there
+    // while both existing instances record it.
+    assert.match(block, /^AUDIOBOOK_SERIES_MODE = "shadow"$/m);
   });
 
   it('OWNER_EMAILS is the REQUESTER — they cannot be locked out of their own shelf', () => {
