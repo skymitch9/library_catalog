@@ -1148,7 +1148,7 @@ on-add, every mode; about 1.6 MB each). The etag is kept as information only.
 | Guard | Refuses with | Let ONE admin run past it |
 |---|---|---|
 | no rows parsed | `empty snapshot` | — |
-| a column the parser reads is missing | `header`, naming it | — (it is a code change) |
+| one of the seven columns the sweep reads is missing (year, genre and desc are not among them) | `header`, naming it | — (it is a code change) |
 | >3% fewer rows than the last successful full run | `drift`, both numbers | `{"acceptRows": <exact count>}`; a full run that then succeeds re-baselines |
 | no works read | `empty-read` | — |
 | under 95% of the works of the last successful full run | `short-read`, both numbers | `{"acceptWorks": <exact count>}` |

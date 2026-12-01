@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   AUDIOBOOK_CSV_COLUMNS,
+  AUDIOBOOK_CSV_COLUMNS_NOT_SWEPT,
   missingAudiobookColumns,
   parseAudiobookCsv,
   parseCsv,
@@ -195,12 +196,19 @@ describe('the columns the parser reads', () => {
     assert.deepEqual(missingAudiobookColumns(`${shuffled}\nrow`), []);
   });
 
-  for (const name of AUDIOBOOK_CSV_COLUMNS) {
+  for (const name of AUDIOBOOK_CSV_COLUMNS.filter((c) => !AUDIOBOOK_CSV_COLUMNS_NOT_SWEPT.includes(c))) {
     it(`names "${name}" when it is gone, and only it`, () => {
       const rest = AUDIOBOOK_CSV_COLUMNS.filter((c) => c !== name).join(',');
       assert.deepEqual(missingAudiobookColumns(`${rest}\n${name},x`), [name]);
     });
   }
+
+  it('three parsed columns no sweep reads are the only ones it lets go', () => {
+    assert.deepEqual([...AUDIOBOOK_CSV_COLUMNS_NOT_SWEPT], ['year', 'genre', 'desc']);
+    const rest = AUDIOBOOK_CSV_COLUMNS.filter((c) => !['year', 'genre', 'desc'].includes(c));
+    assert.equal(rest.length, 7);
+    assert.deepEqual(missingAudiobookColumns(rest.join(',')), []);
+  });
 
   it('compares as the parser looks up: no trim, no case fold', () => {
     assert.deepEqual(missingAudiobookColumns(header.replace('author', ' author')), ['author']);
@@ -208,6 +216,6 @@ describe('the columns the parser reads', () => {
   });
 
   it('reads the first line only: a data row cannot stand in for the header', () => {
-    assert.equal(missingAudiobookColumns(`a,b\n${header}`).length, AUDIOBOOK_CSV_COLUMNS.length);
+    assert.equal(missingAudiobookColumns(`a,b\n${header}`).length, 7);
   });
 });

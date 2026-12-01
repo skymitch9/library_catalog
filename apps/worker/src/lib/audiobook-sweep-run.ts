@@ -559,7 +559,7 @@ export async function runAudiobookSweep(
     const text = await res.text().catch(() => '');
     const etag = res.headers.get('etag');
 
-    // ── Guard 5: a column the parser reads is missing ─────────────────────
+    // ── Guard 5: a column the sweep reads is missing ──────────────────────
     //
     // Before anything is parsed: the parser does not mind, it returns every row
     // with that field empty. A body of nothing at all is left to guard 1, whose

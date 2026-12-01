@@ -1124,11 +1124,20 @@ describe('🔴 the snapshot row belongs to a successful FULL run', () => {
 // The guards of 2026-12-01
 // ---------------------------------------------------------------------------
 
-describe('🔴 guard 5 — a header without a column the parser reads', () => {
+describe('🔴 guard 5 — a header without a column the sweep reads', () => {
   const COLUMNS = [
     'title', 'series', 'series_index_display', 'series_index_sort', 'author',
-    'narrator', 'year', 'genre', 'cover_href', 'desc',
+    'narrator', 'cover_href',
   ];
+  it('year, genre and desc may go: the tick runs and plans every row', async () => {
+    const names = HEADER.split(',').map((h) => (['year', 'genre', 'desc'].includes(h) ? `${h}_x` : h));
+    stubFetch(() => csvResponse(csv(50).replace(HEADER, names.join(','))));
+    const { env } = fakeEnv();
+    const result = await runAudiobookSweep(env, { trigger: 'cron' });
+    assert.equal(result.state, 'applied');
+    assert.ok(result.plan, 'planned');
+  });
+
   for (const column of COLUMNS) {
     it(`"${column}" renamed, every row present: failed: header, nothing written`, async () => {
       const names = HEADER.split(',').map((h) => (h === column ? `${h}_x` : h));
@@ -1143,7 +1152,7 @@ describe('🔴 guard 5 — a header without a column the parser reads', () => {
     });
   }
 
-  it('columns the parser does not read may come and go', async () => {
+  it('a column nobody reads may come and go', async () => {
     const names = HEADER.split(',').map((h) => (h === 'universe' ? 'galaxy' : h));
     stubFetch(() => csvResponse(csv(50).replace(HEADER, names.join(','))));
     const { env } = fakeEnv();

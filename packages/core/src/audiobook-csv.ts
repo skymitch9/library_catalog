@@ -99,7 +99,14 @@ export const AUDIOBOOK_CSV_COLUMNS = [
 ] as const;
 
 /**
- * Which of those columns a `catalog.csv` does NOT carry. Empty = safe to parse.
+ * Parsed, but read by neither half of the sweep: no holding, edition or rung
+ * carries them. Their absence is no reason to refuse a tick for ever.
+ */
+export const AUDIOBOOK_CSV_COLUMNS_NOT_SWEPT: readonly string[] = ['year', 'genre', 'desc'];
+
+/**
+ * Which of the columns the sweep needs a `catalog.csv` does NOT carry. Empty =
+ * safe to plan a sweep over.
  *
  * Reads the first line only, through the same `parseCsv`, and compares names
  * exactly as the parser's own lookup does (no trim, no case fold): a header the
@@ -108,7 +115,9 @@ export const AUDIOBOOK_CSV_COLUMNS = [
 export function missingAudiobookColumns(text: string): string[] {
   const end = text.indexOf('\n');
   const header = new Set(parseCsv(end === -1 ? text : text.slice(0, end))[0] ?? []);
-  return AUDIOBOOK_CSV_COLUMNS.filter((name) => !header.has(name));
+  return AUDIOBOOK_CSV_COLUMNS.filter(
+    (name) => !header.has(name) && !AUDIOBOOK_CSV_COLUMNS_NOT_SWEPT.includes(name),
+  );
 }
 
 /**
