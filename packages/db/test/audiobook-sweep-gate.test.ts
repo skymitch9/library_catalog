@@ -111,7 +111,7 @@ describe('audiobookSweepGateCounts — the enforce gate, as a number', () => {
   });
 
   it('⚠️ the holdings half is NOT evidence for the series-volume half', async () => {
-    // One switch enforces both, so the counters are separate on purpose. Row id
+    // Each half has its own switch, and the counters are separate on purpose. Row id
     // 1 in production is exactly this shape: a plan, and no `seriesVolumes` key
     // at all, because it ran on the bundle before W8-SERIES-VOL.
     const { db, d1: api } = fixture();

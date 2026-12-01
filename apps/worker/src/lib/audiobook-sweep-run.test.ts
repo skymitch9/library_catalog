@@ -890,7 +890,7 @@ describe('the cron string', () => {
 //
 // ⚠️ Every test here is about what is FETCHED. Not one of them relaxes what may
 // be WRITTEN — the shadow assertions above still own that, and the `enforce`
-// cases below prove the cheap path was left alone.
+// cases below (rewritten 2026-12-01) prove it plans over a quiet CSV as well.
 
 /** Answer 304 to a conditional GET and 200 to an unconditional one, like an origin would. */
 function conditionalOrigin(body: string, etag = '"abc"') {

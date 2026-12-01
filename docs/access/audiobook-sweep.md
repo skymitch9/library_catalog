@@ -166,7 +166,7 @@ numbers are an aggregate over the whole `audiobook_sweep_run` table.
 | Field | Reads as |
 |---|---|
 | `planTicks` | shadow ticks whose row carries a `plan` object. ⚠️ A row is not evidence — a `304` tick is a row and counts for nothing |
-| `seriesVolumeTicks` | of those, the ones carrying `seriesVolumes.planned`. **Separate on purpose:** one switch enforces both halves, so evidence for one is not evidence for the other. Every row before 2026-09-05 has no `seriesVolumes` key at all, and a scoped on-add run declines that half by design |
+| `seriesVolumeTicks` | of those, the ones carrying `seriesVolumes.planned`. **Separate on purpose:** each half has its own switch (2026-12-01), and evidence for one is not evidence for the other. Every row before 2026-09-05 has no `seriesVolumes` key at all, and a scoped on-add run declines that half by design |
 | `cronPlanTicks` | the same count restricted to `trigger = 'cron'`. **This is the number the gate's "42" was written about** — forty `force`d admin runs in an afternoon are forty readings of one CSV, not a week of evidence |
 | `divergences` | 🔴 **always `null`, and `null` means NOT MEASURED — never zero.** Nothing in the Worker can compute it: a divergence is the ROUTE's plan disagreeing with the SCRIPT's (§4, §4a), and the Worker has never seen the script's side. It is a person's comparison and it stays one. The key is published rather than omitted so a reader counting to 42 is told, in the same object, that the third condition is not machine-checked |
 
