@@ -398,7 +398,7 @@ BILLING_POLICY = "off"
 # §4.14, with the flip and the rollback. Is it alive? `fullTick` in the same curl:
 #   curl -s https://library.heygabi.ai/api/health   # .detail.audiobookSweep.mode
 #                                                   # .detail.audiobookSweep.fullTick
-AUDIOBOOK_SWEEP_MODE = "shadow"
+AUDIOBOOK_SWEEP_MODE = "enforce"
 
 # The SAME tick's other half: `series_volume` and `series_check` (2026-12-01).
 # Its own switch, because STEP 11 never wrote these tables, `series_check` has no
@@ -742,7 +742,7 @@ BILLING_POLICY = "off"
 #
 # Read it back without a sign-in:
 #   curl -s https://padhard.heygabi.ai/api/health   # .detail.audiobookSweep.mode
-AUDIOBOOK_SWEEP_MODE = "shadow"
+AUDIOBOOK_SWEEP_MODE = "enforce"
 
 # The same tick's other half (`series_volume`, `series_check`), its own switch
 # since 2026-12-01. Mirrored; the reasons are beside the main instance's line.

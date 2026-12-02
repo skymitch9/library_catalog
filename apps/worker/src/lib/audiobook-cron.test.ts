@@ -80,7 +80,7 @@ describe('the audiobook cron is scheduled on BOTH instances', () => {
   });
 });
 
-describe('the mode ships SHADOW on both instances, and never enforce by accident', () => {
+describe('the mode is ENFORCE on both instances since 2026-12-01 (owner: "Yes: switch the sweep on, on both, and switch STEP 11 off")', () => {
   const modes = [...toml.matchAll(/^AUDIOBOOK_SWEEP_MODE\s*=\s*"([^"]*)"/gm)].map(
     (m) => m[1] as string,
   );
@@ -96,11 +96,11 @@ describe('the mode ships SHADOW on both instances, and never enforce by accident
     );
   });
 
-  it('🔴 both are "shadow" — enforce is a deliberate flip with a numbered gate', () => {
+  it('🔴 both are "enforce" — a flip back is a deliberate change of this line', () => {
     // §8 phase 2 → 3: ≥42 shadow ticks with zero divergences against the
     // script. Shipping `enforce` as a side effect of an unrelated deploy is
     // exactly what the estate's off → shadow → enforce rule exists to stop.
-    assert.deepEqual(modes, ['shadow', 'shadow']);
+    assert.deepEqual(modes, ['enforce', 'enforce']);
   });
 
   it('the two instances are mirrored', () => {
