@@ -156,6 +156,7 @@ never read back. A rebuild **re-mints every one of them**.
 |---|---|---|---|
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions (`deploy.yml`) | GH repo secret | dash.cloudflare.com → API Tokens ("Edit Cloudflare Workers") |
 | `CATALOG_PLATFORM_TOKEN` | GitHub Actions | GH repo secret | github.com → Settings → Developer settings → PAT |
+| `OWNER_EMAILS` | Worker — main and `--env friend` (padhard), separately; NOT `[env.bamie]` (empty var there; Jamie is owner by `app_user` row) | Worker secret since **2026-12-08** (was a public var — owner: *"remove me from wrangler.toml but leave history alone"*) | the owner's own address — `wrangler secret put OWNER_EMAILS` from `apps/worker`. ⚠️ Cannot coexist with a same-name var (code 10053); unset = no break-glass |
 | `ANTHROPIC_API_KEY` | Worker (both envs — ⚠️ `--env friend` is a **separate** secret) | Worker secret | console.anthropic.com |
 | `ESTATE_APP_TOKEN_LIBRARY` | ⚠️ **PAIRED** — this Worker **and** `estate-auth` | Worker secret, both sides | self-generated; ⚠️ **both sides together or it fails as a silent 401** |
 | `ESTATE_APP_TOKEN_DISCORD` | Worker | Worker secret | paired with the discord Worker |

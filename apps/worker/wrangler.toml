@@ -14,7 +14,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "library-catalog"
-# Created 2026-08-09 in region WNAM, account nbaslamking@gmail.com.
+# Created 2026-08-09 in region WNAM, account of the owner.
 #
 # ⚠️ The binding stays `DB`, not the `library_catalog` that `wrangler d1 create`
 # suggests in its copy-paste snippet. `env.ts` and every query in `packages/db`
@@ -251,7 +251,9 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 # now, so without this the only route back would be hand-editing D1.
 #
 # Set for the same reason and to the same address as the board game catalog's.
-OWNER_EMAILS = "nbaslamking@gmail.com"
+# OWNER_EMAILS is a Worker SECRET since 2026-12-08 — owner order: "remove me from
+# wrangler.toml but leave history alone". Set it with `wrangler secret put OWNER_EMAILS`
+# (apps/worker; `--env friend` for padhard). Unset = no break-glass; the directory and role tables still decide.
 
 # The shared index Worker (catalog-platform/apps/index-worker) — deliberately
 # COMMENTED until the dispatcher's deploy step, matching the games catalog's
@@ -473,7 +475,7 @@ binding = "ASSETS"
 [[env.friend.d1_databases]]
 binding = "DB"
 database_name = "library-catalog-2nd"
-# Created 2026-08-16 in region WNAM, account nbaslamking@gmail.com. Empty at
+# Created 2026-08-16 in region WNAM, account of the owner. Empty at
 # creation; the shared migrations_dir means her schema is applied from the
 # same files as the main instance's — `npm run db:migrate:friend`.
 database_id = "9dcf4af9-d1a2-4de4-adcf-ac7eea77f1c8"
@@ -597,7 +599,9 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 
 # The owner's break-glass standing on her instance (friend-ingest-design.md
 # §5): remote support is "sign into her hostname and do anything she can".
-OWNER_EMAILS = "nbaslamking@gmail.com"
+# OWNER_EMAILS is a Worker SECRET since 2026-12-08 — owner order: "remove me from
+# wrangler.toml but leave history alone". Set it with `wrangler secret put OWNER_EMAILS`
+# (apps/worker; `--env friend` for padhard). Unset = no break-glass; the directory and role tables still decide.
 
 # ── Donor-first details sweep (owner ask 2026-08-16) ─────────────────────────
 # Her donor is the MAIN library: with this plus the DONOR_TOKEN secret (set on

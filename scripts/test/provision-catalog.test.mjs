@@ -425,8 +425,16 @@ describe('🔴 DRIFT: the generated block covers every var [env.friend] carries'
   it('and the generated block adds nothing the friend block does not have', () => {
     // Not a style rule: an extra var here is one nobody has decided the value of
     // for a stranger's catalog.
-    const extra = generatedKeys.filter((k) => !friendKeys.includes(k));
+    // ⚠️ ONE named exception since 2026-12-08: OWNER_EMAILS is a Worker SECRET on
+    // padhard (owner order: "remove me from wrangler.toml"), while a new block
+    // carries it as a var the provisioner DECIDES — empty under --seed-owner.
+    const extra = generatedKeys.filter((k) => !friendKeys.includes(k) && k !== 'OWNER_EMAILS');
     assert.deepEqual(extra, []);
+  });
+
+  it('padhard carries NO OWNER_EMAILS var — it is a secret now, and no address is in this public file', () => {
+    assert.ok(!friendKeys.includes('OWNER_EMAILS'));
+    assert.doesNotMatch(toml, /^OWNER_EMAILS\s*=\s*"[^"]*@/m);
   });
 
   it('the real file has exactly the three instances this repo documents', () => {
