@@ -268,10 +268,17 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 # INDEX_URL = "https://index.heygabi.ai"
 INDEX_URL = "https://index.heygabi.ai"
 
-# ── Donor reciprocity (owner decision 2026-08-20) ────────────────────────────
-# The main library now asks the friend for details too, before paying for AI.
-# Same DONOR_TOKEN secret already set on both instances (2026-08-16).
-DONOR_URL = "https://padhard.heygabi.ai"
+# ── Donor reciprocity (owner decision 2026-08-20; ALL THREE since 2026-12-08) ──
+# The main library asks the other libraries for details too, before paying for
+# AI. Same DONOR_TOKEN secret on every instance.
+# 2026-12-08, owner order: "books can fill details from each other in both
+# directions from any of the shared libraries" — asked whether that includes
+# all three: "All three". DONOR_URL is now a comma-separated LIST, asked IN
+# ORDER (each donor fills only what the earlier ones could not; AI only for what
+# none filled) — lib/donor-origins.ts parses it, details-sweep.ts §4b walks it.
+# ⚠️ Wrangler envs inherit NOTHING: [env.friend.vars] and [env.bamie.vars] each
+# carry their own list, naming the other two.
+DONOR_URL = "https://padhard.heygabi.ai,https://bamie.heygabi.ai"
 
 # ── Cross-library peer push (migration 0370) ─────────────────────────────────
 #
@@ -632,7 +639,10 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 # same INDEX_URL one documented in docs/access/second-instance.md, and it is
 # correct to ignore. (Whether it still fires now that BOTH levels set
 # DONOR_URL was not re-checked 2026-09-18.)
-DONOR_URL = "https://library.heygabi.ai"
+# 2026-12-08, owner order: "books can fill details from each other in both
+# directions from any of the shared libraries" — "All three". Her list now
+# names BOTH other libraries, main first (the order is the precedence).
+DONOR_URL = "https://library.heygabi.ai,https://bamie.heygabi.ai"
 
 # ── Cross-library peer push (migration 0370) ─────────────────────────────────
 # Same mechanism as the main instance: pushes her holdings to all peers after
@@ -880,12 +890,16 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 OWNER_EMAILS = ""
 
 # ── Donor-first details sweep ────────────────────────────────────────────────
-# The main library answers what it already knows, for free, BEFORE any AI
+# The other libraries answer what they already know, for free, BEFORE any AI
 # lookup — the owner's *"if I have Stormlight Archive don't have her look it
 # up"*. Needs the shared DONOR_TOKEN secret on both sides or the donor 404s.
-# ⚠️ Reciprocity is NOT set: the main instance has no DONOR_URL pointing here,
-# and adding one is a separate owner decision.
-DONOR_URL = "https://library.heygabi.ai"
+# ✅ RECIPROCITY IS SET as of 2026-12-08 — owner order: "books can fill details
+# from each other in both directions from any of the shared libraries", asked
+# whether that includes all three: "All three". Main and padhard each list
+# bamie in their DONOR_URL, and this list names both of them, main first.
+# (The provisioner still writes main-only for a NEW instance — reciprocity for
+# a fourth library is its own decision.)
+DONOR_URL = "https://library.heygabi.ai,https://padhard.heygabi.ai"
 
 # ── Cross-library peer push (migration 0370) ─────────────────────────────────
 # ⚠️ PEERS IS EMPTY, DELIBERATELY. A peer entry lets this catalog read another

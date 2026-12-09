@@ -602,8 +602,10 @@ OWNER_EMAILS = ${tomlString(ownerEmails)}
 # The main library answers what it already knows, for free, BEFORE any AI
 # lookup — the owner's *"if I have Stormlight Archive don't have her look it
 # up"*. Needs the shared DONOR_TOKEN secret on both sides or the donor 404s.
-# ⚠️ Reciprocity is NOT set: the main instance has no DONOR_URL pointing here,
-# and adding one is a separate owner decision.
+# ⚠️ Reciprocity is NOT set: no existing instance's DONOR_URL names this one,
+# and adding it is a separate owner decision. (DONOR_URL is a comma-separated
+# list since 2026-12-08, when the owner made main, padhard and bamie ask each
+# other — "All three"; a NEW instance still starts borrowing from main only.)
 DONOR_URL = ${tomlString(MAIN_ORIGIN)}
 
 # ── Cross-library peer push (migration 0370) ─────────────────────────────────

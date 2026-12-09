@@ -75,16 +75,24 @@
  *
  * | Step | Subrequests |
  * |---|---|
- * | donor ask — one fetch to `DONOR_URL` | 1 |
- * | **judge — one fetch to Anthropic, only on an exact MISS with an AI key** | **1** |
- * | donor bookkeeping when either donor rung answers — createRun, saveFindings, listFindings (inside auto-apply), finishRun | 4 |
+ * | donor ask — one fetch PER DONOR ASKED, at most `MAX_DONORS_ASKED` (2) — see §4b | 1 per donor |
+ * | **judge — one fetch to Anthropic, only when NO donor matched exactly, with an AI key — at most once per book** | **1** |
+ * | donor bookkeeping when either donor rung answers — createRun, saveFindings, listFindings (inside auto-apply), finishRun — **ONE run per book however many donors answered** | 4 |
  * | `claimRun` — closeStaleRuns, activeRun, getWork, gapsFor (getWork + verdicts), createRun | 6 |
  * | `runDetailsResearch` — getWork, the Claude call, saveFindings, finishRun | 5 |
  * | **the FREE-DETAILS LADDER `runDetailsResearch` now always runs first** — listAliasesForWork, freeDetailsFor (getWork, listGapVerdicts, audiobook, Open Library ×4, Google Books, Hardcover, Wikidata, writeFreeValues ×3), re-read getWork; **derived** from `FREE_LADDER_RUNGS`, see `FREE_LADDER_SUBREQUESTS` | **18** |
  * | apply — 4 per field applied | 4·fields |
  * | **one book, AI only** | **30 + 4·fields** |
- * | **one book, donor only** | **5 + 4·fields** |
- * | **one book, both paths live** | **36 + 4·fields** |
+ * | **one book, donor only** | **D + 4 + 4·fields** (D = donors asked; 5 with one) |
+ * | **one book, both paths live** | **D + 35 + 4·fields** (36 with one donor, 37 with two) |
+ *
+ * ⚠️ **2026-12-08, the donor LIST (§4b): a second donor costs exactly ONE
+ * subrequest, its fetch — and that is a design decision, not luck.** The
+ * obvious build (repeat the whole one-donor block per donor) would cost +6 per
+ * donor — its own judge and its own run — and put an ordinary two-ask book on
+ * an AI instance at 50, the entire ceiling, before the queue reads. So the
+ * donors' exact answers are MERGED into one run, and the judge runs at most
+ * once per book. With one donor every number in this table is what it was.
  *
  * ⚠️ The donor's two rungs are **exclusive**, so they do not add up: the judge
  * fires only when the exact match missed, and either way exactly one donor run
@@ -96,8 +104,8 @@
  * Each field is APPLIED at most once — by whichever path answered it — so the
  * `4·fields` term is never doubled when both paths run; what doubles is the
  * run bookkeeping, hence 36 rather than 42. On an AI-only instance a two-gap
- * book is ~38 and a four-gap book ~46; donor-only, 13 and 21; both live, 44
- * and 52. ⚠️ Those AI columns are why `planSweep` and `estimateSubrequests`
+ * book is ~38 and a four-gap book ~46; donor-only, 13 and 21 (14 and 22 with
+ * two donors); both live, 44 and 52 (45 and 53 with two donors). ⚠️ Those AI columns are why `planSweep` and `estimateSubrequests`
  * take the mode AND count the free ladder: even on an AI-only instance two
  * ordinary books now estimate past 50 — the whole ceiling — so the plan
  * honestly picks ONE, rather than fitting two in on an estimate blind to the
@@ -184,6 +192,40 @@
  * - **A pending judgement marks nothing as asked.** The run records
  *   `unfilled: []`, so rung 3 still gets the question and a later tick can too.
  *
+ * ## 4b. Several donors, asked in order (2026-12-08)
+ *
+ * Owner order 2026-12-08: *"books can fill details from each other in both
+ * directions from any of the shared libraries"* — asked whether that meant all
+ * three instances: *"All three"*. `DONOR_URL` is now a comma-separated LIST
+ * (`donor-origins.ts` parses it: trimmed, https only, deduplicated, never this
+ * instance's own `SITE_ORIGIN`), and `askDonorsInOrder` walks it:
+ *
+ * - **Each donor fills only what is still missing.** Donor 2 is asked only if
+ *   donor 1's exact answer left something open, and a field donor 1 supplied is
+ *   never re-proposed from donor 2, even if donor 2 holds a different value —
+ *   the order written in `wrangler.toml` IS the precedence.
+ * - **A donor that is down is skipped, not fatal.** The next one is asked; the
+ *   down one is named in `skipped`, and nothing is recorded for it, exactly as
+ *   a single down donor records nothing.
+ * - **AI is asked only for what no donor filled** — the unchanged
+ *   `remaining.length === 0` gate below.
+ * - **Exact answers from every donor go into ONE donor run**, each finding
+ *   carrying its OWN donor's `/work/N` as `source_url`. One run, not one per
+ *   donor, is what keeps the second donor at +1 subrequest (§2 table).
+ * - **The judge runs at most once per book**, only when NO donor matched
+ *   exactly, on the shortlist of the FIRST donor in order that offered one.
+ *   ⚠️ The trade, said plainly: a later donor's shortlist is never judged once
+ *   an earlier donor's was, and `candidates=1` is not even requested from it.
+ *   Two judges would be +5 subrequests for a rung whose whole point is to be
+ *   cheap; and two donors' work ids cannot share one prompt (they collide).
+ * - **At most `MAX_DONORS_ASKED` (2) per book**; a longer list is named in
+ *   `skipped` rather than asked unpriced.
+ *
+ * ⚠️ **With ONE donor, every request, run row, detail sentence and `skipped`
+ * line is byte-for-byte what it was before the list existed** — pinned in the
+ * tests. Main has had `DONOR_URL = padhard` since 2026-08-19, so "one donor"
+ * was the live shape on two instances, not a hypothetical.
+ *
  * ## What it never does
  *
  * ⚠️ **It never throws.** Every section is caught and folded into the result,
@@ -239,6 +281,7 @@ import { describeError } from './describe-error.js';
 // ⚠️ The ladder's price comes FROM the ladder — see `FREE_LADDER_SUBREQUESTS`
 // below for the failure that made this an import rather than a number.
 import { FREE_DETAILS_SUBREQUESTS } from './free-details.js';
+import { parseDonorUrls } from './donor-origins.js';
 
 /**
  * The most books one tick may pay for.
@@ -291,8 +334,41 @@ export const SWEEP_LIMIT = 2;
  * budget equal to the ceiling has stopped being a budget. If the ladder grows
  * another rung, the next move is to price the rung down (see
  * `INDEX_MAX_IDENTITIES` in `free-details.ts`), not to spend the last two.
+ *
+ * 🔴 **46 → 43 on 2026-12-08, and the reason is a miscount, not the donor
+ * list.** Everything above assumed "the two queue reads". Counted statement by
+ * statement that day, a tick spends **five** before its first book on a donor
+ * instance (`SWEEP_QUEUE_READS`): `listWorksNeedingDetails` 1,
+ * `detailsRunHistory` 3 (its two run reads plus its own `listWorkAliases`), and
+ * the sweep's own `listWorkAliases` for the donor aliases 1. So a tick spending
+ * the full 46 was really 51 — over the ceiling, with the "slack of 2" being
+ * minus one. The budget is now DERIVED from the counted reads, so the slack is
+ * the 2 it always claimed to be: 50 − 5 − 2 = **43**.
+ *
+ * What lowering it changes, measured against the instances as configured (all
+ * three hold an AI key, so all three are "both paths live"): **nothing about
+ * which book is asked** — two AI books never fitted one tick, before or after,
+ * so every AI tick was already one book. What changes is honesty: an ordinary
+ * two-ask book with two donors estimates 45, so it is now admitted ALONE under
+ * rule 4 with an over-budget line in `skipped`, rather than passing as
+ * "inside the budget" while really spending 50. Donor-only ticks (none today)
+ * fit two books only when the pair sums to 43 or less.
  */
-export const SWEEP_BUDGET = 46;
+export const SUBREQUEST_CEILING = 50;
+
+/**
+ * What a tick spends BEFORE its first book, worst case (a donor instance):
+ * `listWorksNeedingDetails` (1) + `detailsRunHistory` (3 — the timestamps, the
+ * done runs, and its internal `listWorkAliases`) + the sweep's own
+ * `listWorkAliases` for the donor aliases (1). Counted from `packages/db`
+ * 2026-12-08; the old figure "2" was never a count.
+ */
+export const SWEEP_QUEUE_READS = 5;
+
+/** Kept free under the ceiling, because the per-book figure is an estimate. */
+export const SWEEP_SLACK = 2;
+
+export const SWEEP_BUDGET = SUBREQUEST_CEILING - SWEEP_QUEUE_READS - SWEEP_SLACK;
 
 /**
  * ⚠️ Must match `wrangler.toml`'s `crons` entry EXACTLY — `scheduled()`
@@ -310,17 +386,48 @@ export const DETAILS_SWEEP_CRON = '7 * * * *';
 export interface SweepMode {
   /** A paid AI lookup is possible: ANTHROPIC_API_KEY is set. */
   ai: boolean;
-  /** A donor ask is possible: DONOR_URL and DONOR_TOKEN are both set. */
+  /**
+   * A donor ask is possible: `DONOR_TOKEN` is set AND `DONOR_URL` parses to at
+   * least one usable origin (`donor-origins.ts`). ⚠️ "Parses to", not "is set":
+   * a `DONOR_URL` of only `http://…`, blanks or this instance's own origin is
+   * no donor at all, and must not switch donor mode on.
+   */
   donor: boolean;
+  /**
+   * The donors, in the order asked. Present whenever `sweepMode` built the
+   * mode; absent on a hand-built `{ ai, donor }` (tests, `sweep-plan.mjs`),
+   * which is priced as ONE donor — the pre-list meaning of `donor: true`.
+   */
+  donors?: readonly string[];
 }
 
+/**
+ * The most donors one book may ask. Two, because that is what the estate has
+ * (three instances, each asking the other two), and because each one is a
+ * priced subrequest (§2): a longer list is truncated with a `skipped` line,
+ * never asked unpriced.
+ */
+export const MAX_DONORS_ASKED = 2;
+
 export function sweepMode(
-  env: Pick<Env, 'ANTHROPIC_API_KEY' | 'DONOR_URL' | 'DONOR_TOKEN'>,
+  env: Pick<Env, 'ANTHROPIC_API_KEY' | 'DONOR_URL' | 'DONOR_TOKEN' | 'SITE_ORIGIN'>,
 ): SweepMode {
+  const donors = env.DONOR_TOKEN ? parseDonorUrls(env.DONOR_URL, env.SITE_ORIGIN).origins : [];
   return {
     ai: Boolean(env.ANTHROPIC_API_KEY),
-    donor: Boolean(env.DONOR_URL && env.DONOR_TOKEN),
+    donor: donors.length > 0,
+    donors,
   };
+}
+
+/**
+ * How many donors a book in this mode will actually ask — the number the
+ * estimate prices. 0 with no donor; a hand-built `donor: true` with no list is
+ * the historical single donor.
+ */
+export function donorsAsked(mode: SweepMode): number {
+  if (!mode.donor) return 0;
+  return Math.min(Math.max(mode.donors?.length ?? 1, 1), MAX_DONORS_ASKED);
 }
 
 /** The historical default: AI, no donor — what every pre-donor caller meant. */
@@ -398,9 +505,14 @@ export const FREE_LADDER_SUBREQUESTS =
  * donor rungs are exclusive (one fetch, one run either way) and the extra 1 is
  * the judge's own fetch, counted on every book because an exact MISS is the
  * ordinary case rather than the exception.
+ *
+ * ⚠️ Since the donor LIST (§4b) the donor term is `D + 4`, plus 1 for the judge
+ * where a judge is possible — D fetches, then ONE run (exact answers merged) or
+ * ONE judge + ONE run. With D = 1 that is the 5 / 6 above, unchanged.
  */
 export function estimateSubrequests(fields: number, mode: SweepMode = AI_ONLY): number {
-  const donor = mode.donor ? (mode.ai ? 6 : 5) : 0;
+  const asked = donorsAsked(mode);
+  const donor = asked > 0 ? asked + 4 + (mode.ai ? 1 : 0) : 0;
   const freeLadder = mode.ai ? FREE_LADDER_SUBREQUESTS : 0;
   return (mode.ai ? 12 : 0) + freeLadder + donor + 4 * fields;
 }
@@ -789,15 +901,19 @@ export function donorAskUrl(
  * answering `matched: false`, and the caller treats the two differently:
  * unreachable records nothing (retry next tick), no-answer falls through.
  */
-async function askDonor(
-  env: Env,
+export type DonorAsk = { ok: true; reply: DonorDetailsReply } | { ok: false; error: string };
+
+export async function askDonor(
+  env: Pick<Env, 'DONOR_TOKEN'>,
+  /** ONE origin from the parsed list — never the raw `DONOR_URL`, which may be a list. */
+  donorOrigin: string,
   title: string,
   authors: string | null,
   wantCandidates: boolean,
   titleAliases: readonly string[] = [],
-): Promise<{ ok: true; reply: DonorDetailsReply } | { ok: false; error: string }> {
+): Promise<DonorAsk> {
   try {
-    const url = donorAskUrl(env.DONOR_URL as string, title, authors, wantCandidates, titleAliases);
+    const url = donorAskUrl(donorOrigin, title, authors, wantCandidates, titleAliases);
     const res = await fetch(url, {
       headers: { 'X-Donor-Token': env.DONOR_TOKEN ?? '' },
       signal: AbortSignal.timeout(DONOR_TIMEOUT_MS),
@@ -813,6 +929,92 @@ async function askDonor(
     return { ok: true, reply };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** What walking the donor list found for one book. See `askDonorsInOrder`. */
+export interface DonorRound {
+  /**
+   * Exact-match findings from every donor that answered, in donor order, each
+   * donor contributing only fields no earlier donor had supplied. Each finding
+   * carries its own donor's `source_url`. Saved as ONE run (§4b).
+   */
+  findings: SaveFindingInput[];
+  /** Which donor supplied which fields — the run's detail sentence. */
+  answeredBy: { origin: string; reply: DonorDetailsReply; fields: DetailField[] }[];
+  /** The unasked fields no donor's exact answer covered. */
+  remaining: DetailField[];
+  /** Donors reached (any well-formed reply, matched or not), in order. */
+  reached: { origin: string; reply: DonorDetailsReply }[];
+  /** Donors that could NOT be reached — recorded nowhere, retried next tick. */
+  down: { origin: string; error: string }[];
+  /** Did any reached donor match exactly? A match, even one with nothing usable, rules out the judge. */
+  anyMatched: boolean;
+  /** The FIRST donor in order that missed but offered a shortlist — the judge's only input. */
+  shortlist: { origin: string; candidates: DonorCandidate[] } | null;
+}
+
+/**
+ * Ask the donors in order (§4b). The network is injected (`ask`), so the order
+ * rules are testable without D1, a donor, or a stubbed `fetch` — the sweep
+ * passes `askDonor` bound to the book.
+ *
+ * Rules, each pinned by a test:
+ *
+ * - **Stop as soon as nothing is missing** — a later donor is not asked.
+ * - **A down donor is skipped**; the next one is asked.
+ * - **Each donor fills only what is still missing** (`donorFindings` with the
+ *   shrinking `remaining`), so an earlier donor's value always wins.
+ * - **`candidates=1` is requested only while it could still be used**: AI mode,
+ *   no exact match yet, and no shortlist already in hand. With one donor that
+ *   is exactly `wantCandidates`, as before.
+ */
+export async function askDonorsInOrder(
+  origins: readonly string[],
+  unasked: readonly DetailField[],
+  wantCandidates: boolean,
+  ask: (origin: string, wantCandidates: boolean) => Promise<DonorAsk>,
+): Promise<DonorRound> {
+  const round: DonorRound = {
+    findings: [],
+    answeredBy: [],
+    remaining: [...unasked],
+    reached: [],
+    down: [],
+    anyMatched: false,
+    shortlist: null,
+  };
+  for (const origin of origins) {
+    if (round.remaining.length === 0) break;
+    const res = await ask(origin, wantCandidates && !round.anyMatched && round.shortlist === null);
+    if (!res.ok) {
+      round.down.push({ origin, error: res.error });
+      continue;
+    }
+    const reply = res.reply;
+    round.reached.push({ origin, reply });
+    if (reply.matched) {
+      round.anyMatched = true;
+      const found = donorFindings(round.remaining, reply, origin);
+      if (found.length > 0) {
+        const fields = found.map((f) => f.field);
+        round.findings.push(...found);
+        round.answeredBy.push({ origin, reply, fields });
+        round.remaining = round.remaining.filter((f) => !fields.includes(f));
+      }
+    } else if (round.shortlist === null && (reply.candidates?.length ?? 0) > 0) {
+      round.shortlist = { origin, candidates: reply.candidates ?? [] };
+    }
+  }
+  return round;
+}
+
+/** `https://padhard.heygabi.ai` → `padhard.heygabi.ai`, for a sentence. */
+function donorHost(origin: string): string {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return origin;
   }
 }
 
@@ -922,6 +1124,22 @@ export async function runDetailsSweep(
     if (!mode.ai) {
       result.skipped.push('no ANTHROPIC_API_KEY — donor-only mode');
     }
+    // ⚠️ A `DONOR_URL` entry that is not asked says so (§4b) — silently asking
+    // fewer donors than the file names looks exactly like a donor with nothing
+    // to give. Blanks are not named; with a clean list nothing is printed, so a
+    // single-donor tick's `skipped` is what it always was.
+    if (env.DONOR_TOKEN) {
+      for (const r of parseDonorUrls(env.DONOR_URL, env.SITE_ORIGIN).rejected) {
+        result.skipped.push(`DONOR_URL entry "${r.entry}" ignored: ${r.why}`);
+      }
+    }
+    const donorList = (mode.donors ?? []).slice(0, MAX_DONORS_ASKED);
+    if ((mode.donors?.length ?? 0) > MAX_DONORS_ASKED) {
+      result.skipped.push(
+        `DONOR_URL lists ${mode.donors?.length} donors; only the first ${MAX_DONORS_ASKED} are asked ` +
+          '(each is a priced subrequest)',
+      );
+    }
 
     let works: NeedsDetails[];
     let history: Awaited<ReturnType<typeof detailsRunHistory>>;
@@ -1006,184 +1224,204 @@ export async function runDetailsSweep(
         // pass has to buy an hour later. `detailAsks` carries the measurement.
         let remaining = unaskedGaps(candidate.asks, candidate.asked);
         if (mode.donor && remaining.length > 0) {
-          // ⚠️ The shortlist is asked for ONLY when this instance can judge it
-          // — header §4a. A donor-only instance sends the pre-judge request.
-          const donor = await askDonor(
-            env,
-            candidate.title,
-            candidate.authors,
-            mode.ai,
-            candidate.titleAliases ?? [],
+          // ── Walk the donor list in order (§4b). ⚠️ The shortlist is asked
+          // for ONLY when this instance can judge it — header §4a. A
+          // donor-only instance sends the pre-judge request.
+          const round = await askDonorsInOrder(donorList, remaining, mode.ai, (origin, want) =>
+            askDonor(env, origin, candidate.title, candidate.authors, want, candidate.titleAliases ?? []),
           );
-          if (!donor.ok) {
+          for (const d of round.down) {
             // Donor DOWN, not donor-has-no-answer. Nothing is recorded, so
             // the book stays exactly as eligible and is retried next tick;
-            // the AI half still gets its chance below.
-            result.skipped.push(`#${candidate.workId} donor: ${donor.error}`);
-          } else {
-            const findings = donorFindings(remaining, donor.reply, env.DONOR_URL as string);
-            if (findings.length > 0) {
-              const answered = findings.map((f) => f.field);
-              // ⚠️ `unfilled` lists the donor-ANSWERED fields only — that is
-              // what makes them "asked" in `detailsRunHistory` without
-              // silencing the questions the donor could not answer.
+            // the next donor, then the AI half, still get their chance.
+            // ⚠️ One donor: the exact line it always was. Several: name which.
+            result.skipped.push(
+              donorList.length > 1
+                ? `#${candidate.workId} donor ${donorHost(d.origin)}: ${d.error}`
+                : `#${candidate.workId} donor: ${d.error}`,
+            );
+          }
+
+          if (round.findings.length > 0) {
+            const answered = round.findings.map((f) => f.field);
+            // ⚠️ `unfilled` lists the donor-ANSWERED fields only — that is
+            // what makes them "asked" in `detailsRunHistory` without
+            // silencing the questions no donor could answer. ONE run for
+            // every donor that answered (§4b), each finding carrying its own
+            // donor's `source_url`.
+            const run = await createRun(env.DB, {
+              workId: candidate.workId,
+              tier: 'details',
+              model: DONOR_RUN_MODEL,
+              effort: 'copy',
+              triggeredBy,
+              inputTitle: candidate.title,
+              inputYear: null,
+              unfilled: answered,
+            });
+            await saveFindings(env.DB, run.id, candidate.workId, round.findings);
+            // The same apply machinery as research — provenance rows say
+            // source 'donor', decided_how 'auto', revertible like any batch.
+            // No judged opt-in: an exact match authorises nothing about a
+            // proposal some earlier judge left pending.
+            const report = await autoApplyFindings(env.DB, candidate.workId, triggeredBy);
+            const only = round.answeredBy.length === 1 ? round.answeredBy[0] : undefined;
+            const copied = only
+              ? // ⚠️ One answering donor: the sentence it always was.
+                `Copied from the donor library (its "${only.reply.title ?? candidate.title}", work #${only.reply.workId}).`
+              : `Copied from ${round.answeredBy.length} donor libraries, each filling only what the one before it could not: ` +
+                  round.answeredBy
+                    .map(
+                      (a) =>
+                        `${donorHost(a.origin)} (its "${a.reply.title ?? candidate.title}", work #${a.reply.workId}) — ${a.fields.join(', ')}`,
+                    )
+                    .join('; ') +
+                  '.';
+            await finishRun(env.DB, run.id, {
+              status: 'done',
+              result: {
+                proposed: round.findings.length,
+                applied: report.applied.length,
+                detail: copied + (report.skipped.length > 0 ? ` Skipped — ${report.skipped.join('; ')}.` : ''),
+              },
+            });
+            result.attempted += 1;
+            if (report.applied.length > 0) {
+              result.filled += 1;
+              result.donorFilled += 1;
+            } else {
+              result.notFound += 1;
+            }
+            remaining = round.remaining;
+          } else if (mode.ai && !round.anyMatched && round.shortlist) {
+            // ── Rung 2: no donor's exact fold matched, so ask one small model
+            // whether any of the FIRST shortlisting donor's near-misses is
+            // this book at all (header §4a; at most once per book, §4b). One
+            // call, titles and authors only.
+            const shortlist = round.shortlist.candidates;
+            const shortlistOrigin = round.shortlist.origin;
+            let verdict: DonorJudgeVerdict | null = null;
+            let judgeCents = 0;
+            try {
+              const answer = await judgeDonorMatch(env.ANTHROPIC_API_KEY, {
+                title: candidate.title,
+                authors: candidate.authors,
+                candidates: shortlist.map((s) => ({
+                  workId: s.workId,
+                  title: s.title,
+                  authors: s.authors,
+                })),
+              });
+              verdict = answer.verdict;
+              judgeCents = estimateJudgeCents(answer.usage.inputTokens, answer.usage.outputTokens);
+              result.judged += 1;
+            } catch (err) {
+              // A judge that failed is a rung that did not happen: nothing is
+              // recorded, nothing is marked asked, and the web pass below
+              // still gets its chance. Named, because a silent middle rung
+              // looks exactly like a rung with nothing to say.
+              result.skipped.push(`#${candidate.workId} judge: ${describeError(err)}`);
+            }
+
+            const outcome = verdict
+              ? judgedOutcome(verdict, shortlist, remaining, shortlistOrigin)
+              : null;
+
+            if (outcome && outcome.kind !== 'none') {
+              const confident = outcome.kind === 'apply';
+              const answered = outcome.findings.map((f) => f.field);
+              // ⚠️ A pending judgement marks NOTHING as asked (`unfilled: []`)
+              // — the question is still open until a person answers it or the
+              // web pass does.
               const run = await createRun(env.DB, {
                 workId: candidate.workId,
                 tier: 'details',
-                model: DONOR_RUN_MODEL,
-                effort: 'copy',
+                model: DONOR_FUZZY_RUN_MODEL,
+                effort: 'judged',
                 triggeredBy,
                 inputTitle: candidate.title,
                 inputYear: null,
-                unfilled: answered,
+                unfilled: confident ? answered : [],
               });
-              await saveFindings(env.DB, run.id, candidate.workId, findings);
-              // The same apply machinery as research — provenance rows say
-              // source 'donor', decided_how 'auto', revertible like any batch.
-              // No judged opt-in: an exact match authorises nothing about a
-              // proposal some earlier judge left pending.
-              const report = await autoApplyFindings(env.DB, candidate.workId, triggeredBy);
+              await saveFindings(env.DB, run.id, candidate.workId, outcome.findings);
+              // ⚠️ Scoped to THIS run: a confident verdict authorises the
+              // values it was about and nothing else pending on the work.
+              const report = await autoApplyFindings(
+                env.DB,
+                candidate.workId,
+                triggeredBy,
+                confident ? { applyJudgedDonorFromRun: run.id } : undefined,
+              );
               await finishRun(env.DB, run.id, {
                 status: 'done',
+                // ⚠️ Token counts deliberately NOT recorded. `toRunView`
+                // prices every run at Claude Opus 5's rate, and this call ran
+                // on Haiku — a token count here would render a fivefold
+                // overstatement on the queue's running cost total. The real
+                // figure is in the sentence instead.
                 result: {
-                  proposed: findings.length,
+                  proposed: outcome.findings.length,
                   applied: report.applied.length,
                   detail:
-                    `Copied from the donor library (its "${donor.reply.title ?? candidate.title}", work #${donor.reply.workId}).` +
+                    (confident
+                      ? `${DONOR_JUDGE_MODEL} judged the donor's "${outcome.candidate.title}" (work #${outcome.candidate.workId}) the same work, with high confidence, and copied what it had.`
+                      : `${DONOR_JUDGE_MODEL} was not confident the donor's "${outcome.candidate.title}" (work #${outcome.candidate.workId}) is this book, so nothing was applied — the values are waiting for a person on the findings queue.`) +
+                    ` Judge cost ≈${judgeCents.toFixed(2)}¢.` +
                     (report.skipped.length > 0 ? ` Skipped — ${report.skipped.join('; ')}.` : ''),
                 },
               });
               result.attempted += 1;
-              if (report.applied.length > 0) {
-                result.filled += 1;
-                result.donorFilled += 1;
-              } else {
-                result.notFound += 1;
-              }
-              remaining = remaining.filter((f) => !answered.includes(f));
-            } else if (mode.ai && !donor.reply.matched && (donor.reply.candidates?.length ?? 0) > 0) {
-              // ── Rung 2: the exact fold missed, so ask one small model
-              // whether any of the donor's near-misses is this book at all
-              // (header §4a). One call, titles and authors only.
-              const shortlist = donor.reply.candidates ?? [];
-              let verdict: DonorJudgeVerdict | null = null;
-              let judgeCents = 0;
-              try {
-                const answer = await judgeDonorMatch(env.ANTHROPIC_API_KEY, {
-                  title: candidate.title,
-                  authors: candidate.authors,
-                  candidates: shortlist.map((s) => ({
-                    workId: s.workId,
-                    title: s.title,
-                    authors: s.authors,
-                  })),
-                });
-                verdict = answer.verdict;
-                judgeCents = estimateJudgeCents(answer.usage.inputTokens, answer.usage.outputTokens);
-                result.judged += 1;
-              } catch (err) {
-                // A judge that failed is a rung that did not happen: nothing is
-                // recorded, nothing is marked asked, and the web pass below
-                // still gets its chance. Named, because a silent middle rung
-                // looks exactly like a rung with nothing to say.
-                result.skipped.push(`#${candidate.workId} judge: ${describeError(err)}`);
-              }
-
-              const outcome = verdict
-                ? judgedOutcome(verdict, shortlist, remaining, env.DONOR_URL as string)
-                : null;
-
-              if (outcome && outcome.kind !== 'none') {
-                const confident = outcome.kind === 'apply';
-                const answered = outcome.findings.map((f) => f.field);
-                // ⚠️ A pending judgement marks NOTHING as asked (`unfilled: []`)
-                // — the question is still open until a person answers it or the
-                // web pass does.
-                const run = await createRun(env.DB, {
-                  workId: candidate.workId,
-                  tier: 'details',
-                  model: DONOR_FUZZY_RUN_MODEL,
-                  effort: 'judged',
-                  triggeredBy,
-                  inputTitle: candidate.title,
-                  inputYear: null,
-                  unfilled: confident ? answered : [],
-                });
-                await saveFindings(env.DB, run.id, candidate.workId, outcome.findings);
-                // ⚠️ Scoped to THIS run: a confident verdict authorises the
-                // values it was about and nothing else pending on the work.
-                const report = await autoApplyFindings(
-                  env.DB,
-                  candidate.workId,
-                  triggeredBy,
-                  confident ? { applyJudgedDonorFromRun: run.id } : undefined,
-                );
-                await finishRun(env.DB, run.id, {
-                  status: 'done',
-                  // ⚠️ Token counts deliberately NOT recorded. `toRunView`
-                  // prices every run at Claude Opus 5's rate, and this call ran
-                  // on Haiku — a token count here would render a fivefold
-                  // overstatement on the queue's running cost total. The real
-                  // figure is in the sentence instead.
-                  result: {
-                    proposed: outcome.findings.length,
-                    applied: report.applied.length,
-                    detail:
-                      (confident
-                        ? `${DONOR_JUDGE_MODEL} judged the donor's "${outcome.candidate.title}" (work #${outcome.candidate.workId}) the same work, with high confidence, and copied what it had.`
-                        : `${DONOR_JUDGE_MODEL} was not confident the donor's "${outcome.candidate.title}" (work #${outcome.candidate.workId}) is this book, so nothing was applied — the values are waiting for a person on the findings queue.`) +
-                      ` Judge cost ≈${judgeCents.toFixed(2)}¢.` +
-                      (report.skipped.length > 0 ? ` Skipped — ${report.skipped.join('; ')}.` : ''),
-                  },
-                });
-                result.attempted += 1;
-                if (confident) {
-                  if (report.applied.length > 0) {
-                    result.filled += 1;
-                    result.donorFilled += 1;
-                  } else {
-                    result.notFound += 1;
-                  }
-                  remaining = remaining.filter((f) => !answered.includes(f));
+              if (confident) {
+                if (report.applied.length > 0) {
+                  result.filled += 1;
+                  result.donorFilled += 1;
                 } else {
-                  result.heldForPerson += 1;
+                  result.notFound += 1;
                 }
-              } else if (outcome) {
-                // A verdict of "none of these" is an answer, and a cheap one.
-                // No run, so nothing is marked asked; the web pass follows.
-                result.skipped.push(`#${candidate.workId} judge: ${outcome.why}`);
+                remaining = remaining.filter((f) => !answered.includes(f));
+              } else {
+                result.heldForPerson += 1;
               }
-            } else if (!mode.ai) {
-              // Donor-only mode, donor reachable, nothing to copy. Record the
-              // attempt with `unfilled` EMPTY: `lastAttemptAt` moves so the
-              // rotation reaches the rest of the catalog, but no field is
-              // marked asked — the book stays askable for the day the donor
-              // learns the answer (its own sweep runs hourly) or a key lands.
-              const run = await createRun(env.DB, {
-                workId: candidate.workId,
-                tier: 'details',
-                model: DONOR_RUN_MODEL,
-                effort: 'copy',
-                triggeredBy,
-                inputTitle: candidate.title,
-                inputYear: null,
-                unfilled: [],
-              });
-              await finishRun(env.DB, run.id, {
-                status: 'done',
-                result: {
-                  proposed: 0,
-                  detail: donor.reply.matched
-                    ? 'The donor library has this book but none of the details it is missing.'
-                    : 'The donor library has no record of this book.',
-                },
-              });
-              result.attempted += 1;
-              result.notFound += 1;
+            } else if (outcome) {
+              // A verdict of "none of these" is an answer, and a cheap one.
+              // No run, so nothing is marked asked; the web pass follows.
+              result.skipped.push(`#${candidate.workId} judge: ${outcome.why}`);
             }
-            // Both paths live and the donor had nothing: fall straight
-            // through — the AI claim below is unchanged.
+          } else if (!mode.ai && round.reached.length > 0) {
+            // Donor-only mode, at least one donor reachable, nothing to copy.
+            // Record the attempt ONCE (not per donor) with `unfilled` EMPTY:
+            // `lastAttemptAt` moves so the rotation reaches the rest of the
+            // catalog, but no field is marked asked — the book stays askable
+            // for the day a donor learns the answer (their own sweeps run
+            // hourly) or a key lands.
+            const said = (reply: DonorDetailsReply): string =>
+              reply.matched
+                ? 'The donor library has this book but none of the details it is missing.'
+                : 'The donor library has no record of this book.';
+            const onlyReached = round.reached.length === 1 ? round.reached[0] : undefined;
+            const detail = onlyReached
+              ? // ⚠️ One donor reached: the sentence it always was.
+                said(onlyReached.reply)
+              : round.reached.map((r) => `${donorHost(r.origin)}: ${said(r.reply)}`).join(' ');
+            const run = await createRun(env.DB, {
+              workId: candidate.workId,
+              tier: 'details',
+              model: DONOR_RUN_MODEL,
+              effort: 'copy',
+              triggeredBy,
+              inputTitle: candidate.title,
+              inputYear: null,
+              unfilled: [],
+            });
+            await finishRun(env.DB, run.id, {
+              status: 'done',
+              result: { proposed: 0, detail },
+            });
+            result.attempted += 1;
+            result.notFound += 1;
           }
+          // Both paths live and no donor had anything: fall straight
+          // through — the AI claim below is unchanged.
         }
 
         if (!mode.ai) continue;

@@ -32,6 +32,10 @@
  * an assumption, never as a measurement, and `--no-ai` / `--no-donor` are there
  * so a changed instance can still be priced honestly.
  *
+ * Since 2026-12-08 `DONOR_URL` is a LIST and every instance names the other
+ * two, so the donor count is assumed **2** (a second donor is +1 subrequest a
+ * book — `details-sweep.ts` §2/§4b). `--donors=1` prices the old shape.
+ *
  * ## Usage
  *
  *     tsx scripts/sweep-plan.mjs --remote            # main
@@ -55,9 +59,14 @@ const SHOW = 8;
 
 async function main() {
   const { remote, friend } = parseFlags();
+  const donorFlag = process.argv.find((a) => a.startsWith('--donors='));
+  const donorCount = donorFlag ? Number(donorFlag.slice('--donors='.length)) : 2;
+  const donor = !process.argv.includes('--no-donor') && donorCount > 0;
   const mode = {
     ai: !process.argv.includes('--no-ai'),
-    donor: !process.argv.includes('--no-donor'),
+    donor,
+    // Placeholders: only the COUNT prices anything here, and it is assumed.
+    donors: donor ? Array.from({ length: donorCount }, (_, i) => `donor-${i + 1}`) : [],
   };
   const which = friend ? 'library-catalog-2nd (padhard)' : 'library-catalog (main)';
 
@@ -102,7 +111,9 @@ async function main() {
     return a.lastAttemptAt < b.lastAttemptAt ? -1 : 1;
   });
 
-  console.log(`\nmode (ASSUMED, not measured): ai=${mode.ai} donor=${mode.donor}`);
+  console.log(
+    `\nmode (ASSUMED, not measured): ai=${mode.ai} donor=${mode.donor} donors=${mode.donors.length}`,
+  );
   console.log(`budget ${SWEEP_BUDGET} subrequests · limit ${SWEEP_LIMIT} books a tick`);
   console.log(`queued (works owing something): ${works.length}`);
   console.log(`eligible (an UNASKED question):  ${eligible.length}`);

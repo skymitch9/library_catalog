@@ -137,8 +137,15 @@ export interface Env {
    * checks other libraries for answers. If I have Stormlight Archive don't
    * have her look it up"*).
    *
-   * `DONOR_URL` is the donor's origin, no trailing slash — e.g.
-   * `https://library.heygabi.ai`. `DONOR_TOKEN` does double duty, same value
+   * `DONOR_URL` is a COMMA-SEPARATED LIST of donor origins, asked in order —
+   * e.g. `https://padhard.heygabi.ai,https://bamie.heygabi.ai` (owner order
+   * 2026-12-08: *"books can fill details from each other in both directions
+   * from any of the shared libraries"* — *"All three"*). A single origin is a
+   * list of one and behaves exactly as before. ⚠️ Never read it raw: every
+   * reader goes through `lib/donor-origins.ts` (trimmed, https only, deduped,
+   * never this instance's own `SITE_ORIGIN`) — via `sweepMode` in
+   * `details-sweep.ts`, which both the sweep and the delegated GABI verb's 503
+   * gate use. `DONOR_TOKEN` does double duty, same value
    * both ways because the two instances are the same product:
    *
    * - **Outbound**: sent as `X-Donor-Token` when this instance's details
@@ -149,7 +156,8 @@ export interface Env {
    *   a WRONG token is also 404, not 401: a donor endpoint has exactly one
    *   legitimate caller, so there is nobody worth telling "almost".
    *
-   * The sweep asks the donor only when BOTH are set. With `DONOR_URL` +
+   * The sweep asks a donor only when BOTH are set (and the list parses to at
+   * least one usable origin). With `DONOR_URL` +
    * `DONOR_TOKEN` set and no `ANTHROPIC_API_KEY`, the sweep runs in
    * donor-only mode instead of skipping — that is what makes the friend
    * instance's hourly sweep useful with no AI key at all. Secrets via

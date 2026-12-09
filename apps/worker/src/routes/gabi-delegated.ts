@@ -148,7 +148,7 @@ import {
 import { bestCandidate, resolveIsbn, type BestCandidate } from '@lc/isbn';
 import type { AppBindings, Env } from '../env.js';
 import { associateWorkAfterAdd } from '../lib/audiobook-sweep-run.js';
-import { runDetailsSweep } from '../lib/details-sweep.js';
+import { runDetailsSweep, sweepMode } from '../lib/details-sweep.js';
 import {
   BILLING_FEATURES,
   billingRefusalFor,
@@ -791,7 +791,12 @@ export const gabiDelegatedRoutes = new Hono<AppBindings>()
       );
     }
 
-    if (!c.env.ANTHROPIC_API_KEY && !(c.env.DONOR_URL && c.env.DONOR_TOKEN)) {
+    // ⚠️ The SWEEP's own mode test, not a second reading of the vars: since
+    // `DONOR_URL` became a list (2026-12-08) "set" and "has a usable donor"
+    // differ — a value that parses to nothing (http only, blanks, this
+    // instance's own origin) must refuse here exactly as the sweep would skip.
+    const mode = sweepMode(c.env);
+    if (!mode.ai && !mode.donor) {
       return c.json(
         { outcome: 'unavailable', message: DELEGATED_MSG.sweepUnavailable(site) },
         503,
