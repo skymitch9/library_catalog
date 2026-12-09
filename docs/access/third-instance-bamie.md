@@ -52,7 +52,7 @@ provision those. I added the claude keys"*. The first real run of
 
 ## Posture as shipped
 
-`GABI_PANEL = "off"`, `BILLING_POLICY = "off"`, `PEERS = "[]"`,
+`GABI_PANEL = "off"`, `BILLING_POLICY = "off"`, `PEERS` = the main library (**peered 2026-12-08**, owner: "Yes, peer them"; reciprocal; padhard not peered),
 `AUDIOBOOK_SWEEP_MODE = "shadow"` and `AUDIOBOOK_SERIES_MODE = "shadow"` (a new
 instance starts at shadow; main + padhard are `enforce` since 2026-12-01),
 `ESTATE_CHECK = "enforce"`, `DEFAULT_THEME = "apple"`, crons `7 * * * *` and

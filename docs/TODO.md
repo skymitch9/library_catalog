@@ -59,7 +59,7 @@
 - ☐ `postdeploy:bamie` wrote the deploys.log line TWICE on the provisioner's own `npm run deploy:bamie`
   (01:34:01Z and 01:34:02Z, same version); a plain `npm run deploy:bamie` afterwards wrote once. Not traced.
 - ☐ Jamie's sweep ships `shadow` (both halves). Flipping it to `enforce` is its own owner decision.
-- ☐ Owner decisions, one at a time, none taken: `PEERS` (the `/status` CSP probe was done 2026-12-08, heygabi-home 828c617a). (Jamie's own `vis_library3` was switched ON 2026-12-08 ~20:5x — owner: "Yes, switch it on"; estate_user id 28, decided_by 1.)
+- ✅ All the evening's owner decisions for this instance are taken (2026-12-08): `vis_library3` on, index push source, `READ_ORIGINS`, the `/status` probe, and **peered with the main library** (owner: *"Yes, peer them"*; main `0ef595bd`, bamie `ea71572f`; padhard deliberately NOT peered with bamie). Measured: both peer routes 404 a wrong token and answer the shared `PEER_TOKEN` with a worded 400 on a malformed body. ⚠️ NOT seen: a real holdings push (it fires on the next catalog edit on either side).
 
 ## ☐ 2026-11-22 17:54 Phoenix — follow-up to the lend feature (shipped; record in `DONE.md`, top entry)
 
