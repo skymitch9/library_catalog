@@ -20,6 +20,7 @@
     "predeploy:friend": "node scripts/check-clean.mjs && node scripts/deploy-guard.mjs --instance=friend && npm run test",
     "deploy:friend": "npm run build && npm run deploy:friend --workspace @lc/worker",
     "postdeploy:friend": "node scripts/deploy-done.mjs --instance=friend",
+    "db:migrate:bamie": "npm run db:migrate:bamie --workspace @lc/worker",
     "predeploy:bamie": "node scripts/check-clean.mjs && node scripts/deploy-guard.mjs --instance=bamie && npm run test",
     "deploy:bamie": "npm run build && npm run deploy:bamie --workspace @lc/worker",
     "postdeploy:bamie": "node scripts/deploy-done.mjs --instance=bamie",
