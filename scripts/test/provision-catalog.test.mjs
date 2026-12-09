@@ -929,6 +929,12 @@ describe('markLiveUpdate — the key-custody booleans', () => {
     assert.match(markLiveUpdate(NAMES, 'owner'), /owner_key_set = 1/);
   });
 
+  it("a resume that KEPT an existing key writes neither boolean (2026-12-08)", () => {
+    const sql = markLiveUpdate(NAMES, 'kept');
+    assert.doesNotMatch(sql, /key_set/);
+    assert.match(sql, /status = 'live'/);
+  });
+
   it('no key at all sets owner_key_set — §6.4 row 3, the standing decision', () => {
     assert.match(markLiveUpdate(NAMES, 'none'), /owner_key_set = 1/);
     // The default argument must be the SAFE one: an unnamed source is the

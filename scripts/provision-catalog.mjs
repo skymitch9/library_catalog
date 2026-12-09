@@ -764,7 +764,8 @@ export function markLiveUpdate(names, keySource = 'none') {
     `provisioned_instance = ${sqlLit(names.instance)}`,
     `provisioned_host = ${sqlLit(names.host)}`,
   ];
-  if (keySource !== 'reader') sets.push('owner_key_set = 1');
+  // 'kept' (a resume that found the key already set) writes neither boolean.
+  if (keySource !== 'reader' && keySource !== 'kept') sets.push('owner_key_set = 1');
   return (
     `UPDATE catalog_request SET ${sets.join(', ')} ` +
     `WHERE id = ${names.requestId} AND status = 'accepted'`
@@ -2014,7 +2015,16 @@ async function main() {
    * somebody else's catalog while a perfectly good key sat unread in a bucket —
    * a money bug, invisible until a bill, and the exact inversion the ordering
    * in `envelopeCandidates` exists to prevent. */
-  const seal = await loadSealLib(platform.dir);
+  // 🔴 A RESUME NEVER REPLACES A KEY THAT IS ALREADY SET (2026-12-08). The
+  // sealed envelope is DELETED once injected, so a second pass down this ladder
+  // finds nothing and falls to row 3 — overwriting the key the owner attached
+  // with his own local one. Measured on the games twin's first real resume.
+  const keyAlreadySet = resumeMode && !dry && secretNames(names.instance).includes('ANTHROPIC_API_KEY');
+  if (keyAlreadySet) {
+    keySource = 'kept';
+    console.log(`  exists already   ANTHROPIC_API_KEY on env ${names.instance} — kept (--resume never replaces a key)`);
+  }
+  const seal = keyAlreadySet ? null : await loadSealLib(platform.dir);
   if (seal) {
     const result = await seal.injectSealedKey({
       requestId: names.requestId,
@@ -2029,7 +2039,10 @@ async function main() {
     keySource = result.source;
   }
 
-  if (keySource === 'none') {
+  if (keySource === 'kept') {
+    // Nothing to do — the key on the Worker stays, and step 12 leaves the
+    // request's key booleans exactly as they are.
+  } else if (keySource === 'none') {
     console.log('  owner key used — standing decision 2026-09-05 (design §6.4 row 3)');
     console.log('  ⚠️ This instance spends the OWNER\'S Anthropic key, hourly, on its details sweep.');
     if (!dry) {
