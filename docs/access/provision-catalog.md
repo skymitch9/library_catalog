@@ -1,5 +1,7 @@
 # Provisioning a new BOOKS catalog — `scripts/provision-catalog.mjs`
 
+>
+> ✅ **2026-12-08 — FIRST REAL RUN DONE** (Jamie's catalog; record in `access/third-instance-bamie.md`). Every "no real instance has ever been provisioned" line below is history. New flag **`--seed-owner`**: `OWNER_EMAILS` ships EMPTY and the requester's `owner` role is one `app_user` row written after migrate and before any deploy (owner order 2026-12-08 — no address in this public repo). Use it. The run's defects and their fixes are in that record.
 > **Audience:** the owner first (he is the only person who can run it), Claude
 > sessions second.
 > **Status:** TRACKED — no secret values here, names only.
@@ -88,6 +90,7 @@ npm run provision:catalog -- --request 4 --resume   # continue after a manual st
 | `--instance <name>` | override the derived wrangler env name (see the naming rule) |
 | `--covers-base-url <url>` | the bucket's public base, from the R2 console step |
 | `--owner-break-glass` | ALSO put the estate owner on `OWNER_EMAILS`. ⚠️ Access-increasing, so it is a flag he types, never a default |
+| `--seed-owner` | **Use this (2026-12-08).** `OWNER_EMAILS` ships EMPTY; step 6b writes the requester as `owner` in an `app_user` row after migrate, before any deploy, and stops if it reads back anything else. No address lands in the public `wrangler.toml`. ⚠️ No break-glass on that instance. Refuses to combine with `--owner-break-glass` |
 | `--enable <NAME>` | push one route-ENABLING shared secret (`EBOOK_INGEST_TOKEN`, `AUDIOBOOK_MAPPING_TOKEN`). One key at a time, deliberately |
 | `--fixture <file>` | ⚠️ **`--dry` only.** Use a JSON row from a file instead of D1 — how the plan is exercised before a real request exists |
 
