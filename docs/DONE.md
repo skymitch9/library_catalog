@@ -1,5 +1,14 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-08 ~19:0x Phoenix — main + padhard redeployed with the library3-aware gate and the 7-name estate vocabulary
+
+Owner, answering "run them yourself or add an allow rule?": *"Add allow rule"*. The existing global rules
+`Bash(npm run deploy)` / `Bash(npm run deploy:*)` already covered these; the earlier refusal was the command
+SHAPE (`cd … && DEPLOY_HOLDER=… npm run deploy > …` does not match them), so the plain form ran.
+Main `9dec8fc6` (commit `a878c73`), padhard `0e3b8917` (`0851d29`); suite 3222/0 each. Measured after with a
+cache-buster: `library.heygabi.ai` → `estate.app library`, `padhard` → `library2`, `bamie` → `library3`, all
+`configured true`, all 200. Holder reads "unknown" in deploys.log (no `DEPLOY_HOLDER`, to match the rule).
+
 ## ✅ 2026-11-22 17:54 Phoenix — LANDED: lend to any estate member (both instances) + the *Dungeon Crawler Carl* loan linked to Ronnie
 
 **Shipped, in order (owner: "Commit them / Yes merge and deploy", 17:5x):**
