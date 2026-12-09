@@ -383,6 +383,8 @@ export interface Env {
    * as OFF — local auth only, nobody locked out, nothing enforced.
    */
   ESTATE_APP_TOKEN_LIBRARY2?: string;
+  /** Jamie's instance ([env.bamie], `library3`) — same pairing rule, set by the provisioner 2026-12-08. */
+  ESTATE_APP_TOKEN_LIBRARY3?: string;
 
   /**
    * The GABI chat panel's per-instance posture — `on` on hers, absent on ours.

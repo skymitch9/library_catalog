@@ -60,7 +60,9 @@ export async function fetchSystemDenied(
       ? (env.ESTATE_APP_TOKEN_LIBRARY ?? '').trim()
       : identity.tokenVar === APP_TOKEN_VAR.library2
         ? (env.ESTATE_APP_TOKEN_LIBRARY2 ?? '').trim()
-        : '';
+        : identity.tokenVar === APP_TOKEN_VAR.library3
+          ? (env.ESTATE_APP_TOKEN_LIBRARY3 ?? '').trim()
+          : '';
 
   if (!baseUrl || !token) {
     // Named rather than silent: a half-configured system gate that said nothing

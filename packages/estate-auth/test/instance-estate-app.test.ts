@@ -124,8 +124,9 @@ test('the allowlist is THIS repo, not the whole estate directory', () => {
   // `games`/`index`/`audiobook` are real CONSUMER_APPS on the auth Worker and
   // must stay unreachable from here: one var edit should never let the library
   // catalog present itself as the audiobook site's consumer.
-  assert.deepEqual([...ESTATE_APPS], ['library', 'library2']);
-  assert.deepEqual(Object.keys(APP_TOKEN_VAR).sort(), ['library', 'library2']);
+  // + library3: Jamie's instance ([env.bamie]), 2026-12-08.
+  assert.deepEqual([...ESTATE_APPS], ['library', 'library2', 'library3']);
+  assert.deepEqual(Object.keys(APP_TOKEN_VAR).sort(), ['library', 'library2', 'library3']);
 });
 
 // ── the gate: which badge, which bearer ─────────────────────────────────────
@@ -193,7 +194,7 @@ describe('the gate asserts the identity its env declares', () => {
     assert.equal(line.event, 'estate_app_unrecognised');
     assert.equal(line.estate_app_raw, 'libary2');
     assert.equal(line.app, null, 'an unnameable instance must not claim an identity');
-    assert.deepEqual(line.allowed, ['library', 'library2']);
+    assert.deepEqual(line.allowed, ['library', 'library2', 'library3']);
   });
 });
 
@@ -269,6 +270,26 @@ function tomlString(body: string, key: string): string {
   return match[1];
 }
 
+describe('EVERY instance in wrangler.toml, not just the two named ones (added 2026-12-08)', () => {
+  // Measured: Jamie's [env.bamie] shipped ESTATE_APP = "library3" while
+  // ESTATE_APPS held only library|library2, so its gate resolved to OFF
+  // (`/api/health` → estate.app null). The checks below named main and friend
+  // by table and so could not see a third block. This one reads them all.
+  const toml = readFileSync(fileURLToPath(new URL('../../../apps/worker/wrangler.toml', import.meta.url).href), 'utf8');
+  const apps = [...toml.matchAll(/^ESTATE_APP\s*=\s*"([^"]+)"/gm)].map((m) => m[1] as string);
+
+  it('every declared ESTATE_APP is one this gate recognises', () => {
+    assert.ok(apps.length >= 2, `expected an ESTATE_APP per instance, found ${apps.length}`);
+    for (const app of apps) {
+      assert.ok((ESTATE_APPS as readonly string[]).includes(app), `ESTATE_APP = "${app}" — the gate would treat that instance as OFF`);
+    }
+  });
+
+  it('no two instances share one identity', () => {
+    assert.equal(new Set(apps).size, apps.length, `duplicate ESTATE_APP among ${apps.join(', ')}`);
+  });
+});
+
 describe('wrangler.toml declares one identity per instance, and they differ', () => {
   it('the main instance is `library`', () => {
     assert.equal(tomlString(tomlTable('[vars]'), 'ESTATE_APP'), 'library');
@@ -301,7 +322,7 @@ describe('wrangler.toml declares one identity per instance, and they differ', ()
     const reads = [...gate.matchAll(/env\.ESTATE_APP_TOKEN_[A-Z0-9_]+/g)].map((m) => m[0]);
     assert.deepEqual(
       [...new Set(reads)].sort(),
-      ['env.ESTATE_APP_TOKEN_LIBRARY', 'env.ESTATE_APP_TOKEN_LIBRARY2'],
+      ['env.ESTATE_APP_TOKEN_LIBRARY', 'env.ESTATE_APP_TOKEN_LIBRARY2', 'env.ESTATE_APP_TOKEN_LIBRARY3'],
       'gate.ts reads a bearer it should not, or has stopped reading one it should',
     );
     // …and both reads must live inside the single switch that APP_TOKEN_VAR

@@ -84,7 +84,9 @@ export async function fetchEstateMembers(
       ? (env.ESTATE_APP_TOKEN_LIBRARY ?? '').trim()
       : identity.tokenVar === APP_TOKEN_VAR.library2
         ? (env.ESTATE_APP_TOKEN_LIBRARY2 ?? '').trim()
-        : '';
+        : identity.tokenVar === APP_TOKEN_VAR.library3
+          ? (env.ESTATE_APP_TOKEN_LIBRARY3 ?? '').trim()
+          : '';
 
   if (!baseUrl || !token) {
     console.warn(

@@ -364,7 +364,7 @@ export function instanceLabel(env: Pick<Env, 'ESTATE_APP'>): { app: string; site
   const app = (env.ESTATE_APP ?? 'library').trim() || 'library';
   return {
     app,
-    site: app === 'library2' ? 'padhard.heygabi.ai' : 'library.heygabi.ai',
+    site: app === 'library2' ? 'padhard.heygabi.ai' : app === 'library3' ? 'bamie.heygabi.ai' : 'library.heygabi.ai',
   };
 }
 

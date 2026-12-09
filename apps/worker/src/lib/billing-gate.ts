@@ -177,7 +177,7 @@ export function billingRefusalFor(
 
   if (posture !== 'off' && site === null) {
     console.warn(
-      `billing_policy: ESTATE_APP is "${env.ESTATE_APP ?? ''}", which is not library|library2 — ` +
+      `billing_policy: ESTATE_APP is "${env.ESTATE_APP ?? ''}", which is not library|library2|library3 — ` +
         'the spending gate cannot name its site and is behaving as off',
     );
   }
@@ -246,7 +246,7 @@ export function billingRefusal(
 
   if (posture !== 'off' && site === null) {
     console.warn(
-      `billing_policy: ESTATE_APP is "${c.env.ESTATE_APP ?? ''}", which is not library|library2 — ` +
+      `billing_policy: ESTATE_APP is "${c.env.ESTATE_APP ?? ''}", which is not library|library2|library3 — ` +
         'the spending gate cannot name its site and is behaving as off',
     );
   }

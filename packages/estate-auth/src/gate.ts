@@ -151,7 +151,7 @@ export const LIBRARY_POSTURE = declareAuthPosture({
  * the second instance (friend-ingest-design.md §6, auth-worker migration
  * 0007's `vis_library2`).
  */
-export const ESTATE_APPS = Object.freeze(['library', 'library2'] as const);
+export const ESTATE_APPS = Object.freeze(['library', 'library2', 'library3'] as const);
 export type EstateApp = (typeof ESTATE_APPS)[number];
 
 /**
@@ -163,6 +163,8 @@ export type EstateApp = (typeof ESTATE_APPS)[number];
 export const APP_TOKEN_VAR: Readonly<Record<EstateApp, string>> = Object.freeze({
   library: 'ESTATE_APP_TOKEN_LIBRARY',
   library2: 'ESTATE_APP_TOKEN_LIBRARY2',
+  // Jamie's catalog, bamie.heygabi.ai (request #5, 2026-12-08).
+  library3: 'ESTATE_APP_TOKEN_LIBRARY3',
 });
 
 export interface ResolvedEstateApp {
@@ -211,6 +213,8 @@ function appTokenFrom(env: GateEnv, tokenVar: string): string {
       return (env.ESTATE_APP_TOKEN_LIBRARY ?? '').trim();
     case 'ESTATE_APP_TOKEN_LIBRARY2':
       return (env.ESTATE_APP_TOKEN_LIBRARY2 ?? '').trim();
+    case 'ESTATE_APP_TOKEN_LIBRARY3':
+      return (env.ESTATE_APP_TOKEN_LIBRARY3 ?? '').trim();
     default:
       return '';
   }
@@ -321,6 +325,8 @@ export interface GateEnv {
    * in the wrong slot is inert rather than quietly wrong.
    */
   ESTATE_APP_TOKEN_LIBRARY2?: string;
+  /** The `library3` bearer — Jamie's instance ([env.bamie]), paired the same way. */
+  ESTATE_APP_TOKEN_LIBRARY3?: string;
   /** Per-instance auto-grant role override — see `resolveDefaultRole`. */
   ESTATE_DEFAULT_ROLE?: string;
 }
