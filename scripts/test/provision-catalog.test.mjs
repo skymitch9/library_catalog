@@ -863,6 +863,19 @@ describe('the small parsers', () => {
     const out = `✅ Successfully created DB 'library-catalog-3rd'\n\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "library-catalog-3rd"\ndatabase_id = "9dcf4af9-d1a2-4de4-adcf-ac7eea77f1c8"\n`;
     assert.equal(parseDatabaseId(out), '9dcf4af9-d1a2-4de4-adcf-ac7eea77f1c8');
     assert.equal(parseDatabaseId('nothing here'), null);
+    // wrangler 4.123's JSONC snippet — the first real run (2026-12-08) failed on it.
+    assert.equal(
+      parseDatabaseId(`{
+  "d1_databases": [
+    {
+      "binding": "library_catalog_3rd",
+      "database_name": "library-catalog-3rd",
+      "database_id": "7eb7b0d3-bf27-4a24-a26b-d366f8a8086d"
+    }
+  ]
+}`),
+      '7eb7b0d3-bf27-4a24-a26b-d366f8a8086d',
+    );
   });
 
   it('extractJsonArray survives a warning that contains a bracket, and trailing noise', () => {
