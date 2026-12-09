@@ -465,6 +465,7 @@ export function renderEnvBlock(
     coversBaseUrl,
     databaseId,
     ownerEmails,
+    seedOwner = false,
     cron = '7 * * * *',
     // ⚠️ The audiobook association sweep's string (2026-09-05, design §9 step
     // 11). Defaulted here rather than imported from
@@ -583,11 +584,18 @@ COVERS_BASE_URL = ${tomlString(coversBaseUrl)}
 # is the entire mechanism by which one Google account is one person estate-wide.
 FIREBASE_PROJECT_ID = ${tomlString(FIREBASE_PROJECT)}
 
-# Design §7.2 step 9, option 1 (RECOMMENDED): the requester is forced \`owner\`
+${
+  seedOwner
+    ? `# EMPTY ON PURPOSE (--seed-owner, owner order 2026-12-08). The requester is
+# \`owner\` through an app_user row the provisioner wrote into this D1 after the
+# migration and BEFORE the first deploy, so nobody could sign in first and take
+# the empty-table owner. This repo is PUBLIC: nobody's address goes in this file.`
+    : `# Design §7.2 step 9, option 1 (RECOMMENDED): the requester is forced \`owner\`
 # at every sign-in, so they cannot be locked out of their own shelf and no
 # post-sign-in promotion is needed. ⚠️ This differs from [env.friend] on
 # purpose, where OWNER_EMAILS is the ESTATE owner's break-glass and the friend is
-# admin through an app_user grant.
+# admin through an app_user grant.`
+}
 OWNER_EMAILS = ${tomlString(ownerEmails)}
 
 # ── Donor-first details sweep ────────────────────────────────────────────────
@@ -705,6 +713,21 @@ export function insertScripts(scripts, additions, afterKey) {
 }
 
 /** A SQL string literal — doubling the quote is the whole of SQLite's escaping. */
+/**
+ * `--seed-owner` (owner order 2026-12-08, Jamie's catalogs): the requester's
+ * `owner` role as ONE app_user row in the NEW D1, written after migrate and
+ * before any deploy — instead of their address in the public wrangler.toml.
+ * ⚠️ ON CONFLICT DO NOTHING: an existing row keeps its role; the run reads the
+ * role back and stops before deploying if it is not `owner`.
+ */
+export function ownerSeedSql(email, displayName, nowIso) {
+  return (
+    'INSERT INTO app_user (email, display_name, role, approved_at) VALUES (' +
+    `${sqlLit(String(email).trim().toLowerCase())}, ${sqlLit(displayName || null)}, 'owner', ${sqlLit(nowIso)}) ` +
+    'ON CONFLICT(email) DO NOTHING'
+  );
+}
+
 export function sqlLit(value) {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'number') {
@@ -1560,6 +1583,7 @@ async function main() {
   const instanceOverride = flagValue(argv, 'instance');
   const coversFlag = flagValue(argv, 'covers-base-url');
   const ownerBreakGlass = argv.includes('--owner-break-glass');
+  const seedOwner = argv.includes('--seed-owner');
   const enable = argv.filter((a) => a.startsWith('--enable=')).map((a) => a.slice('--enable='.length));
   for (let i = 0; i < argv.length; i++) if (argv[i] === '--enable' && argv[i + 1]) enable.push(argv[i + 1]);
 
@@ -1648,9 +1672,17 @@ async function main() {
     console.error(`\n${err.message}`);
     process.exit(1);
   }
-  const ownerEmails = ownerBreakGlass
-    ? `${names.requesterEmail},nbaslamking@gmail.com`
-    : names.requesterEmail;
+  if (seedOwner && ownerBreakGlass) {
+    console.error('\n--seed-owner and --owner-break-glass disagree about OWNER_EMAILS — pick one.');
+    process.exit(1);
+  }
+  // --seed-owner: OWNER_EMAILS ships EMPTY and the requester's `owner` role is
+  // an app_user row (step 6b), so no address lands in the public wrangler.toml.
+  const ownerEmails = seedOwner
+    ? ''
+    : ownerBreakGlass
+      ? `${names.requesterEmail},nbaslamking@gmail.com`
+      : names.requesterEmail;
 
   heading('Derived — nothing here is asked of a person');
   const rows = [
@@ -1664,7 +1696,7 @@ async function main() {
     ['estate app id', names.estateApp],
     ['estate token', names.tokenName],
     ['visibility col', `${names.visColumn}   (auth-worker migration, DEFAULT 0)`],
-    ['OWNER_EMAILS', ownerEmails],
+    ['OWNER_EMAILS', seedOwner ? '(empty — the owner is an app_user row, step 6b)' : ownerEmails],
   ];
   for (const [k, v] of rows) console.log(`  ${k.padEnd(16)} ${v}`);
 
@@ -1766,6 +1798,7 @@ async function main() {
     coversBaseUrl: state.coversBaseUrl,
     databaseId: state.databaseId,
     ownerEmails,
+    seedOwner,
   });
   const blockPresent = envNames.includes(names.instance);
   if (blockPresent) {
@@ -1844,6 +1877,34 @@ async function main() {
   console.log(`    $ npm run db:migrate:${names.instance}`);
   console.log('  ⚠️ Silence from migrate is a FAILED migration — expect the checkbox table.');
   if (!dry) npmRun(`db:migrate:${names.instance}`);
+
+  // Step 6b — the requester's owner row (--seed-owner only). BEFORE any deploy:
+  // until the Worker exists nobody can sign in and take the empty-table owner.
+  if (seedOwner) {
+    heading('6b · The requester is OWNER — one app_user row, before any deploy');
+    const workerDir = join(ROOT, 'apps', 'worker');
+    const lit = sqlLit(String(names.requesterEmail).trim().toLowerCase());
+    console.log(`    $ npx wrangler d1 execute ${names.d1Name} --remote --env ${names.instance} --command "<INSERT app_user … 'owner' … ON CONFLICT DO NOTHING>"`);
+    console.log('  (the address goes to wrangler on the command line only — never into a tracked file)');
+    if (!dry) {
+      const base = ['d1', 'execute', names.d1Name, '--remote', '--env', names.instance];
+      runWrangler({ args: [...base, '--command', ownerSeedSql(names.requesterEmail, row.requester_display_name, new Date().toISOString())], cwd: workerDir });
+      const back = runWrangler({
+        args: [...base, '--json', '--command', `SELECT role, (SELECT COUNT(*) FROM app_user) AS n FROM app_user WHERE email = ${lit}`],
+        cwd: workerDir,
+      });
+      const m = /"role":\s*"([a-z]+)"[\s\S]*?"n":\s*(\d+)/.exec(back);
+      if (!m) {
+        console.error("  ✗ the owner row could not be read back — stopping before any deploy.");
+        process.exit(1);
+      }
+      console.log(`  ✅ measured      the requester's role is ${m[1]} (${m[2]} app_user row(s) in the new D1)`);
+      if (m[1] !== 'owner') {
+        console.error(`  ✗ the requester's row exists as ${m[1]}; this run does not overwrite a role. Stopping before any deploy.`);
+        process.exit(1);
+      }
+    }
+  }
 
   // Step 7 — PAUSE #1
   heading('7 · ⏸ PAUSE #1 — Firebase authorised domain   (🔴 MANUAL)');
@@ -2297,7 +2358,12 @@ export function checkAuthWorkerRegistration(names, authWorkerDir, { read = readI
   const inConsumers = new RegExp(`CONSUMER_APPS[^;]*'${names.estateApp}'`, 's').test(envTs);
   const hasCase = new RegExp(`case '${names.estateApp}'`).test(envTs);
   const hasEnvField = new RegExp(`${names.tokenName}\\??\\s*:`).test(envTs);
-  const hasMigration = migrations.some((f) => f.includes(names.visColumn));
+  // A migration may add more than one column (0024 adds vis_games2 AND
+  // vis_library3, 2026-12-08), so the SQL counts as well as the filename.
+  const addsColumn = (f) =>
+    f.includes(names.visColumn) ||
+    new RegExp(`ADD COLUMN\\s+${names.visColumn}\\b`, 'i').test(read(join(authWorkerDir, 'migrations', f)) || '');
+  const hasMigration = migrations.some(addsColumn);
   const checks = [
     [inConsumers, `CONSUMER_APPS contains '${names.estateApp}'  (src/env.ts:4)`],
     [hasEnvField, `Env declares ${names.tokenName}`],

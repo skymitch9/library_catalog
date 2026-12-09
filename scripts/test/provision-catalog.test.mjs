@@ -36,6 +36,7 @@ import {
   markLiveUpdate,
   manualRunbook,
   nextEstateApp,
+  ownerSeedSql,
   ordinalWord,
   parseDatabaseId,
   parseEnvNames,
@@ -818,11 +819,19 @@ describe('checkAuthWorkerRegistration — what --resume can read out of the sour
     assert.equal(r.checks.filter(([ok]) => ok).length, 0);
   });
 
-  it('the real sibling checkout has NOT been registered for library3 yet', () => {
+  it('the real sibling checkout has NOT been registered for the NEXT id (library4)', () => {
     // Measured, not assumed: this is the state PAUSE #2 exists to change, and if
     // it ever passes by accident the pause has stopped meaning anything.
+    // (It read library3 until 2026-12-08, when Jamie's catalog registered it.)
     const platform = join(ROOT, '..', '..', 'catalog-platform', 'apps', 'auth-worker');
-    assert.equal(checkAuthWorkerRegistration(names, platform).ok, false);
+    const next = { ...names, estateApp: 'library4', tokenName: 'ESTATE_APP_TOKEN_LIBRARY4', visColumn: 'vis_library4' };
+    assert.equal(checkAuthWorkerRegistration(next, platform).ok, false);
+  });
+
+  it('library3 IS registered, and its column is found inside a two-column migration (0024)', () => {
+    const platform = join(ROOT, '..', '..', 'catalog-platform', 'apps', 'auth-worker');
+    const three = { ...names, estateApp: 'library3', tokenName: 'ESTATE_APP_TOKEN_LIBRARY3', visColumn: 'vis_library3' };
+    assert.equal(checkAuthWorkerRegistration(three, platform).ok, true);
   });
 });
 
@@ -1064,5 +1073,36 @@ describe('apexSurfaceEdits — /admin and /status', () => {
     assert.match(text, /\+ https:\/\/amber\.heygabi\.ai/);
     // And the real list must contain a host we know is in it today.
     assert.match(text, /https:\/\/index\.heygabi\.ai/);
+  });
+});
+
+describe('--seed-owner — the requester is owner through a ROW, not a public file (owner order 2026-12-08)', () => {
+  const names = deriveNames(ROW, { envNames: EXISTING_ENVS, estateApps: EXISTING_APPS });
+  const block = renderEnvBlock(names, {
+    coversBaseUrl: 'https://pub-abc.r2.dev',
+    databaseId: '11111111-2222-3333-4444-555555555555',
+    ownerEmails: '',
+    seedOwner: true,
+  });
+
+  it('ships OWNER_EMAILS EMPTY, and no address anywhere in the block', () => {
+    assert.match(block, /^OWNER_EMAILS = ""$/m);
+    assert.doesNotMatch(block, /@/);
+  });
+
+  it('the block says why the var is empty, so nobody "fixes" it', () => {
+    assert.match(block, /EMPTY ON PURPOSE \(--seed-owner/);
+  });
+
+  it('the seed is one owner row, lower-cased, escaped, and never overwrites a role', () => {
+    const sql = ownerSeedSql(" Amber.O'Hara@Example.com ","Amber O'Hara", '2026-12-08T00:00:00.000Z');
+    assert.equal(
+      sql,
+      "INSERT INTO app_user (email, display_name, role, approved_at) VALUES ('amber.o''hara@example.com', 'Amber O''Hara', 'owner', '2026-12-08T00:00:00.000Z') ON CONFLICT(email) DO NOTHING",
+    );
+  });
+
+  it('a missing display name is NULL, not the string "null"', () => {
+    assert.match(ownerSeedSql('a@b.c', null, 'x'), /'a@b\.c', NULL, 'owner'/);
   });
 });
