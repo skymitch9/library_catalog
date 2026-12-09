@@ -1,5 +1,23 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-08 ~23:0x Phoenix — LIVE: all three libraries fill book details from each other first
+
+Owner (relayed verbatim by the GABI session, then confirmed here as *"All three"*): *"books can fill details from
+each other in both directions from any of the shared libraries"*. Built by an Opus agent (`8abf175`, `85c1285`,
+`3b7870a`; suite 3223 → 3246/0; ~247k tokens) — `DONOR_URL` is now an ordered list (main: padhard, bamie ·
+padhard: library, bamie · bamie: library, padhard); each donor fills only what is still missing; AI only for what
+none filled; the own `SITE_ORIGIN` is never asked. Deployed: main `144be7c6`, friend `5c175299`, bamie `b0102651`.
+MEASURED after: each `/api/donor/details` answers the shared `DONOR_TOKEN` 200 and a wrong one 404 (padhard matched
+*Mistborn*). ⚠️ The per-tick budget was found MISCOUNTED (5 reads before the first book, not 2) and lowered to 43; a
+two-ask book now sits at exactly 50 subrequests worst case and a four-ask book at 58 (was 57 — already over, admitted
+alone at the head of the queue). ⚠️ NOT seen: a live sweep tick taking the second donor. The row this closes:
+
+- ✅ Built + tested (commit `8abf175`): `DONOR_URL` is a comma-separated list asked in order (`apps/worker/src/lib/donor-origins.ts`, `details-sweep.ts` §4b). main = `padhard,bamie`; friend = `library,bamie`; bamie = `library,padhard`. A single URL behaves exactly as before. `SWEEP_BUDGET` 46 → 43 (the queue reads, counted, are 5 rather than the 2 the old figure assumed).
+- ☐ **Deploy all three: `npm run deploy` (main), `npm run deploy:friend`, `npm run deploy:bamie`. No migration.** Each Worker only asks the others after its own deploy; until all three are deployed, the old single-donor lists stay live.
+- ☐ After the deploys, check one `:07` tick on each instance: a `research_run` with `model = 'donor'` whose findings' `source_url` points at the SECOND donor on the list. That would show the second donor was really used. Not seen yet.
+- ✅ Guarded (same build): a series name and a volume number never come from two libraries that disagree about the series. A later donor's series fields are withheld, named in `skipped`, unless its own `series` matches the one an earlier donor supplied. ⚠️ How often this fires on the live catalogs has not been measured.
+- ⚠️ With both donors DOWN, a book waits up to 2 × 15 s (`DONOR_TIMEOUT_MS`) before the AI half. Before, it waited up to 15 s.
+
 ## ✅ 2026-12-08 ~19:0x Phoenix — main + padhard redeployed with the library3-aware gate and the 7-name estate vocabulary
 
 Owner, answering "run them yourself or add an allow rule?": *"Add allow rule"*. The existing global rules
