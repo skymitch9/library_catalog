@@ -296,7 +296,8 @@ DONOR_URL = "https://padhard.heygabi.ai"
 PEER_SELF_ID = "sky"
 PEER_SELF_LABEL = "Sky's Library"
 SITE_ORIGIN = "https://library.heygabi.ai"
-PEERS = "[{\"id\":\"padhard\",\"label\":\"the Padhard Library\",\"url\":\"https://padhard.heygabi.ai\"}]"
+# + bamie (Jamie's library), 2026-12-08 — owner: "Yes, peer them". Reciprocal line in [env.bamie].
+PEERS = "[{\"id\":\"padhard\",\"label\":\"the Padhard Library\",\"url\":\"https://padhard.heygabi.ai\"},{\"id\":\"bamie\",\"label\":\"Bamie\",\"url\":\"https://bamie.heygabi.ai\"}]"
 
 # ── Estate auth (catalog-platform/docs/info/estate-auth-design.md §14.5) ──────
 #
@@ -894,7 +895,8 @@ DONOR_URL = "https://library.heygabi.ai"
 PEER_SELF_ID = "bamie"
 PEER_SELF_LABEL = "Bamie"
 SITE_ORIGIN = "https://bamie.heygabi.ai"
-PEERS = "[]"
+# ✅ PEERED 2026-12-08 with the main library (owner: "Yes, peer them", decision 10) — the main block lists bamie too. Padhard is NOT peered with this one.
+PEERS = "[{\"id\":\"sky\",\"label\":\"Sky's Library\",\"url\":\"https://library.heygabi.ai\"}]"
 
 # ── The estate index ─────────────────────────────────────────────────────────
 # READ (free-details ladder rung 2) needs INDEX_READ_TOKEN, which is per-APP and
