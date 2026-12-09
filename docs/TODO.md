@@ -54,6 +54,19 @@
 > still lives in one place, because one list beats two; the reason is now
 > simply that it is a CROSS-REPO queue. Do not duplicate it here.
 
+## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie]` (record: [`access/third-instance-bamie.md`](access/third-instance-bamie.md))
+
+- ☐ 🧑 **Redeploy main AND padhard at HEAD** (`npm run deploy`, `npm run deploy:friend`). They still run code
+  whose `ESTATE_APPS` lacks `library3` and whose generated estate vocabulary lacks `games2`/`library3`.
+  Inert for them today (no instance of theirs asserts `library3`; visibility is cached and logged, never
+  enforced here), but the estate's both-instances rule wants the pair. ⛔ Refused to the provisioning
+  session by the permission classifier on 2026-12-08 ~18:4x — the owner's call.
+- ☐ `postdeploy:bamie` wrote the deploys.log line TWICE on the provisioner's own `npm run deploy:bamie`
+  (01:34:01Z and 01:34:02Z, same version); a plain `npm run deploy:bamie` afterwards wrote once. Not traced.
+- ☐ Jamie's sweep ships `shadow` (both halves). Flipping it to `enforce` is its own owner decision.
+- ☐ Owner decisions, one at a time, none taken: index federation for `library3`, `READ_ORIGINS`, the
+  `/status` CSP probe, `PEERS`, and Jamie's own `vis_library3`.
+
 ## ☐ 2026-11-22 17:54 Phoenix — follow-up to the lend feature (shipped; record in `DONE.md`, top entry)
 
 - ☐ `/api/admin/users` now carries `placeholder`, but the estate admin page
