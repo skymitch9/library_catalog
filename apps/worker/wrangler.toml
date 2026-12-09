@@ -760,3 +760,189 @@ AUDIOBOOK_SERIES_MODE = "shadow"
 # the posture's `member`. Access-increasing: anyone the estate approves with
 # visibility into her catalog gets that role there. Do not flip it as a side
 # effect of anything.)
+
+# ═════════════════════════════════════════════════════════════════════════════
+# THIRD-PARTY INSTANCE — Bamie · https://bamie.heygabi.ai
+#
+# Provisioned by scripts/provision-catalog.mjs from catalog_request
+# #5 (estate D1 `estate_auth`). Runbook:
+# docs/access/provision-catalog.md.
+#
+# ⚠️ NAMING (design §7.1, and this repo's own rule at [env.friend]): the
+# HOSTNAME is the only identity-bearing name. The D1 `library-catalog-3rd` and the
+# bucket `library-3rd-covers` are ORDINAL and can never be renamed; the env
+# name `bamie` is the operator-facing one and follows the subdomain.
+#
+# ⚠️ Wrangler environments inherit NOTHING. Every var below is restated on
+# purpose — a missing line here is a missing value on the Worker, not a
+# fallback to the top-level [vars].
+#
+# Deploy with `npm run deploy:bamie` (never a bare `wrangler deploy --env bamie`
+# — the npm script carries check-clean, deploy-guard and deploy-done).
+# ═════════════════════════════════════════════════════════════════════════════
+
+[env.bamie]
+name = "library-catalog-bamie"
+workers_dev = true
+
+# The same built PWA as every other instance — one product, N Workers.
+[env.bamie.assets]
+directory = "../web/dist"
+binding = "ASSETS"
+
+[[env.bamie.d1_databases]]
+# ⚠️ The binding stays DB — NOT the name wrangler suggests in its copy-paste
+# snippet. Every instance binds DB, which is also why scripts/lib/d1.mjs refuses
+# a local run against a non-main instance.
+binding = "DB"
+database_name = "library-catalog-3rd"
+database_id = "7eb7b0d3-bf27-4a24-a26b-d366f8a8086d"
+# Shared with every instance: the new database is migrated from the same files.
+migrations_dir = "../../migrations"
+
+[[env.bamie.r2_buckets]]
+binding = "COVERS"
+bucket_name = "library-3rd-covers"
+
+# ⚠️ The SAME cron STRING as every other instance, deliberately: scheduled() in
+# src/index.ts dispatches on DETAILS_SWEEP_CRON and an unrecognised cron does
+# nothing at all. A different minute here is a details sweep that never runs.
+#
+# ⚠️ This tick SPENDS MONEY. The sweep is donor-then-AI, and this instance's
+# ANTHROPIC_API_KEY is the OWNER'S key (standing decision 2026-09-05), so every
+# tick the donor cannot fully answer is billed to him. BILLING_POLICY below is
+# "off" like both existing instances, so nothing throttles it until a rule
+# exists — write one at https://heygabi.ai/admin/ before this matters.
+#
+# ⚠️ The SECOND string is the audiobook association sweep (2026-09-05, design
+# §9 step 11). Same rule, same trap: scheduled() dispatches on
+# AUDIOBOOK_SWEEP_CRON and a different minute here is a sweep that never runs
+# while this file still looks configured. It ships beside
+# AUDIOBOOK_SWEEP_MODE = "shadow" below, so the first ticks compute a plan and
+# write nothing — a new instance must not start ENFORCING a stale sweep against
+# a catalog nobody has looked at yet. This tick costs one GET of about 1.6 MB and
+# spends no money.
+[env.bamie.triggers]
+crons = ["7 * * * *", "23 */4 * * *"]
+
+# ⚠️ Firebase: this host must be on Authentication → Settings → Authorised
+# domains of the `audiobook-catalog` project BEFORE anyone relies on it, or
+# Google sign-in fails auth/unauthorized-domain. custom_domain = true makes
+# Cloudflare create and manage the DNS record and the certificate.
+# ⚠️ This LAN negative-caches a new subdomain for ~30 min — a dead-looking host
+# right after the deploy is the router, not the deploy. Test via workers.dev.
+[[env.bamie.routes]]
+pattern = "bamie.heygabi.ai"
+custom_domain = true
+
+[env.bamie.vars]
+APP_VERSION = "0.1.0"
+ENVIRONMENT = "production"
+
+# The estate default (info/estate-theme.md). padhard's "hearts" is HER default,
+# chosen for her by the owner; a new catalog starts on the estate's own look and
+# its owner changes it with the topbar cog.
+DEFAULT_THEME = "apple"
+
+# ⚠️ GABI is OFF on a new instance. Phase 0 is read-only, so switching her on
+# risks nothing in the data — but she SPENDS THE KEY, and on this instance the
+# key is the owner's. It gates the ROUTE as well as the panel (a worded 404,
+# never a 403). Turning her on is one line and an owner decision.
+GABI_PANEL = "off"
+# Inert while GABI_PANEL is "off". Written out anyway, because the parse fails
+# OPEN: a reader comparing two instances must not have to know that to compare
+# them (the reasoning at [env.friend]'s own GABI_EDGE, applied verbatim).
+GABI_EDGE = "full"
+
+# The covers bucket's public base. ⚠️ BOTH the COVERS binding above AND this,
+# or neither — the cover route refuses to write with only one.
+# This is the launch tier (the managed r2.dev URL): it works, and it is
+# rate-limited and uncacheable. Swap it for a bucket custom domain plus a 1-year
+# Edge-TTL Cache Rule when the catalog is busy enough to care — safe only
+# because object keys are content hashes, so a replaced cover is a new URL.
+# ⚠️ A bucket custom domain belongs to exactly ONE bucket: bookcovers. and
+# covers. are taken, so a third catalog needs a third name, checked free first.
+COVERS_BASE_URL = "https://pub-32437e653235469fa907b3ef45592e8f.r2.dev"
+
+# ⚠️ The SHARED Firebase project, immutable. Never a second project: sharing one
+# is the entire mechanism by which one Google account is one person estate-wide.
+FIREBASE_PROJECT_ID = "audiobook-catalog"
+
+# EMPTY ON PURPOSE (--seed-owner, owner order 2026-12-08). The requester is
+# `owner` through an app_user row the provisioner wrote into this D1 after the
+# migration and BEFORE the first deploy, so nobody could sign in first and take
+# the empty-table owner. This repo is PUBLIC: nobody's address goes in this file.
+OWNER_EMAILS = ""
+
+# ── Donor-first details sweep ────────────────────────────────────────────────
+# The main library answers what it already knows, for free, BEFORE any AI
+# lookup — the owner's *"if I have Stormlight Archive don't have her look it
+# up"*. Needs the shared DONOR_TOKEN secret on both sides or the donor 404s.
+# ⚠️ Reciprocity is NOT set: the main instance has no DONOR_URL pointing here,
+# and adding one is a separate owner decision.
+DONOR_URL = "https://library.heygabi.ai"
+
+# ── Cross-library peer push (migration 0370) ─────────────────────────────────
+# ⚠️ PEERS IS EMPTY, DELIBERATELY. A peer entry lets this catalog read another
+# household's holdings, which is access-INCREASING and therefore an explicit
+# owner decision, never a provisioning default. Adding one is a line here plus
+# an entry in every existing instance's PEERS and a redeploy of each.
+PEER_SELF_ID = "bamie"
+PEER_SELF_LABEL = "Bamie"
+SITE_ORIGIN = "https://bamie.heygabi.ai"
+PEERS = "[]"
+
+# ── The estate index ─────────────────────────────────────────────────────────
+# READ (free-details ladder rung 2) needs INDEX_READ_TOKEN, which is per-APP and
+# deliberately UNSET here, so this host is inert. PUSH additionally needs
+# INDEX_PUSH_TOKEN, also unset — federation labels rows on a shelf other people
+# can see, and that is its own decision.
+#
+# ⚠️ When that decision is made, this instance needs NO CODE CHANGE. Since
+# 2026-09-05 the pusher derives its source from ESTATE_APP below
+# (`resolveIndexSource`, apps/worker/src/lib/index-push.ts), so
+# `library3` is both the identity this Worker asserts to the estate
+# directory and the shelf its rows are filed under — they cannot drift apart.
+# What federation needs is the PAIR: the index Worker gets the bearer as
+# INDEX_PUSH_TOKEN_LIBRARY3, this Worker gets the same
+# value as INDEX_PUSH_TOKEN (`wrangler secret put`, by hand, one instance at a
+# time — push-secrets.mjs refuses to copy another instance's, see
+# `perInstanceReason`). Precedent: padhard, 2026-09-05.
+INDEX_URL = "https://index.heygabi.ai"
+
+# Estate auth, same posture as both existing instances. ⚠️ Until
+# ESTATE_APP_TOKEN_LIBRARY3 is set on THIS env the gate logs
+# estate_config_unset and behaves as OFF — local auth only, nobody locked out,
+# new sign-ins land `pending`. Code before secret is the safe order.
+ESTATE_CHECK = "enforce"
+ESTATE_AUTH_URL = "https://auth.heygabi.ai"
+
+# ── THIS instance is `library3` ────────────────────────────────────
+# Its own estate consumer: its own bearer (ESTATE_APP_TOKEN_LIBRARY3),
+# its own `seen:library3` origin on a newcomer's directory row, and the
+# vis_library3 column in the auth Worker (DEFAULT 0 — another household's
+# shelf, granted by hand).
+# ⚠️ Setting this to anything another instance uses is an identity change at the
+# directory; packages/estate-auth/test/instance-estate-app.test.ts refuses it.
+ESTATE_APP = "library3"
+
+# ── SPENDING POLICY ──────────────────────────────────────────────────────────
+# ⚠️ Its OWN switch, keyed on ESTATE_APP above: a switch pressed for `library`
+# must not reach this catalog. "off" matches both existing instances; the flip
+# to "shadow" then "enforce" is one line and its own commit (the gate test reads
+# this file and fails unless it says what it is supposed to say).
+BILLING_POLICY = "off"
+
+# ── THE AUDIOBOOK ASSOCIATION SWEEP — off | shadow | enforce ─────────────────
+# ⚠️ Ships "shadow" like both existing instances: the sweep computes its whole
+# plan and writes NOTHING until somebody has compared it against
+# `npm run backfill:audiobooks -- --remote` on the same CSV. The var FAILS
+# CLOSED (anything unrecognised is "off"), which is the opposite posture to
+# BILLING_POLICY above and deliberate: this switch's worst case is the stale
+# sweep marking every holding stale and the pages telling somebody they do not
+# own books that are on their shelf.
+AUDIOBOOK_SWEEP_MODE = "shadow"
+
+# The same tick's other half (series_volume, series_check), its own switch, same
+# three values, capped by the line above. Mirrors both existing instances.
+AUDIOBOOK_SERIES_MODE = "shadow"

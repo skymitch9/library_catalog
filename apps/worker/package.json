@@ -11,6 +11,9 @@
     "db:migrate:local": "wrangler d1 migrations apply library-catalog --local",
     "db:migrate": "wrangler d1 migrations apply library-catalog --remote",
     "db:migrate:friend": "wrangler d1 migrations apply library-catalog-2nd --remote --env friend",
+    "deploy:bamie": "wrangler deploy --env bamie",
+    "db:migrate:bamie": "wrangler d1 migrations apply library-catalog-3rd --remote --env bamie",
+    "tail:bamie": "wrangler tail --env bamie",
     "tail": "wrangler tail",
     "tail:friend": "wrangler tail --env friend",
     "typecheck": "tsc --noEmit"
