@@ -1,6 +1,8 @@
 # TODO — library_catalog (ACTIVE work log)
 
 > **Audience:** Claude sessions and the owner. **Status:** TRACKED.
+> **2026-12-08:** added the *all three libraries fill details from each other*
+> section (built; deploys outstanding). Nothing else was re-checked.
 > **Last verified: 2026-09-22** — ONE thing: the deploy pair for `78745ec` is
 > **no longer outstanding**. It ran that morning (main `a273b877` 15:38:03Z,
 > friend `3c684023` 15:39:19Z, both at 100%), and the section that tracked it
@@ -53,6 +55,15 @@
 > ignored, tree clean), so this file survives a clone perfectly well. The queue
 > still lives in one place, because one list beats two; the reason is now
 > simply that it is a CROSS-REPO queue. Do not duplicate it here.
+
+## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
+
+Owner order 2026-12-08 ~22:3x Phoenix: *"books can fill details from each other in both directions from any of the shared libraries"* — asked whether that includes all three: *"All three"*.
+
+- ✅ Built + tested (commit `8abf175`): `DONOR_URL` is a comma-separated list asked in order (`apps/worker/src/lib/donor-origins.ts`, `details-sweep.ts` §4b). main = `padhard,bamie`; friend = `library,bamie`; bamie = `library,padhard`. A single URL behaves exactly as before. `SWEEP_BUDGET` 46 → 43 (the queue reads, counted, are 5 rather than the 2 the old figure assumed).
+- ☐ **Deploy all three: `npm run deploy` (main), `npm run deploy:friend`, `npm run deploy:bamie`. No migration.** Each Worker only asks the others after its own deploy; until all three are deployed, the old single-donor lists stay live.
+- ☐ After the deploys, check one `:07` tick on each instance: a `research_run` with `model = 'donor'` whose findings' `source_url` points at the SECOND donor on the list. That would show the second donor was really used. Not seen yet.
+- ☐ Not handled: `series` from one donor and `seriesIndex` from another can be merged onto one book. Each donor fills only what is still missing, field by field, so two libraries that file a book under different series names could pair one library's name with the other's number. Nobody has looked at whether this happens in practice.
 
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie]` (record: [`access/third-instance-bamie.md`](access/third-instance-bamie.md))
 

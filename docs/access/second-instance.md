@@ -1,7 +1,11 @@
 # Second Library Instance (friend) — Access Reference
 
 > **Audience:** Claude sessions. **Status:** TRACKED — no secret values here.
-> Last verified: **2026-09-05** — ONLY the federation rows: the `INDEX_PUSH_TOKEN`
+> Last verified: **2026-12-08** — ONLY the `DONOR_URL` lines, read against
+> `apps/worker/wrangler.toml` (the donor is now a list; main has had a
+> `DONOR_URL` since 2026-08-19, so three statements that it had none were
+> corrected). Nothing deployed and nothing live was measured for this entry.
+> Last verified before that: **2026-09-05** — ONLY the federation rows: the `INDEX_PUSH_TOKEN`
 > section below (rewritten — the code half shipped and both instances were
 > deployed that afternoon) and the wrangler-nag gotcha (re-read against
 > `apps/worker/wrangler.toml`: the nag is gone, `INDEX_URL` is on both envs).
@@ -483,8 +487,12 @@ be copied by an agent):
   there is no asymmetry left to nag about. ⚠️ The *reason* the nag was
   ignorable has also expired — "inert by absence" was never how the push was
   held off; it is held off by `INDEX_PUSH_TOKEN` being unset, which is a
-  secret and not a var. If a similar nag appears for `DONOR_URL`, that one is
-  still genuine and still correct to ignore (main has no `DONOR_URL`).
+  secret and not a var. ~~If a similar nag appears for `DONOR_URL`, that one is
+  still genuine and still correct to ignore (main has no `DONOR_URL`).~~
+  ⚠️ **Corrected 2026-12-08:** main HAS had `DONOR_URL` since 2026-08-19
+  (commit `68ef43c`; `wrangler.toml`'s friend block already said so on
+  2026-09-18), so that nag has no asymmetry to point at either. Not re-checked
+  by running wrangler.
 - This LAN negative-caches new subdomains ~30 min (router NXDOMAIN cache) —
   a dead-looking `padhard.heygabi.ai` right after deploy is the router, not
   the deploy. Test via the workers.dev URL or another network.
@@ -496,6 +504,18 @@ be copied by an agent):
   answer — see below.
 
 ## The donor-first details sweep (built 2026-08-16)
+
+> **2026-12-08 — the donor is now a LIST, and all three libraries ask each
+> other.** Owner order: *"books can fill details from each other in both
+> directions from any of the shared libraries"* — asked whether that includes
+> all three: *"All three"*. `DONOR_URL` is comma-separated and asked in order;
+> each donor fills only what the earlier ones could not, and AI is asked only
+> for what none filled. Her list is `https://library.heygabi.ai,https://bamie.heygabi.ai`
+> (main first); main's is `padhard,bamie`. Parsing (https only, deduped, never
+> the instance's own `SITE_ORIGIN`) is `apps/worker/src/lib/donor-origins.ts`;
+> the order rules are `details-sweep.ts` §4b. **Built and tested, NOT deployed
+> as of this note** — the three deploys are in `docs/TODO.md`. The paragraphs
+> and table below describe the one-donor shape and were not otherwise rewritten.
 
 Owner ask: *"before pinging the ai it checks other libraries for answers. If
 I have Stormlight Archive don't have her look it up."*
@@ -519,11 +539,11 @@ same day.
 | Piece | Where | Notes |
 |---|---|---|
 | Endpoint | `GET /api/donor/details` on BOTH instances | Header `X-Donor-Token` must equal the `DONOR_TOKEN` secret; unset/absent/wrong are all **404** (disabled, never advertised). Read-only; answers only filled detail fields + the matched work id/title |
-| `DONOR_URL` | `[env.friend.vars]` = `https://library.heygabi.ai` | ⚠️ The MAIN instance has NO `DONOR_URL` on purpose — reciprocity (our sweep asking her catalog) is a later one-line owner flip: `DONOR_URL = "https://padhard.heygabi.ai"` in the top-level `[vars]` |
+| `DONOR_URL` | `[env.friend.vars]` = `https://library.heygabi.ai,https://bamie.heygabi.ai` (since 2026-12-08; was main alone) | A comma-separated list, asked in order. ⚠️ Corrected 2026-12-08: this row said main had NO `DONOR_URL`; main has carried `https://padhard.heygabi.ai` since 2026-08-19, and `padhard,bamie` since 2026-12-08 |
 | `DONOR_TOKEN` | Secret on BOTH instances (set 2026-08-16, conductor; values nowhere) | Same value both sides. Rotate with `npm run secret -- DONOR_TOKEN` and `npm run secret:friend -- DONOR_TOKEN` — together, or her asks 404 |
 | Provenance | `research_finding.source_tier = 'donor'` (migration 0320), `research_run.model = 'donor'`, `decided_how = 'auto'` | Donor copies are auditable/revertible on the queue page's auto-applied list like any machine batch |
 | Convergence | Donor-ANSWERED fields count as asked; a reachable donor with no answer advances the rotation without silencing anything | Books the donor can't answer are re-asked on later rotations — the main library's own AI sweep is still filling its gaps hourly, so her donor keeps learning |
-| Wrangler nag | `DONOR_URL` "exists on env.friend but not at top level" on main-instance commands | Same class as the `INDEX_URL` nag above — correct, do not "fix" |
+| Wrangler nag | ~~`DONOR_URL` "exists on env.friend but not at top level" on main-instance commands~~ | Obsolete since 2026-08-19 — the top level sets `DONOR_URL` too (corrected 2026-12-08) |
 
 **Verifying her sweep worked:** a `research_run` row on `library-catalog-2nd`
 with `model = 'donor'` and `triggered_by` NULL (query via the D1 command in

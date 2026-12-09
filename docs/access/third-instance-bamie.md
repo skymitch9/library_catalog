@@ -58,6 +58,19 @@ instance starts at shadow; main + padhard are `enforce` since 2026-12-01),
 `ESTATE_CHECK = "enforce"`, `DEFAULT_THEME = "apple"`, crons `7 * * * *` and
 `23 */4 * * *`. The hourly details sweep spends the key above.
 
+**Donors (2026-12-08, later that evening).** Owner order: *"books can fill
+details from each other in both directions from any of the shared
+libraries"* — asked whether that includes all three: *"All three"*. Bamie's
+`DONOR_URL` is now `https://library.heygabi.ai,https://padhard.heygabi.ai`
+(it was main alone), and main and padhard each list bamie in theirs. The list
+is asked in order before the key above is spent; each donor fills only what
+the earlier one could not, and AI is asked only for what neither filled
+(`apps/worker/src/lib/details-sweep.ts` §4b). This is the details donor
+endpoint only, behind the shared `DONOR_TOKEN`; it is NOT peering, and
+`PEERS` is unchanged. **Built and tested, NOT deployed as of this note** — the
+three deploys (main, `deploy:friend`, `deploy:bamie`; no migration) are in
+`docs/TODO.md`.
+
 ## Deploy
 
 ```
