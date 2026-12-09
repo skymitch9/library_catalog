@@ -304,6 +304,7 @@ test('🔴 wrangler.toml ships BILLING_POLICY = "off" on BOTH instances', () => 
     'utf8',
   );
   const values = [...toml.matchAll(/^BILLING_POLICY\s*=\s*"([^"]*)"/gm)].map((m) => m[1]);
-  assert.equal(values.length, 2, 'one BILLING_POLICY for [vars], one for [env.friend.vars]');
-  assert.deepEqual(values, ['off', 'off']);
+  // Three since 2026-12-08: [vars], [env.friend.vars], [env.bamie.vars] (Jamie's).
+  assert.equal(values.length, 3, 'one BILLING_POLICY per instance [vars] table');
+  assert.deepEqual(values, ['off', 'off', 'off']);
 });

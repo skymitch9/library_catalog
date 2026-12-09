@@ -679,6 +679,10 @@ export function rootScriptTwins(instance) {
     [`predeploy:${instance}`]: `node scripts/check-clean.mjs && node scripts/deploy-guard.mjs --instance=${instance} && npm run test`,
     [`deploy:${instance}`]: `npm run build && npm run deploy:${instance} --workspace @lc/worker`,
     [`postdeploy:${instance}`]: `node scripts/deploy-done.mjs --instance=${instance}`,
+    // ⚠️ Step 6 runs `npm run db:migrate:<i>` from the ROOT, exactly as
+    // `db:migrate:friend` exists at the root. Missing until 2026-12-08: the
+    // first real run (Jamie's #5) stopped at step 6 with "Missing script".
+    [`db:migrate:${instance}`]: `npm run db:migrate:${instance} --workspace @lc/worker`,
   };
 }
 

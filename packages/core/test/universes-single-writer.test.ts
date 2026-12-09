@@ -266,7 +266,8 @@ describe('⚠️ both instances read ONE bundled list — the wiring that makes 
 
   it('both instances migrate from the same directory, so neither can grow a private schema', () => {
     const dirs = [...wrangler.matchAll(/^migrations_dir\s*=\s*"([^"]+)"/gm)].map((m) => m[1]!);
-    assert.equal(dirs.length, 2, `expected one migrations_dir per instance, found ${dirs.length}`);
+    // Three instances since 2026-12-08 (main, friend, bamie).
+    assert.equal(dirs.length, 3, `expected one migrations_dir per instance, found ${dirs.length}`);
     assert.deepEqual(new Set(dirs), new Set(['../../migrations']));
   });
 

@@ -429,9 +429,10 @@ describe('🔴 DRIFT: the generated block covers every var [env.friend] carries'
     assert.deepEqual(extra, []);
   });
 
-  it('the real file has exactly the two instances this repo documents', () => {
-    assert.deepEqual(parseEnvNames(toml), ['friend']);
-    assert.deepEqual(parseEstateApps(toml), ['library', 'library2']);
+  it('the real file has exactly the three instances this repo documents', () => {
+    // + bamie / library3: Jamie's catalog, provisioned 2026-12-08 (request #5).
+    assert.deepEqual([...parseEnvNames(toml)].sort(), ['bamie', 'friend']);
+    assert.deepEqual([...parseEstateApps(toml)].sort(), ['library', 'library2', 'library3']);
   });
 });
 
@@ -443,6 +444,8 @@ describe('the package.json twins', () => {
     assert.match(t['predeploy:amber'], /npm run test/);
     assert.equal(t['deploy:amber'], 'npm run build && npm run deploy:amber --workspace @lc/worker');
     assert.equal(t['postdeploy:amber'], 'node scripts/deploy-done.mjs --instance=amber');
+    // Step 6 runs this from the root — the first real run (2026-12-08) died without it.
+    assert.equal(t['db:migrate:amber'], 'npm run db:migrate:amber --workspace @lc/worker');
   });
 
   it('the worker twins carry --env and the instance\'s OWN database name', () => {

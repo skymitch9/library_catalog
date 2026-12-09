@@ -85,31 +85,42 @@ describe('the mode is ENFORCE on both instances since 2026-12-01 (owner: "Yes: s
     (m) => m[1] as string,
   );
 
-  it('both [vars] blocks declare it — a missing one is silently OFF', () => {
+  /** The mode declared in ONE table, comments out. */
+  const modeIn = (name: string): string[] => {
+    const lines = toml.split(/\r?\n/);
+    const start = lines.indexOf(`[${name}]`);
+    assert.notEqual(start, -1, `wrangler.toml has no [${name}]`);
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((l) => /^\[/.test(l));
+    const body = (end === -1 ? rest : rest.slice(0, end)).filter((l) => !/^\s*#/.test(l)).join('\n');
+    return [...body.matchAll(/^AUDIOBOOK_SWEEP_MODE\s*=\s*"([^"]*)"/gm)].map((m) => m[1] as string);
+  };
+
+  it('every [vars] block declares it — a missing one is silently OFF', () => {
     // The var fails closed, which is right, and it means an omission does not
     // announce itself: that instance simply never sweeps and nothing says so.
+    // THREE instances since 2026-12-08: main, [env.friend], [env.bamie] (Jamie's).
     assert.equal(
       modes.length,
-      2,
-      'AUDIOBOOK_SWEEP_MODE must appear in [vars] AND [env.friend.vars] — a missing ' +
-        'one resolves to `off` and that instance silently stops sweeping',
+      3,
+      'AUDIOBOOK_SWEEP_MODE must appear in [vars], [env.friend.vars] AND [env.bamie.vars] — ' +
+        'a missing one resolves to `off` and that instance silently stops sweeping',
     );
   });
 
-  it('🔴 both are "enforce" — a flip back is a deliberate change of this line', () => {
+  it('🔴 main + padhard are "enforce" — a flip back is a deliberate change of this line', () => {
     // §8 phase 2 → 3: ≥42 shadow ticks with zero divergences against the
     // script. Shipping `enforce` as a side effect of an unrelated deploy is
     // exactly what the estate's off → shadow → enforce rule exists to stop.
-    assert.deepEqual(modes, ['enforce', 'enforce']);
+    assert.deepEqual(modeIn('vars'), ['enforce']);
+    assert.deepEqual(modeIn('env.friend.vars'), ['enforce']);
   });
 
-  it('the two instances are mirrored', () => {
-    assert.equal(
-      modes[0],
-      modes[1],
-      'one instance is enforcing while the other is not — the shadow evidence on ' +
-        'either becomes unreadable against the other',
-    );
+  it("Jamie's new instance ships SHADOW — the owner's 2026-12-01 \"on both\" was main + padhard", () => {
+    // A provisioned instance starts at shadow by design (provision-catalog.mjs):
+    // it must not ENFORCE against a catalog nobody has compared yet. Its flip to
+    // enforce is its own owner decision and its own commit.
+    assert.deepEqual(modeIn('env.bamie.vars'), ['shadow']);
   });
 });
 
@@ -124,7 +135,7 @@ describe('AUDIOBOOK_SERIES_MODE — the series half, on both instances', () => {
     return (end === -1 ? rest : rest.slice(0, end)).filter((l) => !/^\s*#/.test(l)).join('\n');
   };
 
-  for (const name of ['vars', 'env.friend.vars']) {
+  for (const name of ['vars', 'env.friend.vars', 'env.bamie.vars']) {
     it(`[${name}] declares it exactly once, as "shadow"`, () => {
       // Unset it resolves to `off` and that instance silently stops recording.
       // "enforce" writes two tables STEP 11 never wrote: its own decision.
@@ -139,8 +150,8 @@ describe('AUDIOBOOK_SERIES_MODE — the series half, on both instances', () => {
     });
   }
 
-  it('the toml has no third one', () => {
-    assert.equal([...toml.matchAll(/^AUDIOBOOK_SERIES_MODE\s*=/gm)].length, 2);
+  it('the toml has exactly one per instance (three since 2026-12-08)', () => {
+    assert.equal([...toml.matchAll(/^AUDIOBOOK_SERIES_MODE\s*=/gm)].length, 3);
   });
 });
 
