@@ -47,7 +47,8 @@ provision those. I added the claude keys"*. The first real run of
 | `ESTATE_APP_TOKEN_LIBRARY3` | minted by the provisioner, set on BOTH this env and `estate-auth` | ✅ set (step 9) |
 | `ANTHROPIC_API_KEY` | ~~the owner's sealed Accept-time key (`owner/5.json`, deleted after inject)~~ → **replaced 2026-12-08 20:24 Phoenix by a NEW key the owner generated and set himself** (same key on `[env.bamie-games]`) | ✅ name listed, new Worker version 03:24:48Z; the old key is his to revoke |
 | `GOOGLE_BOOKS_API_KEY`, `HARDCOVER_API_TOKEN`, `DONOR_TOKEN`, `PEER_TOKEN` | shared, from `.dev.vars` | ✅ pushed |
-| `EBOOK_INGEST_TOKEN`, `AUDIOBOOK_MAPPING_TOKEN`, `INDEX_PUSH_TOKEN`, `INDEX_READ_TOKEN` | — | deliberately UNSET (route-enabling / per-instance) |
+| `INDEX_PUSH_TOKEN` | its OWN value, paired with the index's `INDEX_PUSH_TOKEN_LIBRARY3` (owner 2026-12-08: *"Yes, now"*) | ✅ set; right token → index 422 on an empty snapshot, wrong → 401. Pushes on her first edit (index migration 0007 added the source) |
+| `EBOOK_INGEST_TOKEN`, `AUDIOBOOK_MAPPING_TOKEN`, `INDEX_READ_TOKEN` | — | deliberately UNSET (route-enabling / per-instance) |
 
 ## Posture as shipped
 
