@@ -59,8 +59,7 @@
 - ☐ `postdeploy:bamie` wrote the deploys.log line TWICE on the provisioner's own `npm run deploy:bamie`
   (01:34:01Z and 01:34:02Z, same version); a plain `npm run deploy:bamie` afterwards wrote once. Not traced.
 - ☐ Jamie's sweep ships `shadow` (both halves). Flipping it to `enforce` is its own owner decision.
-- ☐ Owner decisions, one at a time, none taken: the
-  `/status` CSP probe and `PEERS`. (Jamie's own `vis_library3` was switched ON 2026-12-08 ~20:5x — owner: "Yes, switch it on"; estate_user id 28, decided_by 1.)
+- ☐ Owner decisions, one at a time, none taken: `PEERS` (the `/status` CSP probe was done 2026-12-08, heygabi-home 828c617a). (Jamie's own `vis_library3` was switched ON 2026-12-08 ~20:5x — owner: "Yes, switch it on"; estate_user id 28, decided_by 1.)
 
 ## ☐ 2026-11-22 17:54 Phoenix — follow-up to the lend feature (shipped; record in `DONE.md`, top entry)
 
