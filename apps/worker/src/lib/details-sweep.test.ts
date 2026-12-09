@@ -33,6 +33,8 @@ import {
   askDonor,
   askDonorsInOrder,
   donorAskUrl,
+  donorCopySentence,
+  donorNothingSentence,
   donorsAsked,
   donorFindings,
   estimateSubrequests,
@@ -1126,4 +1128,80 @@ test('E2E: a DONOR_URL that parses to nothing is no donor — the gate GABI uses
   assert.deepEqual(sweepMode(env), { ai: false, donor: false, donors: [] });
   const self = { DONOR_TOKEN: 't', DONOR_URL: MAIN, SITE_ORIGIN: MAIN };
   assert.equal(sweepMode(self).donor, false);
+});
+
+test('one configured donor: the run sentences are the pre-list ones, byte for byte', () => {
+  const reply: DonorDetailsReply = { matched: true, workId: 7, title: 'Unsouled', details: {} };
+  assert.equal(
+    donorCopySentence([{ origin: MAIN, reply, fields: ['description'] }], 1, 'x'),
+    'Copied from the donor library (its "Unsouled", work #7).',
+  );
+  assert.equal(
+    donorNothingSentence([{ origin: MAIN, reply: { matched: false, details: {} } }], 1),
+    'The donor library has no record of this book.',
+  );
+  assert.equal(
+    donorNothingSentence([{ origin: MAIN, reply }], 1),
+    'The donor library has this book but none of the details it is missing.',
+  );
+});
+
+test('a two-donor list names WHICH library, even when only one answered', () => {
+  const reply: DonorDetailsReply = { matched: true, workId: 7, title: 'Unsouled', details: {} };
+  assert.equal(
+    donorCopySentence([{ origin: BAMIE, reply, fields: ['description'] }], 2, 'x'),
+    'Copied from the donor library bamie.heygabi.ai (its "Unsouled", work #7).',
+  );
+  assert.equal(
+    donorCopySentence(
+      [
+        { origin: PADHARD, reply, fields: ['firstPublished'] },
+        { origin: BAMIE, reply: { ...reply, workId: 9 }, fields: ['description'] },
+      ],
+      2,
+      'x',
+    ),
+    'Copied from 2 donor libraries, each filling only what the one before it could not: ' +
+      'padhard.heygabi.ai (its "Unsouled", work #7) — firstPublished; ' +
+      'bamie.heygabi.ai (its "Unsouled", work #9) — description.',
+  );
+  assert.equal(
+    donorNothingSentence([{ origin: PADHARD, reply: { matched: false, details: {} } }], 2),
+    'padhard.heygabi.ai: The donor library has no record of this book.',
+  );
+});
+
+test("⚠️ a series NAME and a volume NUMBER never come from two libraries that disagree", async () => {
+  // Padhard files it under "Cradle" but has no number; bamie has a number — for
+  // a series it calls something else. Pairing them would auto-apply a number
+  // that belongs to a different series.
+  const { ask } = scriptedAsk({
+    [PADHARD]: matched(11, { series: 'Cradle' }),
+    [BAMIE]: matched(22, { series: 'Cradle Saga', seriesIndex: 3, description: 'd' }),
+  });
+  const round = await askDonorsInOrder([PADHARD, BAMIE], ['series', 'seriesIndex', 'description'], true, ask);
+  assert.deepEqual(
+    round.findings.map((f) => [f.field, f.sourceUrl]),
+    [
+      ['series', `${PADHARD}/work/11`],
+      ['description', `${BAMIE}/work/22`],
+    ],
+    'bamie still donates what does not depend on the series',
+  );
+  assert.deepEqual(round.withheld, [{ origin: BAMIE, fields: ['seriesIndex'] }]);
+  assert.deepEqual(round.remaining, ['seriesIndex'], 'left open for the AI, not guessed');
+});
+
+test('…and when the two libraries AGREE on the series, the number is taken (case and spacing folded)', async () => {
+  const { ask } = scriptedAsk({
+    [PADHARD]: matched(11, { series: 'Cradle' }),
+    [BAMIE]: matched(22, { series: '  cradle ', seriesIndex: 3 }),
+  });
+  const round = await askDonorsInOrder([PADHARD, BAMIE], ['series', 'seriesIndex'], true, ask);
+  assert.deepEqual(round.remaining, []);
+  assert.deepEqual(round.withheld, []);
+  assert.deepEqual(round.findings.map((f) => [f.field, f.value.value]), [
+    ['series', 'Cradle'],
+    ['seriesIndex', 3],
+  ]);
 });

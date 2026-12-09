@@ -424,7 +424,7 @@ writes that verdict through the ordinary path (§3); nothing here changed that.
 an invocation gets, and exceeding that *terminates the invocation* rather than
 throwing — silently, in a scheduled handler. `lib/research-run.ts` already says
 a *"research these ten"* route must not share an invocation; a sweep is that
-route with a clock attached. So `SWEEP_BUDGET` (44) spends against the estimate
+route with a clock attached. So `SWEEP_BUDGET` (44 then; 43 since 2026-12-08) spends against the estimate
 rather than counting books, and a four-gap book (~28) takes the tick to itself
 instead of being fitted in beside another.
 

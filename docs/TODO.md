@@ -63,7 +63,8 @@ Owner order 2026-12-08 ~22:3x Phoenix: *"books can fill details from each other 
 - ✅ Built + tested (commit `8abf175`): `DONOR_URL` is a comma-separated list asked in order (`apps/worker/src/lib/donor-origins.ts`, `details-sweep.ts` §4b). main = `padhard,bamie`; friend = `library,bamie`; bamie = `library,padhard`. A single URL behaves exactly as before. `SWEEP_BUDGET` 46 → 43 (the queue reads, counted, are 5 rather than the 2 the old figure assumed).
 - ☐ **Deploy all three: `npm run deploy` (main), `npm run deploy:friend`, `npm run deploy:bamie`. No migration.** Each Worker only asks the others after its own deploy; until all three are deployed, the old single-donor lists stay live.
 - ☐ After the deploys, check one `:07` tick on each instance: a `research_run` with `model = 'donor'` whose findings' `source_url` points at the SECOND donor on the list. That would show the second donor was really used. Not seen yet.
-- ☐ Not handled: `series` from one donor and `seriesIndex` from another can be merged onto one book. Each donor fills only what is still missing, field by field, so two libraries that file a book under different series names could pair one library's name with the other's number. Nobody has looked at whether this happens in practice.
+- ✅ Guarded (same build): a series name and a volume number never come from two libraries that disagree about the series. A later donor's series fields are withheld, named in `skipped`, unless its own `series` matches the one an earlier donor supplied. ⚠️ How often this fires on the live catalogs has not been measured.
+- ⚠️ With both donors DOWN, a book waits up to 2 × 15 s (`DONOR_TIMEOUT_MS`) before the AI half. Before, it waited up to 15 s.
 
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie]` (record: [`access/third-instance-bamie.md`](access/third-instance-bamie.md))
 

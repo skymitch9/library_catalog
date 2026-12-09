@@ -386,7 +386,7 @@ describe('the report sentence', () => {
       'library.heygabi.ai',
     );
     assert.match(said, /filled 1 of the 2/);
-    assert.match(said, /free from the other library/i);
+    assert.match(said, /free from another library/i);
     assert.match(said, /came back with nothing/i);
     assert.match(said, /40 books .* still have something missing/);
   });

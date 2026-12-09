@@ -220,10 +220,18 @@
  *   cheap; and two donors' work ids cannot share one prompt (they collide).
  * - **At most `MAX_DONORS_ASKED` (2) per book**; a longer list is named in
  *   `skipped` rather than asked unpriced.
+ * - ⚠️ **A series name and a volume number never come from two libraries that
+ *   disagree about the series** — field-by-field filling would otherwise
+ *   auto-apply one library's name beside another's number. A later donor's
+ *   series fields are withheld (named in `skipped`) unless its own `series`
+ *   matches the one already supplied this round.
  *
- * ⚠️ **With ONE donor, every request, run row, detail sentence and `skipped`
- * line is byte-for-byte what it was before the list existed** — pinned in the
- * tests. Main has had `DONOR_URL = padhard` since 2026-08-19, so "one donor"
+ * ⚠️ **With ONE donor, the request, the run's detail sentences and the
+ * `skipped` lines are byte-for-byte what they were before the list existed** —
+ * the ask URL and the down-donor line are pinned end to end, the two sentences
+ * through `donorCopySentence` / `donorNothingSentence`. The run ROWS (model,
+ * effort, `unfilled`) are built by the same code for one donor or two; that is
+ * read off the code, not pinned by a test (there is no write-capable D1 fake). Main has had `DONOR_URL = padhard` since 2026-08-19, so "one donor"
  * was the live shape on two instances, not a hypothetical.
  *
  * ## What it never does
@@ -952,6 +960,20 @@ export interface DonorRound {
   anyMatched: boolean;
   /** The FIRST donor in order that missed but offered a shortlist — the judge's only input. */
   shortlist: { origin: string; candidates: DonorCandidate[] } | null;
+  /**
+   * Series fields a later donor offered and was NOT allowed to supply, because
+   * its series disagrees with the one an earlier donor supplied this round
+   * (see `askDonorsInOrder`). Named in `skipped`; the fields stay open.
+   */
+  withheld: { origin: string; fields: DetailField[] }[];
+}
+
+/** A reply's series name, folded for comparison — null when it names none. */
+function foldedSeries(reply: DonorDetailsReply): string | null {
+  const raw = reply.details.series;
+  if (typeof raw !== 'string') return null;
+  const folded = raw.trim().replace(/\s+/g, ' ').toLowerCase();
+  return folded === '' ? null : folded;
 }
 
 /**
@@ -968,6 +990,13 @@ export interface DonorRound {
  * - **`candidates=1` is requested only while it could still be used**: AI mode,
  *   no exact match yet, and no shortlist already in hand. With one donor that
  *   is exactly `wantCandidates`, as before.
+ * - ⚠️ **`series` and `seriesIndex` never come from two libraries that disagree
+ *   about the series.** Field-by-field filling would otherwise pair one
+ *   library's series name with another library's volume number — and that is
+ *   auto-applied, unattended. Once a donor has supplied either series field
+ *   this round, a later donor may supply the other only if ITS OWN `series`
+ *   folds to the same name; otherwise both are withheld (named, left open for
+ *   the AI or a later tick). With one donor this never fires.
  */
 export async function askDonorsInOrder(
   origins: readonly string[],
@@ -983,7 +1012,11 @@ export async function askDonorsInOrder(
     down: [],
     anyMatched: false,
     shortlist: null,
+    withheld: [],
   };
+  // undefined: no donor has supplied a series field yet this round.
+  // null: one has, but its reply named no series — nothing to agree with.
+  let seriesChosen: string | null | undefined;
   for (const origin of origins) {
     if (round.remaining.length === 0) break;
     const res = await ask(origin, wantCandidates && !round.anyMatched && round.shortlist === null);
@@ -995,7 +1028,19 @@ export async function askDonorsInOrder(
     round.reached.push({ origin, reply });
     if (reply.matched) {
       round.anyMatched = true;
-      const found = donorFindings(round.remaining, reply, origin);
+      let found = donorFindings(round.remaining, reply, origin);
+      const isSeriesField = (f: { field: DetailField }) =>
+        f.field === 'series' || f.field === 'seriesIndex';
+      if (seriesChosen !== undefined && found.some(isSeriesField)) {
+        const theirs = foldedSeries(reply);
+        if (seriesChosen === null || theirs === null || theirs !== seriesChosen) {
+          round.withheld.push({ origin, fields: found.filter(isSeriesField).map((f) => f.field) });
+          found = found.filter((f) => !isSeriesField(f));
+        }
+      }
+      if (seriesChosen === undefined && found.some(isSeriesField)) {
+        seriesChosen = foldedSeries(reply);
+      }
       if (found.length > 0) {
         const fields = found.map((f) => f.field);
         round.findings.push(...found);
@@ -1007,6 +1052,48 @@ export async function askDonorsInOrder(
     }
   }
   return round;
+}
+
+/**
+ * The donor run's detail sentence when donors answered. Pure, so the one-donor
+ * wording is pinned by a test rather than asserted in a comment.
+ *
+ * ⚠️ `listLength` is the number of donors CONFIGURED, not the number that
+ * answered: with a one-donor list the sentence is the pre-list one, byte for
+ * byte; with a longer list it names WHICH library, even when only one answered.
+ */
+export function donorCopySentence(
+  answeredBy: readonly { origin: string; reply: DonorDetailsReply; fields: readonly DetailField[] }[],
+  listLength: number,
+  fallbackTitle: string,
+): string {
+  const one = (a: (typeof answeredBy)[number]) =>
+    `(its "${a.reply.title ?? fallbackTitle}", work #${a.reply.workId})`;
+  const only = answeredBy.length === 1 ? answeredBy[0] : undefined;
+  if (only && listLength <= 1) return `Copied from the donor library ${one(only)}.`;
+  if (only) return `Copied from the donor library ${donorHost(only.origin)} ${one(only)}.`;
+  return (
+    `Copied from ${answeredBy.length} donor libraries, each filling only what the one before it could not: ` +
+    answeredBy.map((a) => `${donorHost(a.origin)} ${one(a)} — ${a.fields.join(', ')}`).join('; ') +
+    '.'
+  );
+}
+
+/**
+ * The donor-only "nothing to copy" run's sentence. Pure for the same reason as
+ * `donorCopySentence`, keyed on the configured list length the same way.
+ */
+export function donorNothingSentence(
+  reached: readonly { origin: string; reply: DonorDetailsReply }[],
+  listLength: number,
+): string {
+  const said = (reply: DonorDetailsReply): string =>
+    reply.matched
+      ? 'The donor library has this book but none of the details it is missing.'
+      : 'The donor library has no record of this book.';
+  const only = reached.length === 1 ? reached[0] : undefined;
+  if (only && listLength <= 1) return said(only.reply);
+  return reached.map((r) => `${donorHost(r.origin)}: ${said(r.reply)}`).join(' ');
 }
 
 /** `https://padhard.heygabi.ai` → `padhard.heygabi.ai`, for a sentence. */
@@ -1242,6 +1329,13 @@ export async function runDetailsSweep(
             );
           }
 
+          for (const w of round.withheld) {
+            result.skipped.push(
+              `#${candidate.workId} donor ${donorHost(w.origin)}: ${w.fields.join(', ')} withheld — ` +
+                'its series disagrees with the one an earlier donor supplied',
+            );
+          }
+
           if (round.findings.length > 0) {
             const answered = round.findings.map((f) => f.field);
             // ⚠️ `unfilled` lists the donor-ANSWERED fields only — that is
@@ -1265,18 +1359,8 @@ export async function runDetailsSweep(
             // No judged opt-in: an exact match authorises nothing about a
             // proposal some earlier judge left pending.
             const report = await autoApplyFindings(env.DB, candidate.workId, triggeredBy);
-            const only = round.answeredBy.length === 1 ? round.answeredBy[0] : undefined;
-            const copied = only
-              ? // ⚠️ One answering donor: the sentence it always was.
-                `Copied from the donor library (its "${only.reply.title ?? candidate.title}", work #${only.reply.workId}).`
-              : `Copied from ${round.answeredBy.length} donor libraries, each filling only what the one before it could not: ` +
-                  round.answeredBy
-                    .map(
-                      (a) =>
-                        `${donorHost(a.origin)} (its "${a.reply.title ?? candidate.title}", work #${a.reply.workId}) — ${a.fields.join(', ')}`,
-                    )
-                    .join('; ') +
-                  '.';
+            // ⚠️ One configured donor: the sentence it always was (pinned).
+            const copied = donorCopySentence(round.answeredBy, donorList.length, candidate.title);
             await finishRun(env.DB, run.id, {
               status: 'done',
               result: {
@@ -1394,15 +1478,8 @@ export async function runDetailsSweep(
             // catalog, but no field is marked asked — the book stays askable
             // for the day a donor learns the answer (their own sweeps run
             // hourly) or a key lands.
-            const said = (reply: DonorDetailsReply): string =>
-              reply.matched
-                ? 'The donor library has this book but none of the details it is missing.'
-                : 'The donor library has no record of this book.';
-            const onlyReached = round.reached.length === 1 ? round.reached[0] : undefined;
-            const detail = onlyReached
-              ? // ⚠️ One donor reached: the sentence it always was.
-                said(onlyReached.reply)
-              : round.reached.map((r) => `${donorHost(r.origin)}: ${said(r.reply)}`).join(' ');
+            // ⚠️ One configured donor: the sentence it always was (pinned).
+            const detail = donorNothingSentence(round.reached, donorList.length);
             const run = await createRun(env.DB, {
               workId: candidate.workId,
               tier: 'details',

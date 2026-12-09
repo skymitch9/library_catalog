@@ -455,6 +455,12 @@ fetched, never reasoned. See `REFUSED_FIELDS` in `packages/core/src/gaps.ts`.
   acceptable only because the largest term stopped being an estimate
   (`free-details.test.ts` counts the real calls of a worst-case run). **Do not
   raise it again**; price a rung down instead.
+- 🔴 **2026-12-08: `SWEEP_BUDGET` 46 → 43.** The "slack of 2" above was minus
+  one: the reads a tick spends before its first book were counted that day and
+  are **5** on a donor instance, not the 2 the budget assumed, so a full 46 was
+  really 51. The budget is now derived (`50 − SWEEP_QUEUE_READS − SWEEP_SLACK`);
+  the count and its reasoning live in `apps/worker/src/lib/details-sweep.ts`
+  beside the constant. Same day, the donor became a list (two donors = +1 a book).
 - ✅ **A four-gap book on a DONOR instance costs more than the budget allows —
   `12 + 18 + 6 + 16 = 52` against 46 — and since 2026-08-26 it TAKES THE TICK
   ALONE rather than stalling the sweep.** It used to stall it: `planSweep` breaks

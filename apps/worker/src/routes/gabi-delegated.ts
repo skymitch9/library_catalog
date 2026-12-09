@@ -1100,7 +1100,7 @@ export function sweepSentence(
     `I filled ${result.filled} of the ${result.attempted} book${result.attempted === 1 ? '' : 's'} I looked at`,
   );
   if (result.donorFilled > 0) {
-    parts.push(`${result.donorFilled} of them free from the other library rather than paid for`);
+    parts.push(`${result.donorFilled} of them free from another library rather than paid for`);
   }
   if (result.notFound > 0) {
     parts.push(`${result.notFound} came back with nothing anybody records`);
