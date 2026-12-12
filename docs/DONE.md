@@ -1,5 +1,11 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-12 ~13:15 Phoenix — Peppa Pig cover VERIFIED rendered (supersedes "NOT verified" in the entry below)
+
+The work 559 page in the owner's signed-in Chrome shows the photo cover on library.heygabi.ai/work/559. ⚠️ The
+desktop app's built-in browser pane cannot sign in: it blocks the auth.heygabi.ai popup whenever Claude clicks.
+Chrome works.
+
 ## ✅ 2026-12-12 ~13:08 Phoenix — Peppa Pig (work 559) cover = the owner's own photo (main instance)
 
 Owner: *"Yes, use my photo"* (no free source had a cover; see the entry below). His front-cover photo was
