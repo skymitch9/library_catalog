@@ -1,5 +1,20 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-12 ~11:5x Phoenix — five physical copies added from the owner's photos (main instance)
+
+Owner: *"upload these 4 books from pictures to my physical library, !sky's library"* → *"Sorry 5 books, dungeon
+madness is a hard copy and a paperback"*. Script `scripts/add-photo-books-2026-12-12.mjs` (dry run, then
+`--remote --commit`; main only, `--friend` refused). READ BACK:
+work 557 *Peas on Earth* (board book, 9781645175056, copy 501) · work 558 *Dungeon Madness* (The Divine Dungeon #2)
+hardcover 9781637660508 copy 502 + paperback 9781950914067 copy 503 · work 559 *Peppa Pig: First Look and Find*
+(board book, 9781503747661, credited "PI Kids", copy 504) · *Project Hail Mary* was ALREADY work 233 / copy 113 as a
+PREORDER with the same ISBN — flipped to owned, no duplicate. Board books are `hardcover` + edition_name "Board book"
+(the format CHECK has no board-book value). ⚠️ The Dungeon Madness PAPERBACK ISBN was LOOKED UP (Open Library's
+Mountaindale Press 2019 paperback; the photo shows the Mountaindale logo but no barcode), not read — the edition
+note says so. Covers: `backfill:missing-covers --remote --commit` (free rungs) gave Peas on Earth + Dungeon Madness
+Google Books covers; Peppa Pig has NONE (bookcover-api rung "fetch failed", Open Library title search 0/1). Pages
+200 on library.heygabi.ai/work/557, /558, /559, /233 (status only; not looked at rendered).
+
 ## ✅ 2026-12-08 ~23:0x Phoenix — LIVE: all three libraries fill book details from each other first
 
 Owner (relayed verbatim by the GABI session, then confirmed here as *"All three"*): *"books can fill details from
