@@ -1,5 +1,17 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-12 ~13:08 Phoenix — Peppa Pig (work 559) cover = the owner's own photo (main instance)
+
+Owner: *"Yes, use my photo"* (no free source had a cover; see the entry below). His front-cover photo was
+perspective-straightened and cropped to the book (1100×1340 JPEG, 244,108 B), uploaded with
+`wrangler r2 object put library-covers/covers/peppa-pig-first-look-and-find-pi-kids-9b7c78f23ec68c7f.jpg
+--content-type image/jpeg --cache-control "public, max-age=31536000, immutable" --remote` — the same object-key rule
+(`coverObjectKey`: work-key slug + first 16 hex of the SHA-256) and cache header as `POST /works/:id/cover`. Then
+`UPDATE work SET cover_url = <bookcovers URL>, cover_status = 'ok'` on work 559 (status 'ok' because a human chose
+it, as the upload route does). MEASURED: bookcovers.heygabi.ai serves it 200 image/jpeg 244108 B; D1 read-back shows
+the URL + 'ok'. ⚠️ Not done through the app route, so no change_log row (same as every backfill script).
+NOT verified: the rendered work page — it needs the owner's Google sign-in. Main only (his own copy).
+
 ## ✅ 2026-12-12 ~11:5x Phoenix — five physical copies added from the owner's photos (main instance)
 
 Owner: *"upload these 4 books from pictures to my physical library, !sky's library"* → *"Sorry 5 books, dungeon
