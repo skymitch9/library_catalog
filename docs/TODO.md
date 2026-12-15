@@ -123,7 +123,7 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
   holds **all 100** — checked against `audio_archive_manifest.json` (1,626 files, generated 2026-12-15T21:44Z). My 14:1x
   "no other backup is documented" was a grep of docs, not a look at the archive manifest.
 - ✅ `C:\Users\nbasl\Downloads\gabi-library` (15.5 GB): every file is on docker1 (sha-verified) AND in the R2 archive;
-  65 also on Drive — **clear for the owner to delete** (told 15:1x).
+  65 also on Drive — cleared 15:1x; ✅ **owner DELETED it 15:3x** (measured gone 15:37).
 - ✅ Staging verified 12:2x: all **100** files `sha256sum -c` OK on docker1 against the PC hashes. ⚠️ Copy speed gotcha: Git Bash `tar | ssh.exe` ≈ 8 MB/s; Windows `scp.exe` ≈ 84 MB/s on the same LAN path — use scp.exe.
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
