@@ -79,7 +79,15 @@ catalog still lists those two (items 570, 571) as PHYSICAL PREORDERED only — n
 Measured 2026-12-15 ~10:5x: a PC search (Downloads, Documents, Desktop, OneDrive) found **no** crowdfunding
 download — no DCC RPG PDF, nothing saved 2026-08-24..27. The August run CLAIMED the Renegade PDFs but no file was
 kept on this PC. Owner 2026-12-15: *"after we save them on my pc we need to send them to whatever pc is handling
-gabi"* → docker1 (74 GB free on /). Proposed: `Downloads\crowdfunding\<site>\<campaign>\` → `/srv/crowdfunding/`; ☐ owner to confirm.
+gabi"* → docker1 (74 GB free on /). ~~Proposed `Downloads\crowdfunding\<site>\<campaign>\`~~ — owner: *"dont download
+them to that folder structure"*; ☐ owner to say which structure. Owner: *"we dont need vault"* (Vault = Vault Comics /
+the Primal Hunter box's creator, both visible as BackerKit projects).
+**BackerKit Digital Rewards, measured 2026-12-15 ~11:0x (signed in, one page, no pagination; distinct titles, "#2"
+duplicates folded):** DCC RPG + Unstoppable (Renegade): 3 PDF, 5 redemption CODES (Renegade Starter Set + Core Book —
+already redeemed 2026-08-25 — Alchemy ×2, Roll20), 3 Discord perks · Cosmere RPG (Brotherwise): 21 DriveThruRPG, 25 PDF,
+15 ZIP, 6 links · Hoid's Storybook Collection (Dragonsteel): 5 EPUB, 5 PDF, 1 ZIP, **1 M4B** · Starlight Arcana: 3 PDF,
+1 ZIP · Ryoko's Guide: 10 PDF, 12 ZIP · Super Boss Monster: 1 ZIP · $1 One Shot: 4 ZIP, 3 PDF, 1 JPG · Ascend Online
+Collector's: 1 ZIP · a Cosmere STL sword (1). ⚠️ The page holds live redemption codes — never copy them into docs.
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
 
