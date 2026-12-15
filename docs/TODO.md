@@ -88,6 +88,24 @@ already redeemed 2026-08-25 — Alchemy ×2, Roll20), 3 Discord perks · Cosmere
 15 ZIP, 6 links · Hoid's Storybook Collection (Dragonsteel): 5 EPUB, 5 PDF, 1 ZIP, **1 M4B** · Starlight Arcana: 3 PDF,
 1 ZIP · Ryoko's Guide: 10 PDF, 12 ZIP · Super Boss Monster: 1 ZIP · $1 One Shot: 4 ZIP, 3 PDF, 1 JPG · Ascend Online
 Collector's: 1 ZIP · a Cosmere STL sword (1). ⚠️ The page holds live redemption codes — never copy them into docs.
+**Run 2026-12-15 (owner: "put them in their author folders … board game pdfs with their creator"; "pdfs go to their
+author folders like any previous pdf"; "dont keep duplicates … recycle bin then empty it"; then "kick off pipeline";
+then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
+- Layout matches the library: files loose in `/mnt/library/books/<Author>/` (precedent: `SL001_Stormlight_Handbook_digital.pdf`
+  and `mistborn_adventuregame.pdf` there since 2026-06-21). PDFs ARE ebooks to the pipeline (`build_ebook_manifest.py:165`).
+- ✅ 88 BackerKit files saved to `C:\Users\nbasl\Downloads\gabi-library\<Author>\` (15.5 GB) via a localhost receiver
+  (Chrome refused page-started downloads; owner allowed backerkit.com local-network access). Log: `_received.jsonl` there.
+- ✅ Duplicates: 1 already in the library byte-for-byte (`SL001_Stormlight_Handbook_digital.pdf`), 1 internal pair
+  (`Carl Character Sheet Fillable-V2_082026.pdf` = `Carl_Character_Sheet_Fillable.pdf`) → recycled, then only those two purged from the bin.
+- ✅ Pledges + all 32 surveys read; per-campaign Digital Downloads pages (Starlight, DCC RPG, Hoid's, Cosmere preorder,
+  Ascend, $1 One Shot, Super Boss Monster, Ryoko's) all match the 88. **Listed but NOT delivered anywhere yet:** Worlds Beyond
+  Number *Book One Digital PDF*; DCC *Crocodile (digital edition)* + *Art of the Crawl* PDF; Primal Hunter *Danger Noodle
+  Statue STL*; DRG Rival Incursion *STLs: New Expansions*; DRG Space Rig *STL files*.
+- ☐ DriveThruRPG (21 Cosmere items) — DTRPG signed OUT in Chrome; owner to sign in.
+- ☐ Outstanding folders (no clear author): Ryoko's Guide (22 files, 4.3 GB), Starlight Arcana (3), $1 One Shot (6),
+  Hoid's Worldsinger Symposium (2 EPUB), Super Boss Monster soundtrack (1 zip).
+- ⏳ Brandon Sanderson / Dan Wells / Luke Chmilenko / Matt Dinniman → docker1 staging `/mnt/library/_incoming-crowdfunding-2026-12-15`
+  (a manual `sync_to_drive.py` was mid-run at 10:57, so the move into `books/` waits for it to end).
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
 
