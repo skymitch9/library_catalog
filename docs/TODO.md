@@ -1,4 +1,4 @@
-# TODO — library_catalog (ACTIVE work log)
+﻿# TODO — library_catalog (ACTIVE work log)
 
 > **Audience:** Claude sessions and the owner. **Status:** TRACKED.
 > **2026-12-08:** added the *all three libraries fill details from each other*
@@ -55,6 +55,19 @@
 > ignored, tree clean), so this file survives a clone perfectly well. The queue
 > still lives in one place, because one list beats two; the reason is now
 > simply that it is a CROSS-REPO queue. Do not duplicate it here.
+
+## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
+
+Owner, verbatim: *"we need to go through all of my kickstarter vault backerskit and rennagade games i think it is
+to download all of my kickstarter digital stuff and also update the catalog. We've done this in the past."*
+
+**What the docs hold (searched 2026-12-15, all four repos + past session transcripts):** the PLEDGE scans are well
+recorded: the 2026-08-10 BackerKit import (`DONE.md` "BackerKit import — RUN against production") and the 2026-08-11
+full rescan (section "Crowdfunding rescan" below; Kickstarter 61+1, Indiegogo 3, BackerKit `aim.com` + `gmail.com`
+including their *Digital rewards* tabs). Design + traps: [`info/crowdfunding-and-accessories.md`](info/crowdfunding-and-accessories.md).
+⚠️ **No record anywhere of a run that DOWNLOADED the digital files** — the audiobook pipeline says ebooks/BookFunnel
+audio arrive "dropped by hand" (`audiobook_catalog/docs/info/pipeline.md` B2). "Kickstarter vault" and "Renegade"
+appear in no doc. ☐ Waiting on the owner: which sites those two are, and where downloads should land.
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
 
