@@ -112,8 +112,12 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
   **7 new kept** in Brandon Sanderson (CS006, CS007, MB009 GM screen outside, MB015, MB016, SL003 print-and-play, STC initiative cards).
 - ✅ Renegade (the Aug 2026 claims were never saved): DCC RPG Core Rulebook Hi-Res + Starter Set (5 Hi-Res books + pre-gens)
   → Matt Dinniman. Low-Res copies skipped (same books).
-- ⏳ Brandon Sanderson / Dan Wells / Luke Chmilenko / Matt Dinniman → docker1 staging `/mnt/library/_incoming-crowdfunding-2026-12-15`
-  (a manual `sync_to_drive.py` was mid-run at 10:57, so the move into `books/` waits for it to end).
+- ✅ 14:05 Phoenix (the 10:57 sync had ended, no pipeline lock): all 100 moved from staging into `/mnt/library/books/<Author>/`
+  with `mv -n` — 0 name clashes; 4 new author folders (Brotherwise Games, Constantine Christakis, DnD Shorts, One Dollar One Shots),
+  2001:2001 775. Re-hashed in place: **100/100 OK**. Staging is empty.
+- ⏳ 14:07 pipeline run queued via `pipeline_requests.request_run(source='crowdfunding-intake')` (the one door; watcher consumes it).
+  ☐ verify the run finished, the files reach the ebook site + Drive backup.
+- ☐ `C:\Users\nbasl\Downloads\gabi-library` (15.5 GB) is deletable by the owner once the Drive backup is confirmed.
 - ✅ Staging verified 12:2x: all **100** files `sha256sum -c` OK on docker1 against the PC hashes. ⚠️ Copy speed gotcha: Git Bash `tar | ssh.exe` ≈ 8 MB/s; Windows `scp.exe` ≈ 84 MB/s on the same LAN path — use scp.exe.
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
