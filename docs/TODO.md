@@ -101,9 +101,17 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
   Ascend, $1 One Shot, Super Boss Monster, Ryoko's) all match the 88. **Listed but NOT delivered anywhere yet:** Worlds Beyond
   Number *Book One Digital PDF*; DCC *Crocodile (digital edition)* + *Art of the Crawl* PDF; Primal Hunter *Danger Noodle
   Statue STL*; DRG Rival Incursion *STLs: New Expansions*; DRG Space Rig *STL files*.
-- ☐ DriveThruRPG (21 Cosmere items) — DTRPG signed OUT in Chrome; owner to sign in.
-- ☐ Outstanding folders (no clear author): Ryoko's Guide (22 files, 4.3 GB), Starlight Arcana (3), $1 One Shot (6),
-  Hoid's Worldsinger Symposium (2 EPUB), Super Boss Monster soundtrack (1 zip).
+- ✅ Folders settled by the owner (one at a time): Ryoko's Guide → **DnD Shorts**; Starlight Arcana → **Constantine Christakis**;
+  $1 One Shot → **One Dollar One Shots**; Worldsinger Symposium 2026 (EPUB credits "Dragonsteel, LLC") → **Brandon Sanderson**;
+  Super Boss Monster soundtrack → **Brotherwise Games**.
+- ✅ DriveThruRPG (owner: "can you redeem them for me"): 20 Cosmere codes redeemed in ONE order **54091503, total $0**
+  (account balance $0.00); Roll20 + Demiplane VTT items unlocked to the owner's gmail (he made the Demiplane account).
+  ⚠️ BOTH Mistborn Starter Set codes are EXPIRED. ⚠️ Chrome on this PC still has "Ask where to save" ON
+  (`prompt_for_download: true`), and DTRPG's CSP blocks fetches to localhost — files went via a receiver `/fetch` mode instead.
+  40 files: 7 byte-identical to BackerKit (purged), 26 watermarked copies of books already held (owner: "Keep just the 7" — purged),
+  **7 new kept** in Brandon Sanderson (CS006, CS007, MB009 GM screen outside, MB015, MB016, SL003 print-and-play, STC initiative cards).
+- ✅ Renegade (the Aug 2026 claims were never saved): DCC RPG Core Rulebook Hi-Res + Starter Set (5 Hi-Res books + pre-gens)
+  → Matt Dinniman. Low-Res copies skipped (same books).
 - ⏳ Brandon Sanderson / Dan Wells / Luke Chmilenko / Matt Dinniman → docker1 staging `/mnt/library/_incoming-crowdfunding-2026-12-15`
   (a manual `sync_to_drive.py` was mid-run at 10:57, so the move into `books/` waits for it to end).
 
