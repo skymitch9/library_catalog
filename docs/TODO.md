@@ -69,6 +69,14 @@ including their *Digital rewards* tabs). Design + traps: [`info/crowdfunding-and
 audio arrive "dropped by hand" (`audiobook_catalog/docs/info/pipeline.md` B2). "Kickstarter vault" and "Renegade"
 appear in no doc. ☐ Waiting on the owner: which sites those two are, and where downloads should land.
 
+**Owner 2026-12-15 (answers):** the sites are **Kickstarter, Vault, Renegade Games (renegadegamestudios.com), BackerKit**;
+⚠️ *"we also should only need 1 backerskit login"* — the August notes record TWO (`aim.com` + `gmail.com`); owner now says one.
+**Measured 2026-12-15 ~10:4x in the owner's Chrome:** Kickstarter signed in — **67** successful pledges (61 in Aug),
+all loaded. BackerKit **signed OUT** (owner must sign in). Renegade signed in — 2 orders, both $0.00, 2026-08-25:
+*DCC RPG Starter Set* PDF + *DCC RPG Core Rulebook* PDF (that is the past run the owner remembers). ⚠️ The board game
+catalog still lists those two (items 570, 571) as PHYSICAL PREORDERED only — no digital copy recorded.
+☐ Vault: no link yet (owner looking). ☐ Where downloads land: not decided.
+
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
 
 Owner order 2026-12-08 ~22:3x Phoenix: *"books can fill details from each other in both directions from any of the shared libraries"* — asked whether that includes all three: *"All three"*.
