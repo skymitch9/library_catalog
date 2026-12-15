@@ -118,11 +118,12 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
 - ✅ 14:07 pipeline run (requested via `pipeline_requests.request_run(source='crowdfunding-intake')`) ran 14:07–14:15, from the
   container's `pipeline_8h.log`: Drive **65 uploaded, 0 failed**; R2 `estate-ebooks` **64/64 (2.925 GB), 0 failed**; gated manifest
   published **296 books** (21 PDFs flagged "needs a human cover", page 1 is text/maps); estate index 1547 rows (296 ebook).
-- ⚠️ **35 of the 100 are NOT in Drive: 34 `.zip` + 1 `.jpg`** (`One Dollar One Shots/Northern-Garden-Map.jpg`) — the pipeline
-  uploads book formats only, and no other backup of `/mnt/library` is documented (grep of every repo's docs, 14:1x). They exist on
-  docker1 + the PC `Downloads\gabi-library` copy only. ☐ owner: how should non-book reward files (maps, tokens, STL zips) be backed up?
-- ☐ `C:\Users\nbasl\Downloads\gabi-library` (15.5 GB): the 65 book files are safe to delete from the PC; the 35 zip/jpg are NOT
-  until the question above is settled.
+- ✅ ~~35 of the 100 (34 `.zip` + 1 `.jpg`) are not backed up~~ **CORRECTED 15:1x: they ARE.** The pipeline's Drive
+  step uploads book formats only, but the R2 audio archive (`estate-audio` `archive/`, a MIRROR of the whole library)
+  holds **all 100** — checked against `audio_archive_manifest.json` (1,626 files, generated 2026-12-15T21:44Z). My 14:1x
+  "no other backup is documented" was a grep of docs, not a look at the archive manifest.
+- ✅ `C:\Users\nbasl\Downloads\gabi-library` (15.5 GB): every file is on docker1 (sha-verified) AND in the R2 archive;
+  65 also on Drive — **clear for the owner to delete** (told 15:1x).
 - ✅ Staging verified 12:2x: all **100** files `sha256sum -c` OK on docker1 against the PC hashes. ⚠️ Copy speed gotcha: Git Bash `tar | ssh.exe` ≈ 8 MB/s; Windows `scp.exe` ≈ 84 MB/s on the same LAN path — use scp.exe.
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
