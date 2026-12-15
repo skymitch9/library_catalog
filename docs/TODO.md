@@ -76,6 +76,10 @@ all loaded. BackerKit **signed OUT** (owner must sign in). Renegade signed in �
 *DCC RPG Starter Set* PDF + *DCC RPG Core Rulebook* PDF (that is the past run the owner remembers). ⚠️ The board game
 catalog still lists those two (items 570, 571) as PHYSICAL PREORDERED only — no digital copy recorded.
 ☐ Vault: no link yet (owner looking). ☐ Where downloads land: not decided.
+Measured 2026-12-15 ~10:5x: a PC search (Downloads, Documents, Desktop, OneDrive) found **no** crowdfunding
+download — no DCC RPG PDF, nothing saved 2026-08-24..27. The August run CLAIMED the Renegade PDFs but no file was
+kept on this PC. Owner 2026-12-15: *"after we save them on my pc we need to send them to whatever pc is handling
+gabi"* → docker1 (74 GB free on /). Proposed: `Downloads\crowdfunding\<site>\<campaign>\` → `/srv/crowdfunding/`; ☐ owner to confirm.
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
 
