@@ -114,6 +114,7 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
   → Matt Dinniman. Low-Res copies skipped (same books).
 - ⏳ Brandon Sanderson / Dan Wells / Luke Chmilenko / Matt Dinniman → docker1 staging `/mnt/library/_incoming-crowdfunding-2026-12-15`
   (a manual `sync_to_drive.py` was mid-run at 10:57, so the move into `books/` waits for it to end).
+- ✅ Staging verified 12:2x: all **100** files `sha256sum -c` OK on docker1 against the PC hashes. ⚠️ Copy speed gotcha: Git Bash `tar | ssh.exe` ≈ 8 MB/s; Windows `scp.exe` ≈ 84 MB/s on the same LAN path — use scp.exe.
 
 ## ☐ 2026-12-08 — all three libraries fill details from each other: BUILT, 3 deploys outstanding
 
