@@ -56,6 +56,35 @@
 > still lives in one place, because one list beats two; the reason is now
 > simply that it is a CROSS-REPO queue. Do not duplicate it here.
 
+## ☐ 2026-12-18 ~13:5x Phoenix — works that share a work_key: 2 duplicates on padhard, 1 mistitled pair on main (owner: "Research them")
+
+Found while splitting the Open Library ledger (padhard 843 works, 841 distinct keys). Measured read-only 2026-12-18 by
+SELECT on all three instances: padhard 2 shared keys, main 1, bamie 0.
+
+**Padhard: two true duplicates, created minutes after the originals during a bulk add on 2026-08-22:**
+
+| Book | Keep | Duplicate | What the duplicate holds |
+|---|---|---|---|
+| *All In* (Jennifer Lynn Barnes, The Naturals #3) | **84**: copy 81, edition 83 (paperback 9780316540841), read | **98** (02:58:47) | edition 96: paperback, no ISBN, `source manual`; user_book 244 read; 2 research runs + 3 findings |
+| *First-Time Caller* (B.K. Borison, Heartstrings #1) | **90**: copy 87, edition 89 (paperback 9780593641194), read | **97** (02:58:39) | edition 97: paperback, no ISBN, `source manual`; user_book 245 read; 2 research runs + 3 findings |
+
+Every other table (aliases, holdings, accessories, pledges, relations, watches, gap verdicts) is 0 for all four. The
+duplicates have no copy, so `DELETE /api/works/:id` is not blocked. It logs every row it removes (`__row__`) for undo.
+The read state survives on 84 and 90 (user_book 265 / 252, both "read" 2026-08-22). The research runs on the duplicates
+repeated the originals' (series, description, volume number). Not checked: whether Samantha meant something by the
+second entries. Nothing in them says so.
+
+- ☐ Owner: delete padhard works 97 and 98 (via the app's delete, or the same route), yes / no?
+
+**Main: one pair that is NOT a duplicate:** works 487 and 488, both titled "Hackgu" by Yuzuka Morita, series
+`.hack//G.U.+`. Two different owned books: copy 417 / edition 9781427807687 (TokyoPop 2008) and copy 418 / edition
+9781427815026 (TokyoPop 2009). Open Library's own records title both "Hackgu" (works OL17403848W / OL17404458W), which
+is where the title came from. No source checked says which volumes they are (Open Library has no volume; Google Books
+returned nothing).
+- ☐ Owner: read the volume numbers off the two .hack//G.U.+ manga spines (the 2008 and 2009 TokyoPop printings), so
+  both can be retitled ".hack//G.U.+ Vol. N" with their series number. ⚠️ A retitle moves `work_key`; do it through the
+  app's edit so the key-move rules apply.
+
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
 Owner, verbatim: *"we need to go through all of my kickstarter vault backerskit and rennagade games i think it is
