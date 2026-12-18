@@ -85,6 +85,23 @@ returned nothing).
   both can be retitled ".hack//G.U.+ Vol. N" with their series number. ⚠️ A retitle moves `work_key`; do it through the
   app's edit so the key-move rules apply.
 
+## ☐ 2026-12-18 — Open Library ids on main: dry run done, a real run (43 ids) waits on the owner
+
+Owner, verbatim: *"Run the Open Library id dry run on main"*. Run by the pilot session at 13:4x–14:0x Phoenix in a throwaway worktree at 18851aa, with `--remote --no-ledger`, so nothing was written to D1 or to `scripts/openlibrary-ids.json`.
+
+| | main |
+|---|---|
+| works | 444 (421 searched, 23 answered from the ledger) |
+| matched via the file's ISBN | 5 |
+| matched via search | 47 |
+| **corroborated in all** | **52 (12%)**, 9 of them already set, so **43 rows to update** |
+| searched, not found | 183 |
+| outliers for hand review | 256 |
+
+- 43 of the 52 matches are corroborated by **series+volume** alone. 421 works had no readable EPUB (main is physical books since the 2026-09-05 ebook split), so publisher, year and file ISBN could not be checked for them.
+- ⚠️ **The script's `USER_AGENT` carries the owner's email address.** The dry run used a generic client name instead (`library_catalog/0.1 (private household catalog)`), edited only in the throwaway copy. Open Library did not refuse or throttle it (no 429 in the log). Whether the committed script should keep the address is the owner's call.
+- Next: `--commit` on main writes the 43 ids. It needs the owner's yes. The 256 outliers are hand review and nobody has asked for that.
+
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
 Owner, verbatim: *"we need to go through all of my kickstarter vault backerskit and rennagade games i think it is
