@@ -60,13 +60,15 @@ A shipped change that misses any one of them is not fully shipped.
   `wrangler.toml`, never a copied file or a branch. A template or component
   only one instance has is a defect.
 - Deploys go to all three in the same sitting, each line in `deploys.log`:
-  `npm run deploy`, `deploy:friend`, `deploy:bamie`. Note that `deploy:both`
-  (`scripts/for-both.mjs`) still covers only main and friend (TODO, 2026-12-18),
-  so run `deploy:bamie` after it.
-- Migrations go to all three, before the deploys: `db:migrate:both`, then
-  `db:migrate:bamie`.
+  `npm run deploy:both` runs main, then friend, then bamie, and stops at the
+  first failure (`scripts/for-both.mjs`, since 982ebdb; the name kept `both`).
+- Migrations go to all three, before the deploys: `npm run db:migrate:both`
+  (also main, friend, bamie).
 - Every data sweep or backfill runs on all three, and the report gives every
-  number. "main: 0 rows matched" is a result, so say it.
+  number. "main: 0 rows matched" is a result, so say it. Backfills through
+  `for-both.mjs` still reach only main and friend: `d1.mjs` has no bamie target
+  yet. They end with "BAMIE WAS NOT RUN" and exit 2, so bamie is still a gap
+  (TODO).
 - Posture vars are mirrored unless a difference is deliberate. A deliberate
   difference is recorded in `docs/access/second-instance.md` or
   `docs/access/third-instance-bamie.md`.
