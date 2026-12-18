@@ -1,5 +1,9 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-18 15:4x Phoenix — main's Open Library evidence ledger committed (owner: "Yes")
+
+Supersedes the *"Not committed"* bullet of the entry below (written the same day). `scripts/openlibrary-ids.json` now holds the 2026-12-18 run's ledger, **534 entries**. All 116 August keys are kept. One August key changed its answer: *Onyx Storm* went from `not_found` (2026-08-10) to `OL41943074W` (2026-12-18, series+volume), which is one of the 43 ids written today. Checked before committing: no email address in the file. The file came from the throwaway worktree at b6c7a73.
+
 ## ✅ 2026-12-18 15:3x Phoenix — Open Library ids on main: 43 WRITTEN (52 of 444 now)
 
 Owner, verbatim: *"Run the Open Library id dry run on main"*. Run by the pilot session at 13:4x–14:0x Phoenix in a throwaway worktree at 18851aa, with `--remote --no-ledger`, so nothing was written to D1 or to `scripts/openlibrary-ids.json`.
