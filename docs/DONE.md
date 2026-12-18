@@ -1,5 +1,66 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-18 12:4x Phoenix — did the friend-dropping backfills leave padhard short or harm main? READ-ONLY CHECK DONE, re-runs await the owner
+
+Owner, relayed by the pilot: "Yes" to *"Have GABI check Diva's catalog for backfills that missed it?"*. That yes covers this
+read-only check ONLY. Every re-run below needs the owner's own yes, one at a time, in the GABI chat. Background: 221fd15
+found 44 call sites passing a bare `{ remote }`, so a `--friend` run of those scripts read and wrote MAIN.
+
+**Which cleared backfills ever dropped `--friend`** (git history; `d1.mjs` gained `--friend` in 4a52589, 2026-08-22, so
+nothing could reach padhard before that):
+
+| Backfill | Dropped `--friend`? | Main harm possible? |
+|---|---|---|
+| `backfill:omnibus` | yes, every call, 2026-08-11 → 221fd15 | no: `UPDATE … WHERE collects IS NULL` only |
+| `backfill:openlibrary-ids` | alias READ only (`readAliases`), 2026-08-10 → 221fd15; writes always went to the right instance | no: it never wrote main on a friend run |
+| `backfill:edition-kinds`, `apply:findings` (and `backfill-work-covers.mjs`, not cleared) | yes, 2026-08-22 → 52b3520 (2026-08-24) | no: original versions fill NULL / pending only (`edition_kind IS NULL`, `review_state = 'pending'`, `cover_url IS NULL`) |
+| `backfill:universes` | yes, 2026-08-22 → 320ff57 (2026-08-24; that commit says it "was silently hitting main db") | no: the person-decided guard sits in its WHERE clause since the first commit |
+| `audit:series-aggregates`, `check:cover-health` | yes, earlier | no: read-only |
+| covers, series, series-volumes, years, missing-covers, missing-isbns, ebooks, missing-editions | never (`git log -S'{ remote }'` empty) | n/a |
+
+⚠️ "Main harm: none" is from the CODE (fill-empty UPDATEs only, no INSERTs), not from a row-level audit of main. No
+change_log trail exists for these scripts to measure it directly.
+
+**Measured 2026-12-18 ~12:40 Phoenix: dry runs (`--remote`, no `--commit`) on each instance, nothing written:**
+
+| Backfill | main | padhard | bamie |
+|---|---|---|---|
+| `backfill:omnibus`: would record `collects` | 0 (of 133 named editions) | 0 (of 181) | 0 (of 0) |
+| `backfill:edition-kinds`: would file a kind | **41** (39 left ordinary) | **36** (138 left ordinary) | 0 |
+| `backfill:universes`: would set a universe | 0 (439 correct, 5 person-decided left alone) | 0 (843 correct) | 0 (10 correct) |
+| `backfill:missing-editions`: works with no edition | 0 of 444 | 0 of 843 | 0 of 10 |
+| `apply:findings`: pending findings | 0 | 0 | 0 |
+| `backfill:ebooks`: holdings to upsert / going stale | 4 / **36** | 0 / 0 | 0 / 0 |
+
+Counted by direct read-only SELECT, same time:
+
+| `openlibrary-ids` state | main | padhard | bamie |
+|---|---|---|---|
+| works / with an Open Library id | 444 / **9** | 843 / **0** | 10 / 0 |
+| works with aliases / of those, no OL id | 39 / 39 | 104 / 104 | 0 / 0 |
+
+**Reading:** the bug left padhard short in ONE place we can see: `openlibrary-ids` has never written an id there (0 of
+843). Whether a friend run ever happened, and missed because it read main's aliases, cannot be told. Either way the fix
+is the same run. Edition-kinds' 41 / 36 are a backlog on BOTH instances of rows added since its last run, not
+bug-caused (it has threaded `--friend` since 2026-08-24). ⚠️ Main's own 9-of-444 OL ids is low next to the 35-of-116
+recorded 2026-08-10. Not investigated.
+
+**NOT checked:** the API backfills' current backlog (their dry runs call Open Library per work; nothing bug-caused to
+find there). The uncleared bare-`{ remote }` scripts (`backfill:read-states`, `import:crowdfunding`, `seed:verdicts`,
+the dated `add-*` / `fix-*` one-offs) have no evidence of a `--friend` run in docs or git messages, but their history of
+being run was not audited.
+
+**Proposed re-runs, each needs the owner's yes:**
+- ☐ `node scripts/for-both.mjs backfill:edition-kinds -- --remote --commit`: files 41 on main, 36 on padhard, 0 on bamie (fill-NULL only).
+- ☐ `npm run backfill:openlibrary-ids -- --remote --friend`: dry run first (calls Open Library for up to 843 works, writes nothing); then `--commit` on a second yes. Bamie (10 works) could follow the same way.
+- ☐ (no re-run) `backfill:ebooks` main 36 "going stale" is the ebook-split retirement state, not this bug. Leave it to that work.
+- No re-run needed: omnibus, universes, missing-editions, apply:findings (0 everywhere).
+
+**2026-12-18 ~13:1x Phoenix: both re-runs DONE. Owner, directly in the GABI chat: "Yes to both".**
+- `node scripts/for-both.mjs backfill:edition-kinds -- --remote --commit`: runner summary MAIN 41 write statements, FRIEND 36, BAMIE 0. Script re-read: main 97 collector's / 39 named-but-unsorted / 387 ordinary of 484 editions; padhard 47 / 138 / 801 of 848. Re-measured by a fresh dry run on all three: **0** left to file on each.
+- `npm run backfill:openlibrary-ids -- --remote --friend`, dry run then `--commit`: 68 of 843 corroborated (68 by search, series+volume and similar), 572 outliers left for hand review (NOT written), 204 not found. Re-read by SELECT: padhard **68 of 843 works carry an OL id, 68 distinct**; main unchanged at 9 of 444, so nothing landed on main. Spot-checked titles: Storm Front, Wind and Truth, Hero of Ages, Six of Crows, A Court of Thorns and Roses.
+- NOT done: bamie `openlibrary-ids` (10 works, not asked for); the 572 padhard outliers (hand review, no one asked); `backfill:ebooks` main 36 "going stale" (belongs to the ebook-split work). Still open in `TODO.md`: why main carries only 9 OL ids.
+
 ## ✅ 2026-12-18 ~13:0x Phoenix — `for-both.mjs` must cover bamie (owner: every change lands on all three)
 
 Owner, typed in the pilot chat 2026-12-18 ~11:0x, answering whether the
