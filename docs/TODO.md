@@ -141,7 +141,16 @@ main then friend only, so bamie is a manual third step that is easy to forget.
 Fix: the runner covers all three, keeping its stop-on-first-failure, no-rollback and
 deploys.log commit-between-halves behaviour. The name (`:both` vs a new `:all`) is
 the implementer's call, and either way the docs must say so. Routed to the GABI
-session 2026-12-18. Not started.
+session 2026-12-18.
+
+**2026-12-18 ~11:2x, GABI session: done for `deploy` and `db:migrate`, NOT for backfills.**
+- The name stays `for-both.mjs` / `:both` (scripts and docs already call it that); its header says it now covers three.
+- A script with a `:bamie` twin runs MAIN → FRIEND → BAMIE, stop-on-first-failure, no rollback, deploys.log committed between every pair of halves. `deploy` and `db:migrate` have twins, so `deploy:both` and `db:migrate:both` now reach bamie.
+- A script with a `:friend` twin but no `:bamie` twin is REFUSED before anything runs.
+- ⚠️ **Backfills (no twin) still reach main + friend only**: `scripts/lib/d1.mjs` has no bamie target, and the backfills pass `{ remote, friend }` on by name (e.g. `backfill-edition-kinds.mjs`, `apply-pending-findings.mjs`). A `--bamie` flag would be dropped and the run would WRITE TO MAIN. So the runner does main + friend, then prints *BAMIE WAS NOT RUN* and exits 2.
+- Measured in a throwaway worktree with dummy scripts: three-twin run → all 3, exit 0; friend-only twin → refused, nothing ran, exit 1; failing FRIEND → stops, BAMIE not run, exit 5; no-twin → main + friend with `--friend` appended, exit 2 with the bamie warning. NOT run for real against any instance.
+- ☐ `CLAUDE.md` lines 63–67 still say `deploy:both` covers main and friend only. Left for the owner or the pilot, because this session was asked by a peer session and does not edit `CLAUDE.md` on a peer's request.
+- ☐ Bamie backfills: teach `d1.mjs` a bamie DB target (`[[env.bamie.d1_databases]]`, remote-only like friend) and make every backfill pass the whole target, not `{ remote, friend }`. The owner-only scripts (`add-asunda-…`, `add-photo-books-…`) must refuse `--bamie` as they refuse `--friend`. Then flip the runner's no-twin branch to three runs.
 
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie]` (record: [`access/third-instance-bamie.md`](access/third-instance-bamie.md))
 

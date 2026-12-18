@@ -1,7 +1,27 @@
 #!/usr/bin/env node
 /**
- * Run one ops command against BOTH instances — main first, then padhard —
- * stopping on the first failure.
+ * Run one ops command against EVERY instance — main, then padhard (friend),
+ * then bamie — stopping on the first failure.
+ *
+ * ⚠️ The file keeps its old name (`for-both`) because `deploy:both`,
+ * `db:migrate:both` and the docs call it by that name. Since 2026-12-18 it
+ * covers THREE instances (owner, pilot chat 2026-12-17: "Yes, all three").
+ *
+ * ## ⚠️ bamie is reached ONLY through a `:bamie` twin — never by a flag
+ *
+ * `deploy` and `db:migrate` have real `:bamie` twins (they change wrangler's
+ * `--env`), so all three run. A no-twin script (a backfill) is different:
+ * `scripts/lib/d1.mjs` knows main and friend only, and the backfills pass
+ * `{ remote, friend }` on by NAME (e.g. backfill-edition-kinds.mjs,
+ * apply-pending-findings.mjs). A `--bamie` flag would be dropped on the way
+ * and the run would write to MAIN while claiming bamie. So for a no-twin
+ * script this runner does main + friend exactly as before, then REFUSES
+ * bamie with a worded reason and exits 2: the every-instance rule is NOT met
+ * and the exit code says so. Closing that gap means teaching d1.mjs a bamie
+ * target AND every backfill to pass it on — a change of its own.
+ *
+ * A script with a `:friend` twin but no `:bamie` twin is refused BEFORE
+ * anything runs, so it can never leave two instances done and one not.
  *
  * Owner ask, 2026-08-25: *"we should do something so we dont need to always do
  * different things for these 2 libraries."*
@@ -85,6 +105,16 @@ if (!pkg.scripts?.[script]) {
 }
 const twin = `${script}:friend`;
 const hasTwin = Boolean(pkg.scripts?.[twin]);
+const bamieTwin = `${script}:bamie`;
+const hasBamieTwin = Boolean(pkg.scripts?.[bamieTwin]);
+if (hasTwin && !hasBamieTwin) {
+  console.error(
+    `for-both: "${script}" has a :friend twin but no "${bamieTwin}" in package.json.\n` +
+      'Nothing was run: every instance must be reachable before any of them is touched.\n' +
+      `Add "${bamieTwin}" (mirroring "${twin}"), then re-run.`,
+  );
+  process.exit(1);
+}
 
 /** One `npm run` child, inheriting stdio so the underlying output is the output. */
 function runNpm(name, args) {
@@ -159,6 +189,7 @@ const runs = hasTwin
   ? [
       { label: 'MAIN', name: script, args: passthrough },
       { label: 'FRIEND', name: twin, args: passthrough },
+      { label: 'BAMIE', name: bamieTwin, args: passthrough },
     ]
   : [
       { label: 'MAIN', name: script, args: passthrough },
@@ -172,8 +203,8 @@ for (const [i, run] of runs.entries()) {
     console.error(
       `\nfor-both: ${run.label} exited ${code}. STOPPING.` +
         (i === 0
-          ? ' Nothing ran against the second instance.'
-          : ' ⚠️ MAIN already succeeded — the instances are now out of step until this is re-run.'),
+          ? ' Nothing ran against the other instances.'
+          : ` ⚠️ ${runs.slice(0, i).map((r) => r.label).join(' + ')} already succeeded — the instances are now out of step until the rest is run.`),
     );
     process.exit(code);
   }
@@ -182,5 +213,16 @@ for (const [i, run] of runs.entries()) {
   if (i < runs.length - 1 && !settleDeployLog(run.label)) process.exit(1);
 }
 
-console.log(`\nfor-both: ${script} completed on BOTH instances.`);
+if (!hasTwin) {
+  console.error(
+    [
+      `\nfor-both: ${script} completed on MAIN + FRIEND. ⚠️ BAMIE WAS NOT RUN.`,
+      'scripts/lib/d1.mjs has no bamie target, and the backfills pass { remote, friend }',
+      'by name, so a --bamie flag would be dropped and the run would hit MAIN. The',
+      'every-instance rule is NOT met for this script; exiting 2 so nothing reads this as done.',
+    ].join('\n'),
+  );
+  process.exit(2);
+}
+console.log(`\nfor-both: ${script} completed on all ${runs.length} instances (${runs.map((r) => r.label).join(', ')}).`);
 console.log(`⚠️ commit ${DEPLOY_LOG} — the last half's line is still uncommitted.`);
