@@ -1,5 +1,30 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-18 15:3x Phoenix — Open Library ids on main: 43 WRITTEN (52 of 444 now)
+
+Owner, verbatim: *"Run the Open Library id dry run on main"*. Run by the pilot session at 13:4x–14:0x Phoenix in a throwaway worktree at 18851aa, with `--remote --no-ledger`, so nothing was written to D1 or to `scripts/openlibrary-ids.json`.
+
+| | main |
+|---|---|
+| works | 444 (421 searched, 23 answered from the ledger) |
+| matched via the file's ISBN | 5 |
+| matched via search | 47 |
+| **corroborated in all** | **52 (12%)**, 9 of them already set, so **43 rows to update** |
+| searched, not found | 183 |
+| outliers for hand review | 256 |
+
+- 43 of the 52 matches are corroborated by **series+volume** alone. 421 works had no readable EPUB (main is physical books since the 2026-09-05 ebook split), so publisher, year and file ISBN could not be checked for them.
+- ⚠️ **The script's `USER_AGENT` carries the owner's email address.** The dry run used a generic client name instead (`library_catalog/0.1 (private household catalog)`), edited only in the throwaway copy. Open Library did not refuse or throttle it (no 429 in the log). Whether the committed script should keep the address is the owner's call.
+- Next: `--commit` on main writes the 43 ids. It needs the owner's yes. The 256 outliers are hand review and nobody has asked for that.
+
+**Moved here whole from `TODO.md`. Resolution** (pilot session; owner: *"yes do it"*, after asking *"this wont overwrite or delte anything right"*):
+
+- First `scripts/backfill-openlibrary-ids.mjs` was made address-free (b6c7a73). The privacy plugin refused to run it while `USER_AGENT` carried the owner's email.
+- Throwaway worktree at b6c7a73, `--remote` with the ledger written **in the worktree only**. The fresh dry run's 43-row list was **identical** to the approved dry run's. Then `--remote --commit` answered all 444 from that ledger (0 searches), so it wrote exactly the approved list: 43 statements.
+- **Verified by SELECT after the run:** 444 works, **52 with an id, 52 distinct**. All 43 carry the planned id, and the original 9 (ids 3, 4, 5, 7, 28, 29, 31, 32, 37) are unchanged. Before the run none of the 43 had an id, so nothing was overwritten. Only `openlibrary_work_id` and `updated_at` changed on those 43 rows.
+- ⚠️ **Not committed:** the run's evidence ledger (534 entries, main's 116 August entries plus this run). `scripts/openlibrary-ids.json` in this repo still holds only the August record. A copy is kept outside the repo by the pilot session, and whether to commit it is the owner's call.
+- Not done: the 256 outliers (hand review), and bamie.
+
 ## ✅ 2026-12-18 13:2x Phoenix — main carries only 9 Open Library work ids (of 444), INVESTIGATED: nothing lost, the ebook split took them
 
 Measured by SELECT 2026-12-18 ~13:1x Phoenix: main 9 of 444 works have `openlibrary_work_id`. `DONE.md` records 35 of
