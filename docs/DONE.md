@@ -1,5 +1,20 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-18 13:2x Phoenix — main carries only 9 Open Library work ids (of 444), INVESTIGATED: nothing lost, the ebook split took them
+
+Measured by SELECT 2026-12-18 ~13:1x Phoenix: main 9 of 444 works have `openlibrary_work_id`. `DONE.md` records 35 of
+116 on 2026-08-10 (commit 3b07712). Either ids were cleared since, or newer works were never swept. Not looked into.
+Found during the padhard backfill check (that entry is in `DONE.md`, 2026-12-18 ~12:4x). A `backfill:openlibrary-ids
+-- --remote` dry run on main would show what it can fill; a real run needs the owner's yes.
+
+**Moved here whole from `TODO.md` (pilot session, read-only investigation on the owner's "Do it now"). Resolution:**
+
+- **Nothing was cleared and nothing was lost.** After commit cbb90bb (2026-08-10), production main carried 45 of 116 ids. The committed `scripts/openlibrary-ids.json` (HEAD) records 50 matched keys. Read-only SELECT on main, 2026-12-18 ~13:2x: 9 of those keys are present with the **same** id, 0 present with the id NULL, 0 with a different id, and **41 keys are absent from `work`**.
+- **All 41 absent works are in the ebook-split retirement export** `docs/archive/ebook-rows-library-2026-09-05.json` (Phase 5, owner GO 2026-09-05; see the DONE entry of that date). Each export row still carries its `openlibrary_work_id`, so a restore would bring them back. The retirement SQL deletes by work id, which is why a key search of it finds none.
+- **Why 9 of 444:** main now holds 444 works, almost all added after the August sweep, and `backfill:openlibrary-ids` has never been run with `--commit` on them. A dry run (`npm run backfill:openlibrary-ids -- --remote`) would show what it can fill; a real run needs the owner's yes. Not run here.
+- ⚠️ **Found along the way:** `scripts/openlibrary-ids.json` is one file for every instance, keyed on `work_key`, and the padhard run of 2026-12-18 (~13:13) rewrote it with padhard's works (uncommitted at the time of writing: +14,754 / -1,061 lines). Committing it as-is would replace main's August evidence record. Main's record is safe at HEAD. Flagged to GABI, which owns that working-tree change.
+- Not checked: bamie; whether any of main's 444 would match today (no dry run was made).
+
 ## ✅ 2026-12-18 12:4x Phoenix — did the friend-dropping backfills leave padhard short or harm main? READ-ONLY CHECK DONE, re-runs await the owner
 
 Owner, relayed by the pilot: "Yes" to *"Have GABI check Diva's catalog for backfills that missed it?"*. That yes covers this

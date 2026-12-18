@@ -56,13 +56,6 @@
 > still lives in one place, because one list beats two; the reason is now
 > simply that it is a CROSS-REPO queue. Do not duplicate it here.
 
-## ☐ 2026-12-18 — main carries only 9 Open Library work ids (of 444), not investigated
-
-Measured by SELECT 2026-12-18 ~13:1x Phoenix: main 9 of 444 works have `openlibrary_work_id`. `DONE.md` records 35 of
-116 on 2026-08-10 (commit 3b07712). Either ids were cleared since, or newer works were never swept. Not looked into.
-Found during the padhard backfill check (that entry is in `DONE.md`, 2026-12-18 ~12:4x). A `backfill:openlibrary-ids
--- --remote` dry run on main would show what it can fill; a real run needs the owner's yes.
-
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
 Owner, verbatim: *"we need to go through all of my kickstarter vault backerskit and rennagade games i think it is
