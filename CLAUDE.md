@@ -50,24 +50,26 @@ Migrate before deploying, so new code never meets an old schema.
 
 Owner rule (2026-09-03, moved here from the global CLAUDE.md on 2026-12-18):
 "apply all catalog changes to both catalogs. Make shared global components and
-templates so they stay in sync." The instances are the owner's
-`library.heygabi.ai` and Diva's (Samantha's) `padhard.heygabi.ai`
-(`[env.friend]`). A shipped change that reached only one of them is half-shipped.
+templates so they stay in sync." There are three instances: the owner's
+`library.heygabi.ai`, Diva's (Samantha's) `padhard.heygabi.ai` (`[env.friend]`)
+and Jamie's `[env.bamie]` (record: `docs/access/third-instance-bamie.md`). The
+owner confirmed on 2026-12-18 that the rule covers all three ("Yes, all three").
+A shipped change that misses any one of them is not fully shipped.
 
 - One codebase, no forks. An instance difference is a posture var in
   `wrangler.toml`, never a copied file or a branch. A template or component
   only one instance has is a defect.
-- Deploys go in pairs, in the same sitting, both lines in `deploys.log`:
-  `npm run deploy:both` (or `deploy` and `deploy:friend`).
-- Migrations go in pairs, before the deploy pair: `npm run db:migrate:both`.
-- Every data sweep or backfill runs on both (`--friend` too), and the report
-  gives both numbers. "main: 0 rows matched" is a result, so say it.
+- Deploys go to all three in the same sitting, each line in `deploys.log`:
+  `npm run deploy`, `deploy:friend`, `deploy:bamie`. Note that `deploy:both`
+  (`scripts/for-both.mjs`) still covers only main and friend (TODO, 2026-12-18),
+  so run `deploy:bamie` after it.
+- Migrations go to all three, before the deploys: `db:migrate:both`, then
+  `db:migrate:bamie`.
+- Every data sweep or backfill runs on all three, and the report gives every
+  number. "main: 0 rows matched" is a result, so say it.
 - Posture vars are mirrored unless a difference is deliberate. A deliberate
-  difference is recorded in `docs/access/second-instance.md`.
-- A third instance, `bamie` (`deploy:bamie`, `db:migrate:bamie`), exists, and
-  `for-both.mjs` skips it. The owner has not confirmed whether this rule covers
-  it yet (asked 2026-12-18). Until then, ask before you ship to it or leave it
-  out.
+  difference is recorded in `docs/access/second-instance.md` or
+  `docs/access/third-instance-bamie.md`.
 
 ## Verifying anything
 

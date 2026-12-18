@@ -131,6 +131,18 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
 Owner order 2026-12-08 ~22:3x Phoenix: *"books can fill details from each other in both directions from any of the shared libraries"* — asked whether that includes all three: *"All three"*.
 
 
+## ☐ 2026-12-18 — `for-both.mjs` must cover bamie (owner: every change lands on all three)
+
+Owner, typed in the pilot chat 2026-12-18 ~11:0x, answering whether the
+every-instance rule covers `[env.bamie]`: "Yes, all three". The rule now lives in
+this repo's `CLAUDE.md` § *Every change lands on every instance*. Gap:
+`scripts/for-both.mjs` (`deploy:both`, `db:migrate:both`, backfills) still runs
+main then friend only, so bamie is a manual third step that is easy to forget.
+Fix: the runner covers all three, keeping its stop-on-first-failure, no-rollback and
+deploys.log commit-between-halves behaviour. The name (`:both` vs a new `:all`) is
+the implementer's call, and either way the docs must say so. Routed to the GABI
+session 2026-12-18. Not started.
+
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie]` (record: [`access/third-instance-bamie.md`](access/third-instance-bamie.md))
 
 - ☐ `postdeploy:bamie` wrote the deploys.log line TWICE on the provisioner's own `npm run deploy:bamie`
