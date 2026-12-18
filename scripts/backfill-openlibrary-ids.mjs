@@ -50,7 +50,8 @@
  *
  * ## The ledger: a miss is a first-class result
  *
- * `scripts/openlibrary-ids.json`, keyed on `work_key`, same convention as
+ * `scripts/openlibrary-ids.json` (main; `.friend.json` / `.bamie.json` for the
+ * other instances, see `LEDGER_FILE`), keyed on `work_key`, same convention as
  * `scripts/series-overrides.json` and for the same reason. It records
  * `not_found` — *searched, Open Library has nothing* — distinctly from absence,
  * which means nobody has looked. Half this library is genuinely not in Open
@@ -126,7 +127,20 @@ const ALIASES_FROM_LOCAL = process.argv.includes('--aliases-from-local');
 const NO_LEDGER = process.argv.includes('--no-ledger');
 const FORCE = process.argv.includes('--force');
 const EBOOK_ROOT = process.env.EBOOK_ROOT || 'C:/Users/nbasl/OpenAudible/books';
-const LEDGER = path.join(ROOT, 'scripts/openlibrary-ids.json');
+/**
+ * ⚠️ ONE LEDGER PER INSTANCE (2026-12-18). Until then every instance shared
+ * `openlibrary-ids.json`, and the first padhard run showed why that fails: an
+ * entry records the NAMES it was asked under (`aliases`), each instance has its
+ * own `work_alias` rows, so a book both libraries hold looks "re-asked" to each
+ * in turn — and every run overwrote the other instance's answer (4 of main's
+ * 116 entries, the same day). Main keeps the original file and its history.
+ */
+const LEDGER_FILE = flags.bamie
+  ? 'scripts/openlibrary-ids.bamie.json'
+  : flags.friend
+    ? 'scripts/openlibrary-ids.friend.json'
+    : 'scripts/openlibrary-ids.json';
+const LEDGER = path.join(ROOT, LEDGER_FILE);
 const TODAY = new Date().toISOString().slice(0, 10);
 
 /**
@@ -952,7 +966,7 @@ if (touchedLedger && !NO_LEDGER) {
   const sorted = Object.fromEntries(Object.entries(ledger).sort((a, b) => a[0].localeCompare(b[0])));
   writeFileSync(LEDGER, JSON.stringify({ ...LEDGER_DOC, ...docKeys, ...sorted }, null, 2) + '\n', 'utf8');
   console.log('');
-  console.log(`ledger written: scripts/openlibrary-ids.json (${Object.keys(sorted).length} entries)`);
+  console.log(`ledger written: ${LEDGER_FILE} (${Object.keys(sorted).length} entries)`);
 } else if (touchedLedger) {
   console.log('\n--no-ledger: the run\'s findings were NOT recorded.');
 }

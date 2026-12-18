@@ -314,6 +314,14 @@ npm run backfill:openlibrary-ids -- --refresh       # re-ask about everything
 **Idempotent, and it means it.** A second run reads `scripts/openlibrary-ids.json`,
 makes **zero** network calls and writes nothing — verified 2026-08-10.
 
+⚠️ **One ledger per instance (2026-12-18):** main `scripts/openlibrary-ids.json`,
+padhard `scripts/openlibrary-ids.friend.json`, bamie `scripts/openlibrary-ids.bamie.json`
+(`LEDGER_FILE` in the script). An entry records the names it was asked under, and each
+instance has its own aliases, so a shared file made each instance's run overwrite the
+other's answer for the books both hold (4 of main's 116 entries, the first padhard run).
+Measured 2026-12-18: a second padhard dry run answered all 843 works from its own file,
+made no calls, and changed neither file.
+
 ⚠️ **The ledger is written by a dry run**, unlike the database. It is research
 notes, and the whole point of writing down a dead end is that you did not have to
 commit anything to learn it. `--no-ledger` opts out.
