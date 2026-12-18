@@ -242,20 +242,20 @@ if (works.length === 0) process.exit(0);
  * migrated yet, and the honest answer is "the aliases you have are title aliases",
  * which is what every pre-0005 row meant.
  */
-function readAliases(remote) {
+function readAliases(target) {
   const sql = (kind) =>
     `SELECT w.work_key AS work_key, a.alias AS alias, ${kind} AS kind
        FROM work_alias a JOIN work w ON w.id = a.work_id`;
   let rows;
   try {
-    rows = query(sql('a.kind'), { remote });
+    rows = query(sql('a.kind'), target);
   } catch (err) {
     if (!/no such column/i.test(String(err?.message ?? err))) throw err;
     console.log(
       '⚠️  that database predates migration 0005 (no work_alias.kind); ' +
         'treating every alias as a title alias, which is what they all were.',
     );
-    rows = query(sql("'title'"), { remote });
+    rows = query(sql("'title'"), target);
   }
   const byKey = new Map();
   for (const r of rows) {
@@ -267,7 +267,12 @@ function readAliases(remote) {
 }
 
 const aliasSource = ALIASES_FROM_LOCAL ? false : flags.remote;
-const aliasesByKey = readAliases(aliasSource);
+// ⚠️ The whole target, not `{ remote }`: until 2026-12-18 this passed only
+// `remote`, so a --friend run read MAIN's aliases. `--aliases-from-local` is the
+// one deliberate main read, and says so with `instance: 'main'` (see d1 dbName).
+const aliasesByKey = readAliases(
+  ALIASES_FROM_LOCAL ? { remote: false, instance: 'main' } : flags,
+);
 const aliasRowCount = [...aliasesByKey.values()].reduce((n, l) => n + l.length, 0);
 console.log(
   `${aliasRowCount} alias row(s) across ${aliasesByKey.size} work(s), read from the ` +

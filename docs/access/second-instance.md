@@ -90,9 +90,17 @@ these run **main first, then her, stopping on the first failure**.
   to ignore a path would apply to every deploy for ever, and committing a log
   `deploy-done.mjs` already asks you to commit costs nothing.
   The LAST half's line is left uncommitted for you — commit it after.
-- For backfills there is no `:friend` twin, so `for-both` runs the same script
-  twice and appends `--friend` the second time. `scripts/lib/d1.mjs` still
-  refuses `--friend` without `--remote`, and that refusal is left to fire.
+- For backfills there is no twin, so `for-both` runs the same script three
+  times: as given, with `--friend`, then with `--bamie` (2026-12-18; deploy and
+  migrate reach bamie through their `:bamie` twins). It refuses before anything
+  runs unless the script is cleared in `scripts/lib/instances.mjs`
+  (`EVERY_INSTANCE_SCRIPTS`, which also says why the owner's-data backfills
+  are not) and `--remote` is given. Each run must prove through
+  `LC_D1_REACH_LOG` that it reached its own database, or the runner stops
+  (exit 3). The summary prints queries / rows / write statements per instance.
+  ⚠️ `scripts/lib/d1.mjs` refuses any script that reads `--friend`/`--bamie` and
+  then hands d1 a target without it. Until then 44 call sites passed a bare
+  `{ remote }`, so their `--friend` runs read and wrote MAIN.
 - ⚠️ **`--both` was NOT added to `parseFlags()` in `scripts/lib/d1.mjs`** —
   every backfill reads one flags object and makes one pass, so a `--both` there
   would need the same loop copied into ~15 scripts. The loop lives in one place

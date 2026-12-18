@@ -61,7 +61,7 @@
 
 import { execute, parseFlags, query } from './lib/d1.mjs';
 
-const { commit, remote } = parseFlags();
+const { commit, remote, friend, bamie } = parseFlags();
 
 /** A SQL string literal. Doubling the quote is the whole of SQLite's escaping. */
 const sql = (v) => (v == null ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
@@ -95,7 +95,7 @@ const NAMED = `
    ORDER BY e.id
 `;
 
-const rows = query(NAMED, { remote });
+const rows = query(NAMED, { remote, friend, bamie });
 
 const targets = [];
 const already = [];
@@ -152,7 +152,7 @@ const statements = targets.map(
       WHERE edition_name = ${sql(r.name)} AND collects IS NULL;`,
 );
 
-execute(statements, { remote });
+execute(statements, { remote, friend, bamie });
 
 /*
  * ⚠️ Confirm by RE-READING, never by trusting the statement count. `execute`
@@ -163,7 +163,7 @@ execute(statements, { remote });
 const after = query(
   `SELECT (SELECT COUNT(*) FROM edition WHERE collects IS NOT NULL) AS recorded,
           (SELECT COUNT(*) FROM edition) AS total`,
-  { remote },
+  { remote, friend, bamie },
 )[0];
 
 if (!after) {

@@ -137,6 +137,12 @@ import { normaliseTitle, cleanAudiobookTitle } from '../packages/core/src/titles
 const flags = parseFlags();
 const useLlm = process.argv.includes('--llm');
 const llmKeyFrom = readLlmKeyFrom(process.argv);
+// ⚠️ llmKeyName() knows main and friend only, so a bamie --llm run would bill
+// Jamie's books to the OWNER's key. Which key pays is his call (2026-12-18).
+if (useLlm && flags.bamie) {
+  console.error('⚠️ --llm is refused on --bamie: no bamie key is decided, and the fallback would bill the owner. Run without --llm.');
+  process.exit(1);
+}
 
 /**
  * ⚠️ **THE SPENDING GATE — L10, billing design §9 Q5.** Asked before the free
@@ -899,7 +905,7 @@ if (allFound.length > 0) {
    * trusted. Same rule as `fix-illumicrate-publisher-2026-09-05.mjs`.
    */
   const BATCH = `isbn-backfill-${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}`;
-  const CHANGED_BY = flags.friend ? 'NULL' : '1';
+  const CHANGED_BY = flags.friend || flags.bamie ? 'NULL' : '1';
   const NOTE =
     'scripts/backfill-missing-isbns.mjs filled a missing ISBN from the free/LLM ladder. ' +
     'Guards in force: the title gate (>=0.80), the ISBN-13 check digit, the UNIQUE-conflict ' +

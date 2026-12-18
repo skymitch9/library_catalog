@@ -65,10 +65,13 @@ A shipped change that misses any one of them is not fully shipped.
 - Migrations go to all three, before the deploys: `npm run db:migrate:both`
   (also main, friend, bamie).
 - Every data sweep or backfill runs on all three, and the report gives every
-  number. "main: 0 rows matched" is a result, so say it. Backfills through
-  `for-both.mjs` still reach only main and friend: `d1.mjs` has no bamie target
-  yet. They end with "BAMIE WAS NOT RUN" and exit 2, so bamie is still a gap
-  (TODO).
+  number. "main: 0 rows matched" is a result, so say it.
+  `node scripts/for-both.mjs <backfill> -- --remote [--commit]` runs main,
+  friend, then bamie, stops at the first failure, checks each run reached its
+  own database, and prints a number per instance (2026-12-18). It runs only the
+  backfills cleared in `scripts/lib/instances.mjs`; ones built on the owner's
+  own data (audiobooks, ratings, pledges) are refused there on purpose. `d1.mjs`
+  refuses any script that drops `--friend`/`--bamie` on the way to a query.
 - Posture vars are mirrored unless a difference is deliberate. A deliberate
   difference is recorded in `docs/access/second-instance.md` or
   `docs/access/third-instance-bamie.md`.

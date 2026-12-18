@@ -145,6 +145,13 @@ const flags = parseFlags();
 const repair = process.argv.includes('--repair');
 /** ⚠️ Costs money per book. Opt-in per run, never automatic. See --llm below. */
 const useLlm = process.argv.includes('--llm');
+// ⚠️ bamie has no key of its own wired here, and the default below would bill
+// Jamie's books to the OWNER's ANTHROPIC_API_KEY. Which key pays is his call,
+// not this script's (2026-12-18). The free rungs run on bamie as on any instance.
+if (useLlm && flags.bamie) {
+  console.error('⚠️ --llm is refused on --bamie: no bamie key is decided, and the fallback would bill the owner. Run without --llm.');
+  process.exit(1);
+}
 /**
  * ⚠️ **The paid `--llm` call is gated on `--commit` — a dry run makes NO paid
  * call.** Until 2026-08-24 the loop below ran on the dry pass too: only the SQL
@@ -337,7 +344,7 @@ const COUNTS = `SELECT COUNT(*) AS works,
 const total = query(COUNTS, flags)[0];
 
 console.log(
-  `\n${flags.remote ? 'production' : 'local'} ${flags.friend ? 'library-catalog-2nd (padhard)' : 'library-catalog'}: ` +
+  `\n${flags.remote ? 'production' : 'local'} ${flags.bamie ? 'library-catalog-3rd (bamie)' : flags.friend ? 'library-catalog-2nd (padhard)' : 'library-catalog'}: ` +
     `${total.works} work(s) — ${total.blank} with no cover, ${total.standin} wearing a stand-in, ` +
     `${total.needed} cover-needed (the app's own number).`,
 );

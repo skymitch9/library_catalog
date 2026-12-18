@@ -7,18 +7,27 @@
  * `db:migrate:both` and the docs call it by that name. Since 2026-12-18 it
  * covers THREE instances (owner, pilot chat 2026-12-17: "Yes, all three").
  *
- * ## ⚠️ bamie is reached ONLY through a `:bamie` twin — never by a flag
+ * ## Backfills (no twin) run on all three — only if CLEARED, and PROVED
  *
  * `deploy` and `db:migrate` have real `:bamie` twins (they change wrangler's
- * `--env`), so all three run. A no-twin script (a backfill) is different:
- * `scripts/lib/d1.mjs` knows main and friend only, and the backfills pass
- * `{ remote, friend }` on by NAME (e.g. backfill-edition-kinds.mjs,
- * apply-pending-findings.mjs). A `--bamie` flag would be dropped on the way
- * and the run would write to MAIN while claiming bamie. So for a no-twin
- * script this runner does main + friend exactly as before, then REFUSES
- * bamie with a worded reason and exits 2: the every-instance rule is NOT met
- * and the exit code says so. Closing that gap means teaching d1.mjs a bamie
- * target AND every backfill to pass it on — a change of its own.
+ * `--env`). A no-twin script (a backfill) runs three times: as given, then
+ * with `--friend`, then with `--bamie` (2026-12-18, owner via the pilot: "Fix
+ * bamie backfills in Gabi session"). Three guards make that honest:
+ *
+ * 1. **Default-deny list.** Only scripts in `EVERY_INSTANCE_SCRIPTS`
+ *    (`scripts/lib/instances.mjs`) run here; anything else is refused before
+ *    MAIN runs, with the reason. Some backfills use the OWNER's data (his
+ *    audiobooks, his ratings, his pledges) and must not land on another
+ *    household's catalog; the list says which and why.
+ * 2. **`--remote` is required up front.** friend and bamie are remote-only, so
+ *    without it MAIN would run and the second half would fail — two instances
+ *    out of step for nothing.
+ * 3. **Reach proof.** Each run gets `LC_D1_REACH_LOG`; `d1.mjs` writes every
+ *    database it touched there. A run that exits 0 but reached no database, or
+ *    a different one, is a FAILURE here. Until 2026-12-18, 44 call sites passed
+ *    a bare `{ remote }` to d1, so a "FRIEND" half could quietly re-run MAIN —
+ *    and nothing could tell. The summary prints a number per instance from the
+ *    same log.
  *
  * A script with a `:friend` twin but no `:bamie` twin is refused BEFORE
  * anything runs, so it can never leave two instances done and one not.
@@ -26,9 +35,9 @@
  * Owner ask, 2026-08-25: *"we should do something so we dont need to always do
  * different things for these 2 libraries."*
  *
- *   node scripts/for-both.mjs deploy                    # deploy, then deploy:friend
- *   node scripts/for-both.mjs db:migrate                # db:migrate, then db:migrate:friend
- *   node scripts/for-both.mjs backfill:covers -- --remote --commit
+ *   node scripts/for-both.mjs deploy                    # deploy, :friend, :bamie
+ *   node scripts/for-both.mjs db:migrate                # db:migrate, :friend, :bamie
+ *   node scripts/for-both.mjs backfill:covers -- --remote --commit   # main, --friend, --bamie
  *
  * ## ⚠️ Why this is a RUNNER and not a `--both` flag in `scripts/lib/d1.mjs`
  *
@@ -49,10 +58,10 @@
  * 1. **A `:friend` TWIN exists** (`deploy` ↔ `deploy:friend`) — run both npm
  *    scripts. This is the only correct form for `deploy` and `db:migrate`,
  *    whose friend variants change wrangler's `--env`, not a script flag.
- * 2. **No twin** (`backfill:covers`) — run the same script twice, appending
- *    `--friend` the second time. `d1.mjs` refuses `--friend` without `--remote`
- *    with a worded error, and that refusal is left to fire rather than being
- *    second-guessed here.
+ * 2. **No twin** (`backfill:covers`) — run the same script three times,
+ *    appending `--friend` the second time and `--bamie` the third. Only for a
+ *    script on the cleared list, only with `--remote`, and each run must prove
+ *    it reached its own database (see above).
  *
  * ⚠️ It does NOT roll back. A failure on the second instance leaves the first
  * one applied, which is the honest state — the alternative is a runner that
@@ -81,9 +90,12 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+
+import { EVERY_INSTANCE_SCRIPTS, INSTANCES } from './lib/instances.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -116,8 +128,52 @@ if (hasTwin && !hasBamieTwin) {
   process.exit(1);
 }
 
+// A no-twin script: cleared list, --remote, and no instance flag of the caller's
+// own — all checked BEFORE anything runs. See the header.
+if (!hasTwin) {
+  if (!Object.hasOwn(EVERY_INSTANCE_SCRIPTS, script)) {
+    console.error(
+      `for-both: "${script}" is not cleared to run on every instance. Nothing was run.\n` +
+        'Cleared scripts are listed in scripts/lib/instances.mjs (EVERY_INSTANCE_SCRIPTS),\n' +
+        'with the reasons some are deliberately left off (they use the owner\'s own data).\n' +
+        `Run it per instance by hand if that is what you mean: npm run ${script} -- --remote [--friend|--bamie]`,
+    );
+    process.exit(1);
+  }
+  if (!passthrough.includes('--remote')) {
+    console.error(
+      `for-both: "${script}" needs --remote. friend and bamie have no local copy, so without it\n` +
+        'only MAIN could run and the other two would fail after it. Nothing was run.\n' +
+        `e.g. node scripts/for-both.mjs ${script} -- --remote`,
+    );
+    process.exit(1);
+  }
+  if (passthrough.includes('--friend') || passthrough.includes('--bamie')) {
+    console.error('for-both: do not pass --friend or --bamie; this runner supplies them. Nothing was run.');
+    process.exit(1);
+  }
+}
+
+/**
+ * What one run's `LC_D1_REACH_LOG` says it touched: `{ dbs, reads, rows, writes }`.
+ * `reads` counts queries, `rows` the rows they returned, `writes` the statements
+ * executed. See `recordReach` in `scripts/lib/d1.mjs`.
+ */
+function readReach(file) {
+  const reach = { dbs: new Set(), reads: 0, rows: 0, writes: 0 };
+  if (!existsSync(file)) return reach;
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const [db, kind, n] = line.split('\t');
+    if (!db) continue;
+    reach.dbs.add(db);
+    if (kind === 'read') { reach.reads += 1; reach.rows += Number(n) || 0; }
+    else if (kind === 'write') reach.writes += Number(n) || 0;
+  }
+  return reach;
+}
+
 /** One `npm run` child, inheriting stdio so the underlying output is the output. */
-function runNpm(name, args) {
+function runNpm(name, args, env = {}) {
   return new Promise((resolveExit) => {
     // `shell: true` because npm is a .cmd on Windows and Node 20+ refuses to
     // spawn one directly (EINVAL). Nothing here interpolates user input beyond
@@ -127,6 +183,7 @@ function runNpm(name, args) {
       cwd: ROOT,
       stdio: 'inherit',
       shell: true,
+      env: { ...process.env, ...env },
     });
     child.on('exit', (code) => resolveExit(code ?? 1));
   });
@@ -192,37 +249,67 @@ const runs = hasTwin
       { label: 'BAMIE', name: bamieTwin, args: passthrough },
     ]
   : [
-      { label: 'MAIN', name: script, args: passthrough },
-      { label: 'FRIEND', name: script, args: [...passthrough, '--friend'] },
+      { label: 'MAIN', name: script, args: passthrough, db: INSTANCES.main.db },
+      { label: 'FRIEND', name: script, args: [...passthrough, '--friend'], db: INSTANCES.friend.db },
+      { label: 'BAMIE', name: script, args: [...passthrough, '--bamie'], db: INSTANCES.bamie.db },
     ];
 
-for (const [i, run] of runs.entries()) {
-  console.log(`\n=== for-both ${i + 1}/${runs.length}: ${run.label} — npm run ${run.name} ===\n`);
-  const code = await runNpm(run.name, run.args);
-  if (code !== 0) {
-    console.error(
-      `\nfor-both: ${run.label} exited ${code}. STOPPING.` +
-        (i === 0
-          ? ' Nothing ran against the other instances.'
-          : ` ⚠️ ${runs.slice(0, i).map((r) => r.label).join(' + ')} already succeeded — the instances are now out of step until the rest is run.`),
-    );
-    process.exit(code);
-  }
-  // Between halves only. After the LAST one the caller owns the tree, and a
-  // runner that tidied up behind itself would hide what just changed.
-  if (i < runs.length - 1 && !settleDeployLog(run.label)) process.exit(1);
+/** Stop, saying which instances already ran — the honest out-of-step state. */
+function stop(i, why, code) {
+  console.error(
+    `\nfor-both: ${runs[i].label} ${why}. STOPPING.` +
+      (i === 0
+        ? ' Nothing ran against the other instances.'
+        : ` ⚠️ ${runs.slice(0, i).map((r) => r.label).join(' + ')} already succeeded — the instances are now out of step until the rest is run.`),
+  );
+  // process.exit skips `finally`, so tidy the reach logs here too.
+  if (reachDir) rmSync(reachDir, { recursive: true, force: true });
+  process.exit(code);
 }
 
-if (!hasTwin) {
-  console.error(
-    [
-      `\nfor-both: ${script} completed on MAIN + FRIEND. ⚠️ BAMIE WAS NOT RUN.`,
-      'scripts/lib/d1.mjs has no bamie target, and the backfills pass { remote, friend }',
-      'by name, so a --bamie flag would be dropped and the run would hit MAIN. The',
-      'every-instance rule is NOT met for this script; exiting 2 so nothing reads this as done.',
-    ].join('\n'),
-  );
-  process.exit(2);
+const reachDir = hasTwin ? null : mkdtempSync(join(tmpdir(), 'lc-for-both-'));
+const report = [];
+try {
+  for (const [i, run] of runs.entries()) {
+    console.log(`\n=== for-both ${i + 1}/${runs.length}: ${run.label} — npm run ${run.name} ===\n`);
+    const reachLog = reachDir ? join(reachDir, `${run.label}.log`) : null;
+    const code = await runNpm(run.name, run.args, reachLog ? { LC_D1_REACH_LOG: reachLog } : {});
+    if (code !== 0) stop(i, `exited ${code}`, code);
+
+    if (reachLog) {
+      // ⚠️ Exit 0 is not proof. Only the reach log says WHICH catalog it touched.
+      const reach = readReach(reachLog);
+      const dbs = [...reach.dbs];
+      if (dbs.length === 0) {
+        stop(i, 'exited 0 but never reached a database, so nothing proves which instance it ran on', 3);
+      }
+      if (dbs.length !== 1 || dbs[0] !== run.db) {
+        stop(i, `was meant for ${run.db} but reached ${dbs.join(' + ')}`, 3);
+      }
+      report.push({ label: run.label, ...reach, db: dbs[0] });
+    }
+    // Between halves only, and only for a twin (deploy/migrate): that is what
+    // writes deploys.log and meets check-clean next. A backfill does neither,
+    // and stopping it after MAIN over unrelated dirty files would leave the
+    // instances out of step for nothing. After the LAST half the caller owns the
+    // tree, and a runner that tidied up behind itself would hide what changed.
+    if (hasTwin && i < runs.length - 1 && !settleDeployLog(run.label)) process.exit(1);
+  }
+} finally {
+  if (reachDir) rmSync(reachDir, { recursive: true, force: true });
 }
+
 console.log(`\nfor-both: ${script} completed on all ${runs.length} instances (${runs.map((r) => r.label).join(', ')}).`);
-console.log(`⚠️ commit ${DEPLOY_LOG} — the last half's line is still uncommitted.`);
+if (hasTwin) {
+  console.log(`⚠️ commit ${DEPLOY_LOG} — the last half's line is still uncommitted.`);
+} else {
+  // A number per instance, measured by d1 itself rather than parsed from each
+  // backfill's own wording. `write statements` counts statements sent, not rows
+  // changed (see `execute` in d1.mjs); a dry run shows 0.
+  for (const r of report) {
+    console.log(
+      `  ${r.label.padEnd(6)} ${r.db.padEnd(20)} ${r.reads} quer${r.reads === 1 ? 'y' : 'ies'}, ` +
+        `${r.rows} row(s) read, ${r.writes} write statement(s)`,
+    );
+  }
+}

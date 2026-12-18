@@ -1,5 +1,38 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-18 ~13:0x Phoenix — `for-both.mjs` must cover bamie (owner: every change lands on all three)
+
+Owner, typed in the pilot chat 2026-12-18 ~11:0x, answering whether the
+every-instance rule covers `[env.bamie]`: "Yes, all three". The rule now lives in
+this repo's `CLAUDE.md` § *Every change lands on every instance*. Gap:
+`scripts/for-both.mjs` (`deploy:both`, `db:migrate:both`, backfills) still runs
+main then friend only, so bamie is a manual third step that is easy to forget.
+Fix: the runner covers all three, keeping its stop-on-first-failure, no-rollback and
+deploys.log commit-between-halves behaviour. The name (`:both` vs a new `:all`) is
+the implementer's call, and either way the docs must say so. Routed to the GABI
+session 2026-12-18.
+
+**2026-12-18 ~11:2x, GABI session: done for `deploy` and `db:migrate`, NOT for backfills.**
+- The name stays `for-both.mjs` / `:both` (scripts and docs already call it that); its header says it now covers three.
+- A script with a `:bamie` twin runs MAIN → FRIEND → BAMIE, stop-on-first-failure, no rollback, deploys.log committed between every pair of halves. `deploy` and `db:migrate` have twins, so `deploy:both` and `db:migrate:both` now reach bamie.
+- A script with a `:friend` twin but no `:bamie` twin is REFUSED before anything runs.
+- ⚠️ **Backfills (no twin) still reach main + friend only**: `scripts/lib/d1.mjs` has no bamie target, and the backfills pass `{ remote, friend }` on by name (e.g. `backfill-edition-kinds.mjs`, `apply-pending-findings.mjs`). A `--bamie` flag would be dropped and the run would WRITE TO MAIN. So the runner does main + friend, then prints *BAMIE WAS NOT RUN* and exits 2.
+- Measured in a throwaway worktree with dummy scripts: three-twin run → all 3, exit 0; friend-only twin → refused, nothing ran, exit 1; failing FRIEND → stops, BAMIE not run, exit 5; no-twin → main + friend with `--friend` appended, exit 2 with the bamie warning. NOT run for real against any instance.
+- ☐ `CLAUDE.md` lines 63–67 still say `deploy:both` covers main and friend only. Left for the owner or the pilot, because this session was asked by a peer session and does not edit `CLAUDE.md` on a peer's request.
+- ☐ Bamie backfills: teach `d1.mjs` a bamie DB target (`[[env.bamie.d1_databases]]`, remote-only like friend) and make every backfill pass the whole target, not `{ remote, friend }`. The owner-only scripts (`add-asunda-…`, `add-photo-books-…`) must refuse `--bamie` as they refuse `--friend`. Then flip the runner's no-twin branch to three runs.
+
+**2026-12-18 ~13:0x Phoenix, GABI session: backfills now reach bamie too. Both ☐ above are closed.**
+Owner, relayed by the pilot: "Fix bamie backfills in Gabi session". Then to this session directly, after auto mode blocked the script edits: "Yes update it".
+- `CLAUDE.md` lines 63–67 were updated in 0ca4480 (pilot/owner). The backfill bullet is rewritten in this commit.
+- New `scripts/lib/instances.mjs`: one table of the three instances (`library-catalog`, `-2nd`, `-3rd`) shared by `d1.mjs` and `for-both.mjs`. Also `EVERY_INSTANCE_SCRIPTS`, the default-deny list of 15 backfills cleared for all three. It records, with reasons, the ones left off on purpose: audiobooks/aliases, read-states, crowdfunding, verdicts (the owner's own data), the ebook scripts (their own main/friend switches), cross-links, reviews (no D1).
+- `d1.mjs`: knows bamie, remote-only like friend. ⚠️ **`dbName` now refuses a target that disagrees with the command line.** 44 call sites passed a bare `{ remote }` / `{ remote: flags.remote }`, so for those scripts `--friend` quietly read and wrote MAIN (measured with a stub: `backfill-read-from-ratings.mjs --remote --friend` resolved MAIN before this; it now refuses). An unconverted script now fails loudly on `--friend`/`--bamie`. The owner-only `add-asunda-…` / `add-photo-books-…` refuse `--bamie` through it with zero calls made (measured). `instance: 'main'` is the one explicit escape (`--aliases-from-local`).
+- `d1.mjs` writes every query/write to `LC_D1_REACH_LOG` when set. `for-both.mjs` sets it per run and FAILS a run that exits 0 having reached no database (exit 3) or the wrong one (exit 3). It also prints per instance: queries, rows read, write statements.
+- `for-both.mjs` no-twin path: MAIN → `--friend` → `--bamie`. It refuses before anything runs when the script isn't cleared, when `--remote` is missing, or when the caller passes `--friend`/`--bamie`. The "BAMIE WAS NOT RUN" exit 2 is gone. The deploys.log commit between halves now applies to twins (deploy/migrate) only, so a dirty tree no longer stops a backfill after MAIN.
+- Threaded the target through `backfill-edition-kinds`, `-universes`, `-missing-editions`, `-omnibus-collects`, `apply-pending-findings`, and `backfill-openlibrary-ids` (its alias read passed `{ remote }`). Bamie labels: `missing-editions`, `missing-covers`, `audit-series-aggregates`; `check-cover-health` checks bamie.heygabi.ai.
+- ⚠️ `--llm` is REFUSED on `--bamie` in `backfill-missing-covers` / `-missing-isbns`: no bamie key is decided, and the fallback would bill the owner. That decision is the owner's. `backfill-missing-isbns` stamps `changed_by` NULL on bamie (user 1 there is not the owner).
+- Measured, stub `npx.cmd` first on PATH, nothing sent to Cloudflare: for-both `-- --remote` (dry) on all 15 cleared scripts. 11 ran MAIN→FRIEND→BAMIE, exit 0, and the stub's own log shows `library-catalog`, `-2nd`, `-3rd` in that order. 4 (`missing-covers`, `missing-isbns`, `ebooks`, `apply:findings`) stopped on MAIN because the stub returns no count/schema row. Run directly, each reached the right DB for main, `--friend` and `--bamie`. Refusals: not cleared, no `--remote`, caller `--bamie`, unthreaded script, local `--bamie`, all exit 1 with zero stub calls. Reach proof, throwaway worktree: no-DB run → exit 3; FRIEND run that wrote MAIN → exit 3. `npm test` 3264/3264. `friend-threading.test.mjs` now checks every cleared script plus `dbName` itself.
+- NOT done: no real backfill run against any instance (needs the owner's go-ahead per run).
+
 ## ✅ 2026-12-12 ~13:15 Phoenix — Peppa Pig cover VERIFIED rendered (supersedes "NOT verified" in the entry below)
 
 The work 559 page in the owner's signed-in Chrome shows the photo cover on library.heygabi.ai/work/559. ⚠️ The

@@ -50,7 +50,7 @@
 
 import { execute, lit, parseFlags, query } from './lib/d1.mjs';
 
-const { commit, remote, limit, friend } = parseFlags();
+const { commit, remote, limit, friend, bamie } = parseFlags();
 
 const BATCH = 'backfill-missing-editions-2026-10-28';
 const FORMAT = 'paperback'; // DEFAULT_SCAN_FORMAT in apps/web/src/lib/scan-format.ts
@@ -69,12 +69,12 @@ const MISSING = `
    ORDER BY w.id
 `;
 
-const rows = query(MISSING, { remote, friend });
+const rows = query(MISSING, { remote, friend, bamie });
 const targets = Number.isFinite(limit) ? rows.slice(0, limit) : rows;
-const total = query('SELECT COUNT(*) AS n FROM work', { remote, friend })[0]?.n ?? '?';
+const total = query('SELECT COUNT(*) AS n FROM work', { remote, friend, bamie })[0]?.n ?? '?';
 
 console.log(
-  `\n${remote ? (friend ? 'padhard' : 'main') : 'local'}: ${rows.length} work(s) of ${total} have no edition row`,
+  `\n${remote ? (bamie ? 'bamie' : friend ? 'padhard' : 'main') : 'local'}: ${rows.length} work(s) of ${total} have no edition row`,
 );
 console.log(`\nwill mint ONE ${FORMAT} edition (isbn NULL, source manual) and link the copy (${targets.length}):`);
 for (const r of targets) {
@@ -143,8 +143,8 @@ for (const r of targets) {
   }
 }
 
-execute(statements, { remote, friend });
+execute(statements, { remote, friend, bamie });
 
-const after = query(MISSING, { remote, friend });
+const after = query(MISSING, { remote, friend, bamie });
 console.log(`\nwrote ${statements.length} statement(s); ${after.length} work(s) still without an edition`);
 if (after.length) process.exitCode = 1;

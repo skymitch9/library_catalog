@@ -54,8 +54,12 @@ const flags = parseFlags();
  * padhard was fine. It held 47 works needing a cover at the time. The pairing is
  * now structural: both come off the same `flags.friend`.
  */
-const BASE = flags.friend ? 'https://padhard.heygabi.ai' : 'https://library.heygabi.ai';
-const DB_LABEL = flags.friend ? 'library-catalog-2nd' : 'library-catalog';
+const BASE = flags.bamie
+  ? 'https://bamie.heygabi.ai'
+  : flags.friend
+    ? 'https://padhard.heygabi.ai'
+    : 'https://library.heygabi.ai';
+const DB_LABEL = flags.bamie ? 'library-catalog-3rd' : flags.friend ? 'library-catalog-2nd' : 'library-catalog';
 
 const UA = 'library_catalog cover-health-check';
 

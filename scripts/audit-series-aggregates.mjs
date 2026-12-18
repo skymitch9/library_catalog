@@ -105,7 +105,13 @@ const findings = auditSeriesAggregates({ seriesNames, works });
 // ⚠️ `production` and `local` are unchanged for the two invocations that
 // existed before 2026-09-06, so their printed output is still byte-identical.
 // The third label is new because the third target is.
-const where = flags.friend ? 'padhard (production)' : remote ? 'production' : 'local';
+const where = flags.bamie
+  ? 'bamie (production)'
+  : flags.friend
+    ? 'padhard (production)'
+    : remote
+      ? 'production'
+      : 'local';
 console.log(formatSeriesAggregateReport(findings, where));
 
 process.exit(findings.flagged.length === 0 ? 0 : 1);

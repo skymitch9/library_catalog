@@ -22,15 +22,17 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { INSTANCES, instanceFromArgv, instanceOf } from './instances.mjs';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CONFIG = path.join(ROOT, 'apps/worker/wrangler.toml');
 /**
- * The two instances, and why the name is a function rather than a constant.
+ * The instances, and why the name is a function rather than a constant.
  *
  * ⚠️ This was `const DB_NAME = 'library-catalog'` until 2026-08-22, and that one
  * line was the reason the SECOND instance could not be maintained at all. Every
@@ -40,32 +42,72 @@ const CONFIG = path.join(ROOT, 'apps/worker/wrangler.toml');
  * every one from a row added after the last sweep, because no sweep could be
  * pointed at it.
  *
- * The instances are the two D1 databases in `apps/worker/wrangler.toml`: the
- * top-level binding, and `[[env.friend.d1_databases]]`.
+ * The names live in `./instances.mjs` (main, friend = padhard, bamie = Jamie's
+ * library, 2026-12-18), shared with `scripts/for-both.mjs`.
  */
-const MAIN_DB = 'library-catalog';
-const FRIEND_DB = 'library-catalog-2nd';
 
 /**
  * Which database a run is talking to.
  *
- * ⚠️ `--friend` is REMOTE-ONLY, and refusing the local combination is
- * deliberate rather than lazy. There is no local copy of the second instance —
- * miniflare keeps one local D1 per binding name, and both instances bind
- * `DB` — so `--friend` without `--remote` would read the MAIN local database
- * and print a confident report about the wrong catalog. That is the exact
- * failure mode this whole change exists to end, so it fails loudly instead.
+ * ⚠️ `--friend` and `--bamie` are REMOTE-ONLY, and refusing the local
+ * combination is deliberate rather than lazy. There is no local copy of either:
+ * miniflare keeps one local D1 per binding name, and every instance binds `DB` —
+ * so a local `--bamie` would read the MAIN local database and print a confident
+ * report about the wrong catalog. It fails loudly instead.
+ *
+ * ## ⚠️ The command line must AGREE with the target (2026-12-18)
+ *
+ * The failure this exists to end has happened twice: a script reads `--friend`
+ * (or now `--bamie`) off the command line, then hands d1 a target that dropped
+ * it — `{ remote }`, `{ remote: flags.remote }` — and `dbName` resolves MAIN.
+ * The run reads and WRITES the main catalog while reporting about another one
+ * (2026-08 audit HIGH, `friend-threading.test.mjs`; then 44 call sites found
+ * 2026-12-18 still passing a bare `{ remote }`). Threading it script by script
+ * already failed once, so the check lives HERE: if the command line names an
+ * instance and the target this call received does not, it throws before
+ * wrangler runs. A script nobody converted refuses `--bamie`; it cannot write
+ * MAIN while claiming bamie.
+ *
+ * The one escape is explicit: a target carrying `instance: 'main'` is a
+ * deliberate main read during another instance's run (e.g.
+ * `--aliases-from-local`), and is taken at its word.
  */
-function dbName({ remote, friend }) {
-  if (!friend) return MAIN_DB;
-  if (!remote) {
+export function dbName(target = {}, argv = process.argv.slice(2)) {
+  const passed = target.instance ?? instanceOf(target);
+  if (!INSTANCES[passed]) throw new Error(`unknown instance "${passed}"`);
+  if (target.instance === undefined) {
+    const asked = instanceFromArgv(argv);
+    if (asked !== 'main' && passed !== asked) {
+      throw new Error(
+        `the command line says ${INSTANCES[asked].flag}, but this script handed d1 a target ` +
+          `for ${INSTANCES[passed].label} (${INSTANCES[passed].db}). It drops the instance on ` +
+          'the way to query()/execute() — pass the whole target (`flags`, or ' +
+          '`{ remote, friend, bamie }`). Refusing rather than reading the wrong catalog.',
+      );
+    }
+  }
+  if (passed !== 'main' && !target.remote) {
     throw new Error(
-      '--friend needs --remote. There is no local copy of the second instance: ' +
-        'both instances bind DB, so a local --friend run would silently read the ' +
-        'MAIN database and report about the wrong catalog.',
+      `${INSTANCES[passed].flag} needs --remote. There is no local copy of that instance: ` +
+        'every instance binds DB, so a local run would silently read the MAIN database ' +
+        'and report about the wrong catalog.',
     );
   }
-  return FRIEND_DB;
+  return INSTANCES[passed].db;
+}
+
+/**
+ * ⚠️ Proof of WHICH database a run reached, for `scripts/for-both.mjs`.
+ *
+ * When `LC_D1_REACH_LOG` names a file, every query/execute appends one line —
+ * `db<TAB>read|write<TAB>count` — so the runner can check, after a run exits 0,
+ * that it reached exactly the instance it was meant to, and report a number per
+ * instance. Unset (every ordinary run), this does nothing.
+ */
+function recordReach(db, kind, count) {
+  const file = process.env.LC_D1_REACH_LOG;
+  if (!file) return;
+  appendFileSync(file, `${db}\t${kind}\t${count}\n`, 'utf8');
 }
 
 /**
@@ -120,15 +162,16 @@ function runWrangler(args) {
  * quoting failure `git commit -m` produces on this machine, which CLAUDE.md
  * already bans for the same reason.
  */
-function runSql(sql, { remote, friend }) {
+function runSql(sql, target) {
   const dir = mkdtempSync(path.join(tmpdir(), 'lc-d1-'));
   const file = path.join(dir, 'query.sql');
   try {
     writeFileSync(file, sql.endsWith('\n') ? sql : sql + '\n', 'utf8');
+    const db = dbName(target);
     const out = runWrangler([
-      'd1', 'execute', dbName({ remote, friend }),
+      'd1', 'execute', db,
       '--config', CONFIG,
-      ...targetArgs(remote),
+      ...targetArgs(target.remote),
       '--file', file,
       '--json',
     ]);
@@ -169,7 +212,7 @@ function runSql(sql, { remote, friend }) {
  * through the argument instead. `execFileSync` passes the SQL as a single argv
  * entry, so nothing re-splits it.
  */
-export function query(sql, { remote, friend }) {
+export function query(sql, target = {}) {
   const oneLine = sql.replace(/\s+/g, ' ').trim();
   // cmd.exe truncates a command line near 8k. Long enough to be a real risk only
   // if someone builds a SELECT with a huge IN (...) list — fail loudly rather
@@ -181,10 +224,11 @@ export function query(sql, { remote, friend }) {
         'a summary instead of rows on --remote.',
     );
   }
+  const db = dbName(target);
   const out = runWrangler([
-    'd1', 'execute', dbName({ remote, friend }),
+    'd1', 'execute', db,
     '--config', CONFIG,
-    ...targetArgs(remote),
+    ...targetArgs(target.remote),
     '--command', oneLine,
     '--json',
   ]);
@@ -198,6 +242,7 @@ export function query(sql, { remote, friend }) {
         'its results were not returned — see the comment on query().',
     );
   }
+  recordReach(db, 'read', rows.length);
   return rows;
 }
 
@@ -273,12 +318,13 @@ export function lit(value) {
  * has to carry 117 UPDATE statements containing apostrophes and em dashes is the
  * exact quoting failure `git commit -m` produces on this machine.
  */
-export function execute(statements, { remote, friend }) {
+export function execute(statements, target = {}) {
   if (statements.length === 0) return 0;
-  const results = runSql(statements.join('\n'), { remote, friend });
+  const results = runSql(statements.join('\n'), target);
 
   const failed = results.filter((r) => r?.success === false).length;
   if (failed) throw new Error(`${failed} of ${statements.length} statement(s) failed`);
+  recordReach(dbName(target), 'write', statements.length);
 
   // ⚠️ Returns how many statements ran, NOT how many rows changed.
   //
@@ -305,6 +351,8 @@ export function parseFlags(argv = process.argv.slice(2)) {
     remote: argv.includes('--remote'),
     /** The SECOND instance (padhard). Remote-only — see `dbName`. */
     friend: argv.includes('--friend'),
+    /** The THIRD instance (bamie, Jamie's library). Remote-only — see `dbName`. */
+    bamie: argv.includes('--bamie'),
     limit: (() => {
       const i = argv.indexOf('--limit');
       return i >= 0 && argv[i + 1] ? Number(argv[i + 1]) : Infinity;
@@ -312,4 +360,4 @@ export function parseFlags(argv = process.argv.slice(2)) {
   };
 }
 
-export { ROOT };
+export { ROOT, INSTANCES };

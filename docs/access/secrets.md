@@ -507,7 +507,7 @@ making it work.
 | `npm run deploy` / `deploy:friend` / **`deploy:both`** | Build + deploy a worker (clean-tree + overlap guards) | Claude |
 | `npm run db:migrate` / `db:migrate:friend` / **`db:migrate:both`** | Apply migrations to one instance's D1 | Claude |
 | `npm run backfill:audiobooks -- --remote [--friend] [--commit]` | Re-run the audiobook matcher (durable audio links) | Claude |
-| **`npm run for-both -- <script> -- <args>`** | Run any npm script against main then friend, stopping on the first failure | Claude |
+| **`npm run for-both -- <script> -- <args>`** | Run an npm script against main, friend, then bamie, stopping on the first failure (backfills: only those cleared in `scripts/lib/instances.mjs`) | Claude |
 | `npx wrangler d1 execute library-catalog[-2nd] --remote --command "..."` | Direct prod D1 read/write | Claude (writes with care) |
 | **`npx tsx scripts/sweep-plan.mjs --remote [--friend]`** | ⚠️ **READ-ONLY** — what the next hourly details-sweep tick would plan, and whether it is stalled. Calls the real `planSweep`; writes nothing, spends nothing | Claude |
 | `npm run secrets:push` | Push `.dev.vars` secrets to MAIN | Claude (never reads the file) |
