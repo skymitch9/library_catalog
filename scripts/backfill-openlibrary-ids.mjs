@@ -148,8 +148,15 @@ const TODAY = new Date().toISOString().slice(0, 10);
  * and throttles anonymous bulk traffic. One request at a time with a pause
  * between is well inside anything it objects to, and this runs over 116 rows
  * once — there is nothing to optimise for.
+ *
+ * No address is written here (2026-12-18): a contact in this file is sent on
+ * every request and kept in git, and the privacy guard refuses to run a script
+ * that carries one. The generic name ran a full 444-work dry run on main with no
+ * 429. To add a contact, set OPENLIBRARY_CONTACT in your own shell.
  */
-const USER_AGENT = 'library_catalog/0.1 (private household catalog; nbaslamking@gmail.com)';
+const USER_AGENT = process.env.OPENLIBRARY_CONTACT
+  ? `library_catalog/0.1 (private household catalog; ${process.env.OPENLIBRARY_CONTACT})`
+  : 'library_catalog/0.1 (private household catalog)';
 const DELAY_MS = 700;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
