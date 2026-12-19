@@ -122,7 +122,12 @@ returned nothing).
   back by SELECT: 9 titles now ".hack//<Series> Volume N" (486, 490, 492-495, 496-498; 494's key was already
   normalised so only its title row logged); 491 authors "Kikuya Megane" → "Megane Kikuya, Hiroshi Matsuyama" (as the
   spine prints it), key `hack xxxx volume 2|megane kikuya`. Main has 0 shared work_keys.
-- ☐ Still messy (authors, not asked yet): 490 "Megane Kikuya, Matsuyama, Hiroshi"; 492 "Miu Kawasaki, Kazunori Ito,
+- ✅ DONE 13:0x (owner: *"Yes, fix them"*), app edit page, change_log 1986-1992, read back by SELECT; main still
+  0 shared work_keys. Now: 490 & 491 "Megane Kikuya, Hiroshi Matsuyama"; 492 "Miu Kawasaki, Kazunori Ito";
+  496/497/498 "Rei Izumi, Tatsuya Hamazaki" (spine order art, story; primary author now Rei Izumi on all three, keys
+  moved on 496/497). Left: 493-495 keep "Kazunori Ito, Miu Kawasaki" (reverse of the spine, primary Kazunori Ito);
+  489 keeps "Ryan Peterson" (likely translator).
+- (was) ☐ Still messy (authors, not asked yet): 490 "Megane Kikuya, Matsuyama, Hiroshi"; 492 "Miu Kawasaki, Kazunori Ito,
   Miu Kawasaki" (duplicate); 496 "Tatsuya Hamazaki, Rei Idumi" (Idumi); 497 "Art by Rei Izumi, Story by Tatsuya
   Hamazaki" (primary author literally "Art by Rei Izumi"); 498 "Rei Izumi" only; 489 adds "Ryan Peterson"
   (probably the translator). Spines print: XXXX "Megane Kikuya, Hiroshi Matsuyama"; Another Birth "Miu Kawasaki,
