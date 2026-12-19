@@ -56,6 +56,17 @@
 > still lives in one place, because one list beats two; the reason is now
 > simply that it is a CROSS-REPO queue. Do not duplicate it here.
 
+## ☐ 2026-12-19 08:2x Phoenix — `d1.query()` returns `[]` when the SQL fails (silent failure, found by accident)
+
+Measured: `query("SELECT id, title FROM works WHERE id = 487", {remote:true, instance:'main'})` returned `[]`.
+Wrangler run directly with the same SQL printed `{"error": {… "notes": [{"text": "no such table: works: SQLITE_ERROR
+[code: 7500]"}]}}` and exited non-zero (the table is `work`). Cause, by reading `scripts/lib/d1.mjs`:
+`runWrangler()` keeps any non-zero exit whose stdout contains `[` (the Windows teardown quirk), and the error JSON
+has `"notes": [`; `extractResults()` then takes `[0]?.results ?? []`. So a typo, a column a migration renamed, or
+a missing table reads as **"0 rows: nothing to do"** in every backfill and audit. Not checked: whether any past run
+hit this. Fix shape: in `runWrangler`/`extractResults`, throw when the parsed JSON has a top-level `error`, and
+add a test with that exact error output. Not started; not requested.
+
 ## ☐ 2026-12-18 ~13:5x Phoenix — works that share a work_key: 2 duplicates on padhard, 1 mistitled pair on main (owner: "Research them")
 
 Found while splitting the Open Library ledger (padhard 843 works, 841 distinct keys). Measured read-only 2026-12-18 by
@@ -86,6 +97,17 @@ returned nothing).
 - ☐ Owner: read the volume numbers off the two .hack//G.U.+ manga spines (the 2008 and 2009 TokyoPop printings), so
   both can be retitled ".hack//G.U.+ Vol. N" with their series number. ⚠️ A retitle moves `work_key`; do it through the
   app's edit so the key-move rules apply.
+- ✅ Owner answered 2026-12-19 08:2x with two shelf photos: one each of .hack//G.U.+ 1-5. Main already holds 485
+  "Volume 1" (9781427806352), 486 "Volume 2" (…6369) and 489 "Volume 5" (…17105), so by ISBN order **487 = Vol 3**
+  (…807687, 2008; its cover in the app shows "3") and **488 = Vol 4** (…815026, 2009). Siblings are titled
+  ".hack//G.U.+ Volume N", so use that form.
+- ☐ BLOCKED 08:3x: retitling 487 through the app's edit page was refused by Claude's auto-mode classifier before
+  anything was typed (page read back unchanged). Needs the owner's explicit yes in chat, or he does it himself:
+  library.heygabi.ai/work/487 → Edit → Title ".hack//G.U.+ Volume 3", Volume 3; /work/488 → "Volume 4", Volume 4.
+- Same shelf, measured read-only 08:2x (main): **none of the 14 .hack works carries a volume number**
+  (`series_index_display` empty for all). Shelf vs catalog otherwise agrees: Another Birth 1-4 (492-495), XXXX 1-2
+  (490, and **491 "Hackxxxx"** = Vol 2 by ISBN 9781427809322, same Open Library mistitle), Legend of the Twilight
+  1 ×1 (496), 2 ×2 (497, no ISBN, 2 copies), 3 ×2 (498, 9781595323699, 2 copies).
 
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
