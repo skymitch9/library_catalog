@@ -1,0 +1,181 @@
+{
+  "_doc": "What Open Library was asked about each work, and what it answered. Keyed on work.work_key, the same key scripts/series-overrides.json uses. Written by scripts/backfill-openlibrary-ids.mjs.",
+  "_why": "A miss is a result. docs/info/isbn-ladder.md §4.2 measured that roughly half this library is simply not in Open Library — Kindle Unlimited and Audible-native indie titles with no ISBN and no library record anywhere — so most of this file is misses and that is the expected outcome, not a shortfall. Absence from this file means nobody has looked; a \"not_found\" entry means somebody did. Only the second one is a reason to stop looking.",
+  "_verdict": "matched — an Open Library work key, corroborated beyond title+author, written to work.openlibrary_work_id. needs_review — a candidate exists and is recorded in `candidate`, but nothing about the printing agreed, so NOTHING is written and a person should look. not_found — searched, and no candidate cleared the title/author gate at all. ambiguous — two candidates corroborated and picking either would be a coin toss.",
+  "_bar": "⚠️ Title and author agreement is the entry ticket, never the verdict. isbn-ladder.md §4.4: a wrong book scored 1.0 on BOTH and only the publisher and year discriminated. Every \"matched\" entry therefore carries at least one strong corroborator, or two weak ones — see the table in packages/core/src/corroboration.ts.",
+  "_manual": "Set \"manual\": true on an entry a person settled by hand. Like series-overrides.json, a person's answer outranks every rung and is never overwritten by a re-run, not even by --refresh.",
+  "_rerun": "A second run reads this file, makes zero network calls and writes nothing. --refresh re-asks about everything; --retry-misses re-asks only the not_found rows, which is the one worth repeating occasionally because Open Library gains records over time.",
+  "_aliases": "The `aliases` field lists the work_alias rows the question was asked under, as \"kind:name\", sorted. It is absent when the work had none. ⚠️ A work whose aliases have CHANGED since its entry was written is re-asked automatically, with no flag — the names are part of the question, so a new pen name makes the old answer stale. That is how the five He Who Fights with Monsters works went from not_found to matched: an author alias of \"Shirtaloon\", which is what Open Library files the series under.",
+  "carl s doomsday scenario|matt dinniman": {
+    "olid": "OL24848193W",
+    "verdict": "matched",
+    "confidence": "high",
+    "via": "search",
+    "corroboration": [
+      "series+volume"
+    ],
+    "evidence": [
+      "fielded search matched \"Carl’s Doomsday Scenario\" by Matt Dinniman (title 1.00, author 1.00)",
+      "an edition is labelled \"Dungeon Crawler Carl Book 2\" — our series AND volume 2"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL24848193W"
+    ],
+    "searched_at": "2026-12-19"
+  },
+  "dungeon anarchist s cookbook|matt dinniman": {
+    "olid": "OL24848242W",
+    "verdict": "matched",
+    "confidence": "high",
+    "via": "search",
+    "corroboration": [
+      "series+volume"
+    ],
+    "evidence": [
+      "fielded search matched \"The Dungeon Anarchist’s Cookbook\" by Matt Dinniman (title 1.00, author 1.00)",
+      "an edition is labelled \"Dungeon Crawler Carl Book 3\" — our series AND volume 3"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL24848242W"
+    ],
+    "searched_at": "2026-12-19"
+  },
+  "dungeon born|dakota krout": {
+    "olid": null,
+    "candidate": "OL24344465W",
+    "verdict": "needs_review",
+    "confidence": "none",
+    "via": "search",
+    "corroboration": [],
+    "evidence": [
+      "fielded search matched \"Dungeon Born\" by Dakota Krout (title 1.00, author 1.00)"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL24344465W"
+    ],
+    "searched_at": "2026-12-19",
+    "note": "Title and author agree and NOTHING else does. isbn-ladder.md §4.4 is exactly this shape."
+  },
+  "dungeon crawler carl|matt dinniman": {
+    "olid": "OL45331520W",
+    "verdict": "matched",
+    "confidence": "high",
+    "via": "search",
+    "corroboration": [
+      "series+volume"
+    ],
+    "evidence": [
+      "fielded search matched \"Dungeon Crawler Carl\" by Matt Dinniman (title 1.00, author 1.00)",
+      "an edition is labelled \"Dungeon Crawler Carl Book 1\" — our series AND volume 1"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL45331520W"
+    ],
+    "searched_at": "2026-12-19"
+  },
+  "path of ascension|c mantis": {
+    "olid": null,
+    "candidate": "OL43626044W",
+    "verdict": "needs_review",
+    "confidence": "medium",
+    "via": "search",
+    "corroboration": [
+      "series"
+    ],
+    "evidence": [
+      "fielded search matched \"The Path of Ascension\" by C. Mantis (title 1.00, author 1.00)",
+      "an edition is labelled \"The Path of Ascension\" — our series, volume unconfirmed"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL43626044W"
+    ],
+    "searched_at": "2026-12-19",
+    "note": "One weak corroborator only. Not enough to write unattended."
+  },
+  "rogue dungeon|james a hunter": {
+    "olid": null,
+    "candidate": "OL20150069W",
+    "verdict": "needs_review",
+    "confidence": "none",
+    "via": "search",
+    "corroboration": [],
+    "evidence": [
+      "fielded search matched \"Rogue Dungeon\" by James A. Hunter, eden Hudson (title 1.00, author 1.00)"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL20150069W"
+    ],
+    "searched_at": "2026-12-19",
+    "note": "Title and author agree and NOTHING else does. isbn-ladder.md §4.4 is exactly this shape."
+  },
+  "snuff|terry pratchett": {
+    "olid": null,
+    "candidate": "OL16123737W",
+    "verdict": "needs_review",
+    "confidence": "medium",
+    "via": "search",
+    "corroboration": [
+      "series"
+    ],
+    "evidence": [
+      "fielded search matched \"Snuff\" by Terry Pratchett (title 1.00, author 1.00)",
+      "an edition is labelled \"A Discwordl Novel\" — our series, volume unconfirmed"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL16123737W"
+    ],
+    "searched_at": "2026-12-19",
+    "note": "One weak corroborator only. Not enough to write unattended."
+  },
+  "something|dakota krout": {
+    "olid": null,
+    "candidate": "OL22963061W",
+    "verdict": "needs_review",
+    "confidence": "none",
+    "via": "search",
+    "corroboration": [],
+    "evidence": [
+      "fielded search matched \"Something\" by Dakota Krout (title 1.00, author 1.00)"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL22963061W"
+    ],
+    "searched_at": "2026-12-19",
+    "note": "Title and author agree and NOTHING else does. isbn-ladder.md §4.4 is exactly this shape."
+  },
+  "sun down motel|simone st james": {
+    "olid": null,
+    "candidate": "OL20646633W",
+    "verdict": "needs_review",
+    "confidence": "none",
+    "via": "search",
+    "corroboration": [],
+    "evidence": [
+      "fielded search matched \"The Sun Down Motel\" by Simone St. James (title 1.00, author 1.00)"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL20646633W"
+    ],
+    "searched_at": "2026-12-19",
+    "note": "Title and author agree and NOTHING else does. isbn-ladder.md §4.4 is exactly this shape."
+  },
+  "this inevitable ruin|matt dinniman": {
+    "olid": null,
+    "candidate": "OL41914127W",
+    "verdict": "needs_review",
+    "confidence": "medium",
+    "via": "search",
+    "corroboration": [
+      "series"
+    ],
+    "evidence": [
+      "fielded search matched \"This Inevitable Ruin\" by Matt Dinniman (title 1.00, author 1.00)",
+      "an edition is labelled \"Dungeon Crawler Carl\" — our series, volume unconfirmed"
+    ],
+    "source": [
+      "https://openlibrary.org/works/OL41914127W"
+    ],
+    "searched_at": "2026-12-19",
+    "note": "One weak corroborator only. Not enough to write unattended."
+  }
+}

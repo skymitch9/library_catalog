@@ -1,5 +1,22 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-18 19:1x Phoenix — Open Library ids on bamie: 3 WRITTEN (3 of 10 now)
+
+Owner, verbatim: *"Run the Open Library dry run on bamie"*, then *"Yes"* to writing the 3 corroborated ids. Run by the pilot session in throwaway worktrees at 5fef660 (dry run, 17:2x) and d0f2aaf (re-check and write). The only commit between them was a docs change.
+
+| | bamie |
+|---|---|
+| works | 10 (none has a readable EPUB, so publisher, year and file ISBN could not be checked) |
+| matched via search | **3**, all corroborated by series+volume |
+| searched, not found | 0 |
+| outliers for hand review | 7 |
+
+- **Written:** 4 *The Dungeon Anarchist's Cookbook* → `OL24848242W`, 5 *Dungeon Crawler Carl* → `OL45331520W`, 10 *Carl's Doomsday Scenario* → `OL24848193W`.
+- **How:** the dry run's ledger was copied into the second worktree. A fresh dry run answered all 10 from it (0 searches) and listed the same 3 rows. Then `--remote --bamie --commit` ran 3 statements.
+- **Verified by SELECT on `library-catalog-3rd`** before and after: before, all 10 had an empty `openlibrary_work_id`. After, exactly those 3 carry the planned ids (updated_at `2026-12-19 02:13:48` UTC), and the other 7 are unchanged, `updated_at` included. Nothing was overwritten.
+- `scripts/openlibrary-ids.bamie.json` (10 entries, no email address in it) is committed with this entry, the same as `.friend.json`.
+- **Not done:** the 7 outliers need hand review. Title and author match, nothing else does: *The Sun Down Motel*, *Rogue Dungeon*, *Dungeon Born*, *Something*. One weak corroborator only: *Snuff*, *This Inevitable Ruin*, *The Path of Ascension*.
+
 ## ✅ 2026-12-18 15:4x Phoenix — main's Open Library evidence ledger committed (owner: "Yes")
 
 Supersedes the *"Not committed"* bullet of the entry below (written the same day). `scripts/openlibrary-ids.json` now holds the 2026-12-18 run's ledger, **534 entries**. All 116 August keys are kept. One August key changed its answer: *Onyx Storm* went from `not_found` (2026-08-10) to `OL41943074W` (2026-12-18, series+volume), which is one of the 43 ids written today. Checked before committing: no email address in the file. The file came from the throwaway worktree at b6c7a73.
