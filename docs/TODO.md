@@ -118,6 +118,15 @@ returned nothing).
   work_key `hack xxxx volume 2|kikuya megane`, volume 2. All 14 .hack works on main now carry a volume number;
   main has 0 shared work_keys. Left as they were (not asked): the messy Another Birth / Twilight titles and 491's
   author written "Kikuya Megane" while 490 has "Megane Kikuya".
+- ✅ DONE 12:5x (owner: *"clean up the titles and fix the author too"*), app edit page, change_log 1967-1985, read
+  back by SELECT: 9 titles now ".hack//<Series> Volume N" (486, 490, 492-495, 496-498; 494's key was already
+  normalised so only its title row logged); 491 authors "Kikuya Megane" → "Megane Kikuya, Hiroshi Matsuyama" (as the
+  spine prints it), key `hack xxxx volume 2|megane kikuya`. Main has 0 shared work_keys.
+- ☐ Still messy (authors, not asked yet): 490 "Megane Kikuya, Matsuyama, Hiroshi"; 492 "Miu Kawasaki, Kazunori Ito,
+  Miu Kawasaki" (duplicate); 496 "Tatsuya Hamazaki, Rei Idumi" (Idumi); 497 "Art by Rei Izumi, Story by Tatsuya
+  Hamazaki" (primary author literally "Art by Rei Izumi"); 498 "Rei Izumi" only; 489 adds "Ryan Peterson"
+  (probably the translator). Spines print: XXXX "Megane Kikuya, Hiroshi Matsuyama"; Another Birth "Miu Kawasaki,
+  Kazunori Ito"; Twilight "Rei Izumi (art), Tatsuya Hamazaki (story)"; G.U.+ "Tatsuya Hamazaki, Yuzuka Morita".
 
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
