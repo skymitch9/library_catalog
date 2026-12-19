@@ -74,7 +74,9 @@ The read state survives on 84 and 90 (user_book 265 / 252, both "read" 2026-08-2
 repeated the originals' (series, description, volume number). Not checked: whether Samantha meant something by the
 second entries. Nothing in them says so.
 
-- ☐ Owner: delete padhard works 97 and 98 (via the app's delete, or the same route), yes / no?
+- ✅ Owner answered 2026-12-18: *"No let Samantha do it."* Claude does not delete 97 / 98; Samantha removes the
+  duplicates herself in padhard's app (links: padhard.heygabi.ai/work/98 and /work/97; keepers /work/84 and /work/90).
+  ☐ Watching: re-check by SELECT later that 97 and 98 are gone and 84 / 90 still hold their copy, edition and read state.
 
 **Main: one pair that is NOT a duplicate:** works 487 and 488, both titled "Hackgu" by Yuzuka Morita, series
 `.hack//G.U.+`. Two different owned books: copy 417 / edition 9781427807687 (TokyoPop 2008) and copy 418 / edition
