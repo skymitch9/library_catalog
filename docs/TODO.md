@@ -111,7 +111,13 @@ returned nothing).
   which is empty for all; the number lives in `series_index_sort`): shelf vs catalog agrees on what is owned
   (Another Birth 1-4 = 492-495, XXXX 1-2 = 490/491, G.U.+ 1-5, Legend of the Twilight 1 ×1 = 496, 2 ×2 = 497 no ISBN,
   3 ×2 = 498 9781595323699). **Volume numbers missing** on 492 (Another Birth 1), 491 (XXXX, also titled
-  "Hackxxxx" = Vol 2 by ISBN 9781427809322) and all three Twilight works 496/497/498. Not requested; not changed.
+  "Hackxxxx" = Vol 2 by ISBN 9781427809322) and all three Twilight works 496/497/498.
+- ✅ DONE 12:1x (owner: *"Yes, fix those too"*), app edit page, change_log 1960-1966, read back by SELECT: volume
+  set on 498 = 3, 497 = 2, 496 = 1 (each confirmed by the number printed on its cover in the app; 496's figure
+  matches the vol 1 spine), 492 = 1 (ISBN order with 493-495); 491 retitled ".hack//XXXX Volume 2" (cover shows 2),
+  work_key `hack xxxx volume 2|kikuya megane`, volume 2. All 14 .hack works on main now carry a volume number;
+  main has 0 shared work_keys. Left as they were (not asked): the messy Another Birth / Twilight titles and 491's
+  author written "Kikuya Megane" while 490 has "Megane Kikuya".
 
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
