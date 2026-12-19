@@ -94,20 +94,24 @@ second entries. Nothing in them says so.
 9781427815026 (TokyoPop 2009). Open Library's own records title both "Hackgu" (works OL17403848W / OL17404458W), which
 is where the title came from. No source checked says which volumes they are (Open Library has no volume; Google Books
 returned nothing).
-- ☐ Owner: read the volume numbers off the two .hack//G.U.+ manga spines (the 2008 and 2009 TokyoPop printings), so
+- ✅ (answered below) Owner: read the volume numbers off the two .hack//G.U.+ manga spines (the 2008 and 2009 TokyoPop printings), so
   both can be retitled ".hack//G.U.+ Vol. N" with their series number. ⚠️ A retitle moves `work_key`; do it through the
   app's edit so the key-move rules apply.
 - ✅ Owner answered 2026-12-19 11:2x with two shelf photos: one each of .hack//G.U.+ 1-5. Main already holds 485
   "Volume 1" (9781427806352), 486 "Volume 2" (…6369) and 489 "Volume 5" (…17105), so by ISBN order **487 = Vol 3**
   (…807687, 2008; its cover in the app shows "3") and **488 = Vol 4** (…815026, 2009). Siblings are titled
   ".hack//G.U.+ Volume N", so use that form.
-- ☐ BLOCKED 11:2x: retitling 487 through the app's edit page was refused by Claude's auto-mode classifier before
-  anything was typed (page read back unchanged). Needs the owner's explicit yes in chat, or he does it himself:
-  library.heygabi.ai/work/487 → Edit → Title ".hack//G.U.+ Volume 3", Volume 3; /work/488 → "Volume 4", Volume 4.
-- Same shelf, measured read-only 11:2x (main): **none of the 14 .hack works carries a volume number**
-  (`series_index_display` empty for all). Shelf vs catalog otherwise agrees: Another Birth 1-4 (492-495), XXXX 1-2
-  (490, and **491 "Hackxxxx"** = Vol 2 by ISBN 9781427809322, same Open Library mistitle), Legend of the Twilight
-  1 ×1 (496), 2 ×2 (497, no ISBN, 2 copies), 3 ×2 (498, 9781595323699, 2 copies).
+- ✅ DONE 11:2x (owner: *"Yes, rename them"*; auto mode had refused the first attempt): retitled through the app's
+  edit page as the owner's session. change_log 1954-1959, read back by SELECT: 487 ".hack//G.U.+ Volume 3",
+  work_key `hack g u volume 3|yuzuka morita`, series_index_sort 3; 488 ".hack//G.U.+ Volume 4", `hack g u volume 4|…`,
+  4; "reviews restamped: 0". No other field changed (488 never had a description). Main now has 0 shared work_keys.
+  ⚠️ Gotcha: the first volume save typed into the field but logged no change (the field still read empty); a
+  click-then-type retry saved ("Saved." shown). Read back after every save.
+- Same shelf, measured read-only 11:2x (main), CORRECTED 11:3x (the first read looked at `series_index_display`,
+  which is empty for all; the number lives in `series_index_sort`): shelf vs catalog agrees on what is owned
+  (Another Birth 1-4 = 492-495, XXXX 1-2 = 490/491, G.U.+ 1-5, Legend of the Twilight 1 ×1 = 496, 2 ×2 = 497 no ISBN,
+  3 ×2 = 498 9781595323699). **Volume numbers missing** on 492 (Another Birth 1), 491 (XXXX, also titled
+  "Hackxxxx" = Vol 2 by ISBN 9781427809322) and all three Twilight works 496/497/498. Not requested; not changed.
 
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
