@@ -127,6 +127,10 @@ returned nothing).
   496/497/498 "Rei Izumi, Tatsuya Hamazaki" (spine order art, story; primary author now Rei Izumi on all three, keys
   moved on 496/497). Left: 493-495 keep "Kazunori Ito, Miu Kawasaki" (reverse of the spine, primary Kazunori Ito);
   489 keeps "Ryan Peterson" (likely translator).
+- ✅ DONE 2026-12-19 21:2x Phoenix (owner: *"fix the Another Birth 2-4 author order too"*), app edit page in Chrome
+  (the in-app browser's Google sign-in popup is blocked), change_log 1993-1998, read back by SELECT: 493/494/495 now
+  "Miu Kawasaki, Kazunori Ito" like vol 1, keys moved to `…|miu kawasaki`; main still 0 shared work_keys. Only 489's
+  "Ryan Peterson" is left untouched.
 - (was) ☐ Still messy (authors, not asked yet): 490 "Megane Kikuya, Matsuyama, Hiroshi"; 492 "Miu Kawasaki, Kazunori Ito,
   Miu Kawasaki" (duplicate); 496 "Tatsuya Hamazaki, Rei Idumi" (Idumi); 497 "Art by Rei Izumi, Story by Tatsuya
   Hamazaki" (primary author literally "Art by Rei Izumi"); 498 "Rei Izumi" only; 489 adds "Ryan Peterson"
