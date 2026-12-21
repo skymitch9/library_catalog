@@ -160,8 +160,10 @@ items dated Dec 21. ⚠️ All three are CODES; never copy them here.
     `MIN_FILE_AGE_SECONDS` (300 s; file mtime 12:29:16). The 12:35 re-queue was consumed by the watcher's post-run
     cooldown ("request consumed, not running"). Re-queued 12:42; the 12:45 run uploaded it: Drive id `1t2JNUq7f2V8epGDdN0ieDYYL4IvhlNLX`,
     1 uploaded, 0 failed.
-  - **Cover:** auto-cover refused ("page 1 is ambiguous … no AI check available"), so it is one of 22 needing a human cover.
-  - Not checked: the rendered ebook-site page, and the R2 audio-archive mirror (separate job).
+  - **Cover:** auto-cover refused ("page 1 is ambiguous … no AI check available"), so it was one of 22 needing a human cover.
+    ✅ FIXED 13:3x by the cover audit (owner: *"You handle the cover audit"*), done in audiobook_catalog `8eb84b8`
+    (record: audiobook_catalog `docs/DONE.md`, 2026-12-21). The live shelf https://audiobooks.heygabi.ai/ebooks shows its page-1 cover.
+  - Not checked: the R2 audio-archive mirror (separate job).
 - ☐ Later drops: the Almanac grows to 10 drops in 2027. Each new BackerKit code probably needs its own $0 order (unverified).
 
 Owner, verbatim: *"we need to go through all of my kickstarter vault backerskit and rennagade games i think it is
