@@ -148,6 +148,21 @@ items dated Dec 21. ⚠️ All three are CODES; never copy them here.
   The product page says it grows over 2027 from 10% to 100% in 10 drops. Renegade orders: only the two of 2026-08-25, so
   it is NOT claimed. Not on docker1 (`Matt Dinniman/` holds the core book, the starter-set books, pre-gens and the sheets).
   ☐ Waiting on the owner: claim it ($0 order) → `/mnt/library/books/Matt Dinniman/` → pipeline run, as on 2026-12-15.
+- ✅ 12:1x–12:29 (owner: *"Yes, claim it and upload it"*): Renegade order **#1515765**, $0.00, coupon applied in the cart,
+  saved billing address. Hi-Res PDF only (Low-Res skipped, the Dec 15 precedent). ⚠️ Gotcha: the page's POST to the
+  localhost receiver hung until the owner allowed **renegadegamestudios.com local-network access** in Chrome (BackerKit
+  needed the same on Dec 15). The PDF fetch itself is fast (200, `application/pdf`). On docker1:
+  `Matt Dinniman/Mordecai's Dungeon Almanac 2027_Digital_Hi-Res.pdf`, 13,619,437 bytes, sha256 `31c9cdd8…7cb9c6a`, 2001:2001 664,
+  same hash on the PC and on docker1. Pipeline run queued 12:29:27 (`source='crowdfunding-intake'`).
+- ✅ Published, read from the container's `pipeline_8h.log`:
+  - **12:30 run:** R2 `estate-ebooks` 1/1, 0 failed. Gated manifest 310 books. Estate index 1568 rows (310 ebook).
+  - **Drive:** the 12:30 run SKIPPED the file. ⚠️ Gotcha: the Drive step holds back files younger than
+    `MIN_FILE_AGE_SECONDS` (300 s; file mtime 12:29:16). The 12:35 re-queue was consumed by the watcher's post-run
+    cooldown ("request consumed, not running"). Re-queued 12:42; the 12:45 run uploaded it: Drive id `1t2JNUq7f2V8epGDdN0ieDYYL4IvhlNLX`,
+    1 uploaded, 0 failed.
+  - **Cover:** auto-cover refused ("page 1 is ambiguous … no AI check available"), so it is one of 22 needing a human cover.
+  - Not checked: the rendered ebook-site page, and the R2 audio-archive mirror (separate job).
+- ☐ Later drops: the Almanac grows to 10 drops in 2027. Each new BackerKit code probably needs its own $0 order (unverified).
 
 Owner, verbatim: *"we need to go through all of my kickstarter vault backerskit and rennagade games i think it is
 to download all of my kickstarter digital stuff and also update the catalog. We've done this in the past."*
