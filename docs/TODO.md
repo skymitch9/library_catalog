@@ -139,6 +139,16 @@ returned nothing).
 
 ## ☐ OWNER ASK 2026-12-15 — download ALL crowdfunding digital rewards + update the catalog
 
+**2026-12-21 (owner, from a Renegade/BackerKit email "New Digital Content for DCC RPG + Unstoppable"):** *"See what is it
+and if we need to download and upload it"*. Measured in Chrome (BackerKit gmail account → Your Digital Rewards), three
+items dated Dec 21. ⚠️ All three are CODES; never copy them here.
+- *Foundry Core Book* + *Foundry Starter Set*: Foundry VTT activation keys. They need a paid Foundry VTT licence. No file
+  to download.
+- *Season Pass Drop 1* (*Mordecai's Dungeon Almanac 2027*, a PDF): a coupon for a $0 checkout on renegadegamestudios.com.
+  The product page says it grows over 2027 from 10% to 100% in 10 drops. Renegade orders: only the two of 2026-08-25, so
+  it is NOT claimed. Not on docker1 (`Matt Dinniman/` holds the core book, the starter-set books, pre-gens and the sheets).
+  ☐ Waiting on the owner: claim it ($0 order) → `/mnt/library/books/Matt Dinniman/` → pipeline run, as on 2026-12-15.
+
 Owner, verbatim: *"we need to go through all of my kickstarter vault backerskit and rennagade games i think it is
 to download all of my kickstarter digital stuff and also update the catalog. We've done this in the past."*
 
