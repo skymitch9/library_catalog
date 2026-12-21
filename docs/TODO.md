@@ -161,7 +161,7 @@ items dated Dec 21. ⚠️ All three are CODES; never copy them here.
     cooldown ("request consumed, not running"). Re-queued 12:42; the 12:45 run uploaded it: Drive id `1t2JNUq7f2V8epGDdN0ieDYYL4IvhlNLX`,
     1 uploaded, 0 failed.
   - **Cover:** auto-cover refused ("page 1 is ambiguous … no AI check available"), so it was one of 22 needing a human cover.
-    ✅ FIXED 13:3x by the cover audit (owner: *"You handle the cover audit"*), done in audiobook_catalog `8eb84b8`
+    ✅ FIXED 13:2x by the cover audit (owner: *"You handle the cover audit"*), done in audiobook_catalog `8eb84b8`
     (record: audiobook_catalog `docs/DONE.md`, 2026-12-21). The live shelf https://audiobooks.heygabi.ai/ebooks shows its page-1 cover.
   - Not checked: the R2 audio-archive mirror (separate job).
 - ☐ Later drops: the Almanac grows to 10 drops in 2027. Each new BackerKit code probably needs its own $0 order (unverified).
