@@ -1,5 +1,16 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-24 21:3x Phoenix — CORRECTION to the entry below (Tests workflow green again): when the red streak started
+
+The entry below says the first red run was 12-09 02:20 UTC. That was only as far back as the pilot listed. Measured with `gh run list --workflow tests.yml`:
+- **First failing run:** 48205251857, 2026-12-09 01:29:25 UTC, on `84053d1`. That commit was pushed together with `5a9c9c2` (the test's commit), and its failed log names the same subtest, "library3 IS registered…(0024)".
+- **Last green run before the streak:** 2026-12-02 01:01 UTC on `ccb2c8b`.
+- **First green after the fix:** 51722255643 on `b410554`, then `fbe8f32`.
+
+The cause and the fix in the entry below are unchanged.
+
+---
+
 ## ✅ 2026-12-24 21:1x Phoenix — Tests workflow green again: the registration tests looked for catalog-platform in the wrong place (moved whole from TODO)
 
 Owner, relayed verbatim by the pilot session: *"i want the library test resolved, either fix the broken code or fix the test"*.
