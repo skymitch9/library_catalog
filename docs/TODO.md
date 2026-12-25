@@ -56,6 +56,14 @@
 > still lives in one place, because one list beats two; the reason is now
 > simply that it is a CROSS-REPO queue. Do not duplicate it here.
 
+## ☐ 2026-12-24 — the Tests workflow has failed every completed run since 2026-12-09 UTC (reported by the pilot session, NOT re-measured)
+
+- The pilot session listed the runs: every completed Tests run since 12-09 UTC failed. The latest, run 50892188970, has 1 failing subtest:
+  "library3 IS registered, and its column is found inside a two-column migration (0024)" in `checkAuthWorkerRegistration`.
+- bamie itself answers 200, so this looks like the test's expectation, not the live instance. Not diagnosed; nobody has opened the log yet.
+- ☐ Read the run log, find what `checkAuthWorkerRegistration` expects of migration 0024, and fix the test or the migration reference.
+  A red Tests run on every push hides any new failure behind this one.
+
 ## ☐ 2026-12-19 11:2x Phoenix — `d1.query()` returns `[]` when the SQL fails (silent failure, found by accident)
 
 Measured: `query("SELECT id, title FROM works WHERE id = 487", {remote:true, instance:'main'})` returned `[]`.
