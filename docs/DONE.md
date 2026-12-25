@@ -1,5 +1,24 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-24 21:1x Phoenix — Tests workflow green again: the registration tests looked for catalog-platform in the wrong place (moved whole from TODO)
+
+Owner, relayed verbatim by the pilot session: *"i want the library test resolved, either fix the broken code or fix the test"*.
+- **Cause:** `5a9c9c2` (2026-12-08 18:28 Phoenix) added "library3 IS registered…(0024)". It built the auth-worker path as `ROOT/../../catalog-platform`, which is this PC's layout (`repos/bookbuddy/library_catalog` → `repos/catalog-platform`). CI checks catalog-platform out INSIDE the workspace (`…/library_catalog/library_catalog/catalog-platform`) and sets `CATALOG_PLATFORM_DIR`. The bare path read nothing, so every check was false. The first red run was 12-09 02:20 UTC, an hour after that commit.
+- **Which side was wrong: the TEST.** The code under test is right: `--resume` gets the directory from `resolvePlatformRepo()` (`scripts/lib/platform-repo.mjs`), which honours `CATALOG_PLATFORM_DIR`. That file's own header warns against the bare relative path.
+- **Fix (`b410554`):** both registration tests now use `resolvePlatformRepo()` and assert `apps/auth-worker/src/env.ts` exists. That also stops "the real sibling checkout has NOT been registered for library4" from passing in CI on an empty read, which it had been doing.
+- **Verified:** locally 115/115 in `scripts/test/provision-catalog.test.mjs`. GitHub Tests run 51722255643 on `b410554` concluded **success**, and its log shows `ok 5 - library3 IS registered, and its column is found inside a two-column migration (0024)`. Nothing was skipped or deleted.
+- **Gotcha:** any test reading a sibling repo must go through `resolvePlatformRepo()`. A path that works on this PC tells you nothing about CI's layout.
+
+### The original TODO item, as filed
+
+- The pilot session listed the runs: every completed Tests run since 12-09 UTC failed. The latest, run 50892188970, has 1 failing subtest:
+  "library3 IS registered, and its column is found inside a two-column migration (0024)" in `checkAuthWorkerRegistration`.
+- bamie itself answers 200, so this looks like the test's expectation, not the live instance. Not diagnosed; nobody has opened the log yet.
+- ☐ Read the run log, find what `checkAuthWorkerRegistration` expects of migration 0024, and fix the test or the migration reference.
+  A red Tests run on every push hides any new failure behind this one.
+
+---
+
 ## ✅ 2026-12-18 19:1x Phoenix — Open Library ids on bamie: 3 WRITTEN (3 of 10 now)
 
 Owner, verbatim: *"Run the Open Library dry run on bamie"*, then *"Yes"* to writing the 3 corroborated ids. Run by the pilot session in throwaway worktrees at 5fef660 (dry run, 17:2x) and d0f2aaf (re-check and write). The only commit between them was a docs change.
