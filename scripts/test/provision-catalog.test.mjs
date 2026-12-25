@@ -14,7 +14,7 @@
  * ⚠️ Nothing here touches `.dev.vars`, mints anything, or spawns wrangler.
  */
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -798,6 +798,24 @@ describe('registryInsertSql — the catalog registry row (0020 + 0022)', () => {
 
 describe('checkAuthWorkerRegistration — what --resume can read out of the source', () => {
   const names = deriveNames(ROW, { envNames: EXISTING_ENVS, estateApps: EXISTING_APPS });
+
+  /**
+   * ⚠️ The sibling checkout, found the way `--resume` finds it
+   * (resolvePlatformRepo: CATALOG_PLATFORM_DIR, then the sibling lookups).
+   * Until 2026-12-24 these two tests used a bare `ROOT/../../catalog-platform`,
+   * which is this PC's layout and not CI's: the Tests workflow checks
+   * catalog-platform out INSIDE the workspace and sets CATALOG_PLATFORM_DIR,
+   * so the bare path read nothing. The library3 test failed on every run from
+   * 2026-12-09, and the library4 one passed without testing anything.
+   * platform-repo.mjs's own header warns against exactly that bare path.
+   */
+  function realAuthWorkerDir() {
+    const dir = join(resolvePlatformRepo().dir, 'apps', 'auth-worker');
+    // An unreadable checkout must fail HERE, loudly, or the "NOT registered"
+    // test below passes on an empty read.
+    assert.ok(existsSync(join(dir, 'src', 'env.ts')), `no auth-worker source at ${dir}`);
+    return dir;
+  }
   const done = `
     export const CONSUMER_APPS = ['library', 'games', 'index', 'audiobook', 'library2', 'library3'] as const;
     export interface Env { ESTATE_APP_TOKEN_LIBRARY3?: string; }
@@ -834,13 +852,13 @@ describe('checkAuthWorkerRegistration — what --resume can read out of the sour
     // Measured, not assumed: this is the state PAUSE #2 exists to change, and if
     // it ever passes by accident the pause has stopped meaning anything.
     // (It read library3 until 2026-12-08, when Jamie's catalog registered it.)
-    const platform = join(ROOT, '..', '..', 'catalog-platform', 'apps', 'auth-worker');
+    const platform = realAuthWorkerDir();
     const next = { ...names, estateApp: 'library4', tokenName: 'ESTATE_APP_TOKEN_LIBRARY4', visColumn: 'vis_library4' };
     assert.equal(checkAuthWorkerRegistration(next, platform).ok, false);
   });
 
   it('library3 IS registered, and its column is found inside a two-column migration (0024)', () => {
-    const platform = join(ROOT, '..', '..', 'catalog-platform', 'apps', 'auth-worker');
+    const platform = realAuthWorkerDir();
     const three = { ...names, estateApp: 'library3', tokenName: 'ESTATE_APP_TOKEN_LIBRARY3', visColumn: 'vis_library3' };
     assert.equal(checkAuthWorkerRegistration(three, platform).ok, true);
   });
