@@ -61,7 +61,9 @@ export function DriveLinks({
           Find the file ↗
         </a>
       )}
-      {authorSearch && (
+      {/* Only as a fallback (owner 2026-12-26: "drop search author in drive"):
+          when the folder resolves, it already IS the author's place in Drive. */}
+      {!folder && authorSearch && (
         <a className="chip-link" href={authorSearch} target="_blank" rel="noopener noreferrer">
           Search author ↗
         </a>
