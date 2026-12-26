@@ -83,7 +83,7 @@ const me: Me = {
   email: 'owner@example.test',
   displayName: 'Owner',
   role: 'admin',
-  capabilities: ['read', 'editCatalog', 'trackReading'],
+  capabilities: ['read', 'editCatalog', 'trackReading', 'openDrive'],
   reviewName: null,
 } as unknown as Me;
 
@@ -133,6 +133,15 @@ describe('deriveWorkView — the page renders without throwing', () => {
   it('physical-only editions hide Drive links; a non-physical edition shows them', () => {
     assert.equal(deriveWorkView(makeDetail({ editions: [edition('paperback')] }), me).showDrive, false);
     assert.equal(deriveWorkView(makeDetail({ editions: [edition('ebook_epub')] }), me).showDrive, true);
+  });
+
+  it('🔴 Drive links need openDrive (moderator+) — a reader with a file-backed book sees none', () => {
+    // Owner 2026-12-25: "hide the drive links to anyone below maybe moderator level so they only see shelf".
+    const contributor = { ...me, role: 'contributor', capabilities: ['read', 'editCatalog', 'trackReading'] } as unknown as Me;
+    assert.equal(deriveWorkView(makeDetail(), contributor).showDrive, false);
+    const guest = { ...me, role: 'guest', capabilities: ['read'] } as unknown as Me;
+    assert.equal(deriveWorkView(makeDetail(), guest).showDrive, false);
+    assert.equal(deriveWorkView(makeDetail(), me).showDrive, true);
   });
 
   it('a reader without trackReading gets canTrack:false, still no crash', () => {

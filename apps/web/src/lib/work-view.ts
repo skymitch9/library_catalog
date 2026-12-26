@@ -161,7 +161,10 @@ export function deriveWorkView(detail: WorkDetail, me: Me): WorkView {
     ebookHolding: detail.ebookHolding,
     universe: detail.universe,
     fileEdition: editions.find((e) => e.source_url) ?? null,
-    showDrive: shouldShowDriveLinks(editions),
+    // Two conditions, both required: the book has a file (formats.ts), AND the
+    // viewer holds `openDrive` (moderator+, owner order 2026-12-25 — readers
+    // get the shelf, not Drive). Fails closed: no capability, no links.
+    showDrive: shouldShowDriveLinks(editions) && me.capabilities.includes('openDrive'),
     canTrack: me.capabilities.includes('trackReading'),
   };
 }

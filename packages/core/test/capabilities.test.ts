@@ -214,6 +214,8 @@ describe('🔴 the owner-approved matrix, row by row — no row may widen silent
     runResearch: 'moderator',
     reviewFindings: 'moderator',
     moderateContent: 'moderator',
+    // Owner 2026-12-25: "hide the drive links to anyone below maybe moderator level".
+    openDrive: 'moderator',
     manageUsers: 'admin',
   };
 

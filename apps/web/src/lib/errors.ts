@@ -28,6 +28,7 @@ const CAPABILITY_LABEL: Record<Capability, string> = {
   runResearch: 'Running research',
   reviewFindings: 'Reviewing research findings',
   moderateContent: "Removing someone else's content note",
+  openDrive: 'Opening books in Google Drive',
   manageUsers: 'Managing people',
 };
 

@@ -99,6 +99,23 @@ export const CAPABILITY_MATRIX = {
    */
   moderateContent: ['owner', 'admin', 'moderator'],
   /**
+   * See the "Open in Drive" / "Find the file" / "Search author" links on a book
+   * page (`DriveLinks.tsx`).
+   *
+   * Owner order 2026-12-25, verbatim: *"I think we should hide the drive links
+   * to anyone below maybe moderator level so they only see shelf"* — and why:
+   * *"I don't want Google to think us using this as a plex like setup is akin
+   * to a pirate site."* Readers get the shelf; Drive stays for backups and
+   * uploads. "maybe moderator" → the floor is this one line.
+   *
+   * ⚠️ **A curtain, not a lock.** The Drive folders are private (shared by
+   * name, no link sharing — measured 2026-12-25), so a link only opens for
+   * someone already on that share list; and `author-drive-map.json` is still a
+   * public static file. Hiding the links stops readers being sent to Drive.
+   * Who can actually open Drive is the share list itself (the owner's stage 2).
+   */
+  openDrive: ['owner', 'admin', 'moderator'],
+  /**
    * Approve a pending user, change roles.
    *
    * ⚠️ No longer owner-exclusive. `admin` is new 2026-08-16, specifically to
