@@ -7,6 +7,7 @@
 
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { internalErrorBody } from '@lc/estate-auth';
 import type { AppBindings, Env } from './env.js';
 import {
   BILLING_FEATURES,
@@ -247,8 +248,9 @@ app.notFound(async (c) => {
 });
 
 app.onError((err, c) => {
-  console.error('unhandled', err);
-  return c.json({ error: 'internal', detail: err.message }, 500);
+  const body = internalErrorBody();
+  console.error('unhandled', body.ref, err);
+  return c.json(body, 500);
 });
 
 /**
