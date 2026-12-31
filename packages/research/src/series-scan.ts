@@ -246,7 +246,7 @@ numbering or title be seen instead of silently assumed away.`,
   const message = await stream.finalMessage().catch((err: unknown) => {
     if (isAbort(err)) {
       throw new ResearchError(
-        `The scan was still searching after ${Math.round(SERIES_SCAN_TIMEOUT_MS / 1000)}s and was stopped.`,
+        'Took too long. Try again.',
         504,
       );
     }
@@ -254,7 +254,7 @@ numbering or title be seen instead of silently assumed away.`,
   });
 
   if (message.stop_reason === 'pause_turn') {
-    throw new ResearchError('The scan used its whole search budget without finishing.', 502);
+    throw new ResearchError('Took too long. Try again.', 502);
   }
 
   const answer = parseStructured<RawSeriesAnswer>(message);

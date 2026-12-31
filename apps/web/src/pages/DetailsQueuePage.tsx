@@ -5,7 +5,6 @@ import {
   type AutoApplied,
   type DetailField,
   type FieldGapCount,
-  type FreeLadderView,
   type Me,
   type NeedsDetails,
   type QueueResponse,
@@ -13,14 +12,7 @@ import {
   type RunView,
 } from '../api.js';
 import { describeError } from '../lib/errors.js';
-import {
-  freeLadderAsked,
-  freeLadderFilled,
-  freeLadderSkips,
-  hasFreeLadderRecord,
-  paidAskSentence,
-  sourceLabel,
-} from '../lib/free-ladder-view.js';
+import { sourceLabel } from '../lib/free-ladder-view.js';
 import { residueSentence } from '../lib/details-residue.js';
 import {
   askedByRun,
@@ -51,7 +43,7 @@ import { Link, queuePath, workPath } from '../router.js';
  *
  * ## Two ways to close a gap, and only one of them costs
  *
- * **Say what you know** writes a verdict — free, instant, and it demands a
+ * **Answer it** writes a verdict — free, instant, and it demands a
  * source. **Look it up** spends 2–8¢ of Claude usage. The free one is listed
  * first on every row on purpose.
  *
@@ -94,6 +86,11 @@ const isActive = (run: RunView | undefined): boolean =>
 function formatCents(cents: number): string {
   if (cents <= 0) return '0¢';
   return cents < 100 ? `${cents < 1 ? cents.toFixed(2) : Math.round(cents)}¢` : `$${(cents / 100).toFixed(2)}`;
+}
+
+/** `3 need you` — what a lookup could not settle. */
+function needYou(n: number): string {
+  return `${n} ${n === 1 ? 'needs' : 'need'} you`;
 }
 
 export function DetailsQueuePage({
@@ -403,7 +400,7 @@ export function DetailsQueuePage({
   );
 
   if (error && !data) {
-    return <main className="notice notice--bad">Could not load the worklist: {error}</main>;
+    return <main className="notice notice--bad">Couldn’t load: {error}</main>;
   }
   if (!data) return <main className="muted">Loading…</main>;
 
@@ -411,35 +408,9 @@ export function DetailsQueuePage({
     <main>
       <h2 className="page-title">What is missing</h2>
 
-      <p className="muted small">
-        {/* Said plainly rather than left to be inferred from a long list. A page
-            that quietly listed the whole catalog against every empty column
-            would look like a bug rather than a worklist.
-
-            ⚠️ TRIMMED 2026-08-17 on the owner's estate-wide order ("Let's trim
-            text like this all over each of the sites. Only keep what's
-            mandatory and keep all the text short and useful"). The dropped
-            clause said everything else empty is either an answer already or a
-            fact about a printing we do not own; the <em>what is not asked</em>
-            section below this page IS that explanation, in full, and is where
-            the reader was already being sent. */}
-        Four questions are asked of every book, and only four — see{' '}
-        <em>what is not asked</em> below.
-      </p>
-
-      {/* ⚠️ The page says what it is about to do to the catalog, before it does
-          it. A screen that used to ask permission and now writes without asking
-          must not leave that change to be discovered. This paragraph is a
-          CONSENT NOTICE, not an explainer: the 2026-08-17 trim shortened it but
-          did not remove it, and must never remove it. Dropped from it: that the
-          four fields are also editable on a book's own page — true, discovered
-          by going there, and stated in this file's header block (§ the lookup
-          fills the answer in) which is its home of record. */}
-      <p className="muted small">
-        A lookup <strong>fills the answer in</strong> — it does not ask first. Everything it
-        writes is listed under <em>Recently filled in</em> below, with an Undo beside it.
-      </p>
-
+      {/* ⚠️ A lookup writes without asking first, and the page must say so before
+          it does. The words are on the button ("Look up and fill in …"); do not
+          shorten it to "Look up" (owner order 2026-12-31, decision 17). */}
       {error && <p className="notice notice--bad">{error}</p>}
 
       {/* ⚠️ The list is SPLIT BY NAME, never left as one number. Owner rule
@@ -458,13 +429,12 @@ export function DetailsQueuePage({
             // been asked.
             const waiting = outstanding.length;
             const settled = shown.length - waiting;
-            if (settled === 0) {
-              return `${waiting} ${waiting === 1 ? 'book is' : 'books are'} waiting for a lookup. The hourly sweep takes two an hour, oldest turn first, and needs nobody.`;
-            }
-            if (waiting === 0) {
-              return `All ${settled} left have been looked up and could not be answered from the open web — each row says what would settle it. Nothing here is waiting on a lookup.`;
-            }
-            return `${waiting} still waiting for a lookup (the hourly sweep takes two an hour and needs nobody); ${settled} already looked up and unanswerable from the open web — those rows say so, and need a person rather than another lookup.`;
+            return [
+              waiting > 0 ? `${waiting} waiting` : null,
+              settled > 0 ? needYou(settled) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ');
           })()}
         </p>
       )}
@@ -476,7 +446,7 @@ export function DetailsQueuePage({
           <Stat n={data.spent.runs} label={data.spent.runs === 1 ? 'lookup run' : 'lookups run'} />
           <Stat n={data.spent.inputTokens} label="tokens in" />
           <Stat n={data.spent.outputTokens} label="tokens out" />
-          <Stat text={formatCents(data.spent.estimatedCents)} label="spent, estimated" />
+          <Stat text={formatCents(data.spent.estimatedCents)} label="Estimate. Web-search fees are extra." />
           {/* ⚠️ "all time", and the two words are not decoration. This tile read
               "3 failed" on padhard for two days after the monthly-cap incident
               of 2026-08-17, beside a lifetime run count, while **no row on the
@@ -490,25 +460,15 @@ export function DetailsQueuePage({
               its share of the work. */}
           {data.spent.errors > 0 && <Stat n={data.spent.errors} label="failed, all time" />}
         </div>
-        <p className="muted small">
-          {/* Every figure above comes from `research_run`, not from this tab —
-              which is what makes it mean the same thing after a reload.
-
-              The "tokens only" clause is an HONESTY MARKER on a MONEY figure
-              and survived the 2026-08-17 trim untouched: a spend estimate that
-              silently excludes a real charge must say so. Only the
-              survives-a-reload aside was dropped, and the comment above is its
-              home of record. */}
-          Counted from the run log. {data.model} at low effort; the estimate is tokens only
-          and excludes Anthropic&apos;s own charge for the web searches.
-        </p>
+        {/* Every figure above comes from `research_run`, not from this tab, so it
+            means the same thing after a reload. The spend figure leaves out a
+            real charge and its own label says so (owner decision 16,
+            2026-12-31). */}
       </section>
 
       {!data.configured && (
         <p className="notice notice--bad">
-          No Anthropic API key is configured, so nothing can be looked up. Put{' '}
-          <code>ANTHROPIC_API_KEY</code> in <code>apps/worker/.dev.vars</code> and run{' '}
-          <code>npm run secrets:push</code>. Writing answers down by hand still works.
+          Lookups aren’t set up. An admin must add the AI key.
         </p>
       )}
 
@@ -524,21 +484,11 @@ export function DetailsQueuePage({
                 setRunning(true);
               }}
             >
-              {/* ⚠️ "Every QUESTION already asked", not "every one". The old
-                  wording was answerable by a book having been touched at all,
-                  which is exactly the false claim this control made on
-                  2026-08-19 — disabled, over 51 questions nobody had put. It
-                  now means what it says: every gap still open on this list has
-                  been through a finished lookup, and what those rows are
-                  waiting for is a person, which the sentence above and each
-                  row's own residue line both say. */}
               {running
                 ? 'Working…'
                 : outstanding.length === 0
-                  ? shown.length === 0
-                    ? 'Nothing to ask'
-                    : 'Every question already asked'
-                  : `Look up ${outstanding.length}`}
+                  ? 'Nothing to look up'
+                  : `Look up and fill in ${outstanding.length} · ${formatCents(outstanding.length * data.centsEach.low)}-${formatCents(outstanding.length * data.centsEach.high)}`}
             </button>
             {running && !stopping && (
               <button onClick={() => setStopping(true)}>Stop after this one</button>
@@ -565,12 +515,6 @@ export function DetailsQueuePage({
             Showing “{data.summary.find((s) => s.field === field)?.label ?? field}” — show all
           </Link>
         )}
-        {outstanding.length > 0 && data.configured && (
-          <span className="muted small">
-            About {formatCents(outstanding.length * data.centsEach.low)}–
-            {formatCents(outstanding.length * data.centsEach.high)} for the lot, one at a time.
-          </span>
-        )}
       </div>
 
       <ul className="works">
@@ -585,6 +529,7 @@ export function DetailsQueuePage({
             expanded={open.has(w.workId)}
             busy={running}
             canRun={canRun && data.configured}
+            rowPrice={`${data.centsEach.low}-${data.centsEach.high}¢`}
             canReview={canReview}
             onToggle={() => {
               setOpen((s) => {
@@ -607,11 +552,7 @@ export function DetailsQueuePage({
       </ul>
 
       {shown.length === 0 && (
-        <p className="muted">
-          {field
-            ? 'Nothing is waiting on that question.'
-            : 'Every book has an answer to every question asked of it.'}
-        </p>
+        <p className="muted">Nothing missing.</p>
       )}
 
       {/* CUT 2026-09-07 (grey-paragraph audit item 108): the Refresh button is
@@ -624,17 +565,6 @@ export function DetailsQueuePage({
         said={undoSaid}
         onUndo={(ids) => void undo(ids)}
       />
-
-      <details className="panel">
-        <summary>What is not asked, and why</summary>
-        <ul className="stack">
-          {data.refused.map((r) => (
-            <li key={r.field} className="muted small">
-              <strong>{r.field}</strong> — {r.because}
-            </li>
-          ))}
-        </ul>
-      </details>
     </main>
   );
 }
@@ -677,10 +607,6 @@ function AutoAppliedList({
   return (
     <details className="panel" open>
       <summary>Recently filled in — {rows.length}</summary>
-      <p className="muted small">
-        Written by a lookup, unread. Undo never touches hand-typed values.
-      </p>
-
       {canReview && (
         <div className="controls">
           <button disabled={busy} onClick={() => onUndo(rows.map((r) => r.findingId))}>
@@ -705,8 +631,8 @@ function AutoAppliedList({
               {r.value.kind === 'found'
                 ? String(r.value.value ?? '')
                 : r.value.kind === 'none'
-                  ? 'recorded as: this book has none'
-                  : 'recorded as: nobody knows'}
+                  ? 'none'
+                  : 'unknown'}
             </div>
             <div className="muted small">
               {r.sourceTier}
@@ -749,7 +675,7 @@ function GapSummary({ summary, field }: { summary: FieldGapCount[]; field: strin
         <thead>
           <tr>
             <th>Question</th>
-            <th>To ask</th>
+            <th>Still to ask</th>
             <th>Answered</th>
             <th>Recorded</th>
             <th>N/A</th>
@@ -770,9 +696,7 @@ function GapSummary({ summary, field }: { summary: FieldGapCount[]; field: strin
                 <td>{s.missing > 0 ? <strong>{s.missing}</strong> : <span className="muted">0</span>}</td>
                 <td>
                   {answered > 0 ? (
-                    <span title={`${s.none} have no such thing, ${s.unknown} nobody knows`}>
-                      {answered}
-                    </span>
+                    <span>{answered}</span>
                   ) : (
                     <span className="muted">—</span>
                   )}
@@ -784,21 +708,6 @@ function GapSummary({ summary, field }: { summary: FieldGapCount[]; field: strin
           })}
         </tbody>
       </table>
-      <p className="muted small">
-        {/* The distinction the whole feature turns on, stated where the numbers
-            are rather than in a doc nobody opens — the DEFINITION stays, because
-            two column headings that look alike and mean different things are
-            unreadable without it.
-
-            Trimmed 2026-08-17 (owner's estate-wide trim). The dropped sentence
-            was the RATIONALE — keeping the two apart is what stops the catalog
-            paying to rediscover work it has already done — and its home of
-            record is packages/db/src/research.ts, which says the same thing at
-            the layer that enforces it. */}
-        <strong>Answered</strong> means somebody looked and wrote down what they found — “this
-        is a standalone”, “nobody knows” — with a source. It is not the same as{' '}
-        <strong>to ask</strong>.
-      </p>
     </section>
   );
 }
@@ -813,6 +722,7 @@ function QueueRow({
   expanded,
   busy,
   canRun,
+  rowPrice,
   canReview,
   onToggle,
   onRun,
@@ -832,6 +742,8 @@ function QueueRow({
   expanded: boolean;
   busy: boolean;
   canRun: boolean;
+  /** What one lookup costs, from the server's own figures: `2-8¢`. */
+  rowPrice: string;
   canReview: boolean;
   onToggle: () => void;
   onRun: () => void;
@@ -856,7 +768,7 @@ function QueueRow({
             <Link to={workPath(work.workId)}>{work.title}</Link>
           </strong>
           {work.series && <span className="series-tag">{work.series}</span>}
-          {stuck > 0 && <span className="mark mark--gap">{stuck} could not be used</span>}
+          {stuck > 0 && <span className="mark mark--gap">{needYou(stuck)}</span>}
           {run?.status === 'done' && !active && (
             <span className="mark mark--attested">
               {/* ⚠️ "asked and answered" rather than "asked". A badge reading
@@ -879,7 +791,7 @@ function QueueRow({
           </div>
         )}
 
-        {active && <div className="muted small">Looking it up on the web — 20 to 90 seconds…</div>}
+        {active && <div className="muted small">Looking it up…</div>}
 
         {run && !active && (
           <div className="muted small">
@@ -904,15 +816,14 @@ function QueueRow({
         )}
 
         {run && !active && <RunSources sources={run.sources} />}
-        {run && !active && <RunFreeLadder free={run.free} />}
 
         <div className="controls">
           <button onClick={onToggle}>
-            {expanded ? 'Hide' : stuck > 0 ? `Sort out ${stuck}` : 'Say what you know'}
+            {expanded ? 'Hide' : stuck > 0 ? `Sort out ${stuck}` : 'Answer it'}
           </button>
           {canRun && !active && (
             <button onClick={onRun} disabled={busy}>
-              {run ? 'Look again' : 'Look it up'}
+              {run ? 'Look again' : 'Look it up'} · {rowPrice}
             </button>
           )}
         </div>
@@ -922,11 +833,6 @@ function QueueRow({
             {proposals.map((f) => (
               <Proposal key={f.id} finding={f} canReview={canReview} onChanged={onChanged} />
             ))}
-            {/* CUT 2026-09-07 (grey-paragraph audit item 110): the heading plus
-                the rows say it. */}
-            {findings != null && proposals.length === 0 && (
-              <p className="muted small">Nothing is stuck on this book.</p>
-            )}
             {canReview && <VerdictForm work={work} onChanged={onChanged} />}
           </div>
         )}
@@ -963,62 +869,6 @@ function RunSources({ sources }: { sources: Record<string, string> }) {
         )
         .join(' · ')}
     </div>
-  );
-}
-
-/**
- * ⚠️ **Why a run cost what it did — the free ladder, before the money.**
- *
- * > *"tell me why padhard library wasn't resolved by the free lookup with
- * > series and description?"* — the owner, 2026-08-26, after a paid run on
- * > padhard #578.
- *
- * `RunSources` above says **who answered**. That is not the same question, and
- * it could not answer his: run 738's stored result was 261 bytes naming
- * `sources: llm`, so the free rungs — which had run — left no trace at all, and
- * the answer had to be reconstructed from code and tables by hand.
- *
- * This block is folded away behind a `<summary>` rather than printed inline,
- * because it is four to six lines per run on a page that lists many runs. The
- * summary line itself carries the one-sentence version, so nothing has to be
- * opened to see whether a run was free.
- *
- * ⚠️ **Renders NOTHING when `free` is null**, which is every run recorded
- * before 2026-09-02. That absence means *nobody wrote it down*, and drawing an
- * empty ladder for it would be inventing a measurement — the same rule
- * `RunSources` follows for an empty `sources` map, and the reason this feature
- * was deliberately shipped without a backfill.
- */
-function RunFreeLadder({ free }: { free: FreeLadderView | null }) {
-  if (!hasFreeLadderRecord(free)) return null;
-
-  const asked = freeLadderAsked(free);
-  const skips = freeLadderSkips(free);
-  const filled = freeLadderFilled(free);
-  const paid = paidAskSentence(free);
-  if (!asked && skips.length === 0 && !filled && !paid) return null;
-
-  return (
-    <details className="run-free">
-      <summary className="muted small">{filled ?? paid ?? 'What the free checks did'}</summary>
-      <div className="stack">
-        {asked && <div className="muted small">{asked}</div>}
-        {skips.length > 0 && (
-          <ul className="stack">
-            {/* ⚠️ Verbatim. Each line already says whether a rung could not be
-                asked or was asked and knew nothing — the distinction the whole
-                ladder is built on — and re-wording them here would be a second
-                place for that to be got wrong. */}
-            {skips.map((s, i) => (
-              <li key={i} className="muted small">
-                {s}
-              </li>
-            ))}
-          </ul>
-        )}
-        {paid && <div className="muted small">{paid}</div>}
-      </div>
-    </details>
   );
 }
 
@@ -1142,7 +992,7 @@ function VerdictForm({ work, onChanged }: { work: NeedsDetails; onChanged: () =>
     setBusy(true);
     try {
       await api.setVerdict(work.workId, { field, verdict, source });
-      setSaid('Written down. This question will not be asked again.');
+      setSaid('Saved.');
       setSource('');
       onChanged();
     } catch (err) {
@@ -1171,17 +1021,13 @@ function VerdictForm({ work, onChanged }: { work: NeedsDetails; onChanged: () =>
         <label className="field">
           <span className="field__label">Answer</span>
           <select value={verdict} onChange={(e) => setVerdict(e.target.value as 'none' | 'unknown')}>
-            <option value="none">There is none — this book has no such thing</option>
-            <option value="unknown">Nobody knows — I looked</option>
+            <option value="none">None exists. Don’t ask again.</option>
+            <option value="unknown">Nobody knows. Don’t ask again.</option>
           </select>
         </label>
         <label className="field">
-          <span className="field__label">How do you know?</span>
-          <input
-            value={source}
-            onChange={(e) => setSource(e.target.value)}
-            placeholder="the publisher's page, the book itself, …"
-          />
+          <span className="field__label">Source</span>
+          <input value={source} onChange={(e) => setSource(e.target.value)} />
         </label>
         <button className="primary" disabled={busy || source.trim() === ''} onClick={() => void submit()}>
           Write it down

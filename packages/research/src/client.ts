@@ -48,7 +48,7 @@ export function createClient(
 ): Anthropic {
   if (!apiKey) {
     throw new ResearchError(
-      'No Anthropic API key configured. Put ANTHROPIC_API_KEY in apps/worker/.dev.vars and run `npm run secrets:push`.',
+      'Not set up here. An admin must add the AI key.',
       503,
     );
   }
@@ -104,15 +104,15 @@ export function parseStructured<T>(message: {
     );
   }
   if (message.stop_reason === 'max_tokens') {
-    throw new ResearchError('The answer was cut off before it finished.', 502);
+    throw new ResearchError('Lookup failed. Try again.', 502);
   }
 
   const text = message.content.find((b) => b.type === 'text')?.text;
-  if (!text) throw new ResearchError('Claude returned no text to parse.', 502);
+  if (!text) throw new ResearchError('Lookup failed. Try again.', 502);
 
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new ResearchError('Claude returned text that was not valid JSON.', 502);
+    throw new ResearchError('Lookup failed. Try again.', 502);
   }
 }

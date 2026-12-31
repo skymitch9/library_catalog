@@ -83,9 +83,9 @@ export const DETAIL_FIELD_LABEL: Record<DetailField, string> = {
 /**
  * Why a field a person might expect to see here is not on the list.
  *
- * Exported and rendered on the queue page rather than left as a comment. A
- * worklist that silently omits ISBN looks like an oversight; one that says
- * "refused, and here is the reason" is a decision somebody can argue with.
+ * Data, and sent by the queue API, but not drawn on the page since 2026-12-31
+ * (owner's text cut). Kept as a list so each refusal is a decision somebody can
+ * argue with, not an omission that looks like an oversight.
  */
 export const REFUSED_FIELDS: readonly { field: string; because: string }[] = [
   {

@@ -1193,8 +1193,8 @@ export interface RunView {
   sources: Record<string, string>;
   /**
    * What the FREE ladder did, before any money was spent — see
-   * `FreeLadderRecord` in `apps/worker/src/lib/research-run.ts` for the shape,
-   * and `lib/free-ladder-view.ts` for the sentences it becomes.
+   * `FreeLadderRecord` in `apps/worker/src/lib/research-run.ts` for the shape.
+   * Not drawn on any page since 2026-12-31 (owner's text cut).
    *
    * ⚠️ **`null` means nobody wrote it down**, which is every run made before
    * 2026-09-02, and it renders as nothing at all. `{ rungs: [], … }` is the
@@ -1241,7 +1241,7 @@ export interface GapVerdictRow {
 export interface QueueResponse {
   works: NeedsDetails[];
   summary: FieldGapCount[];
-  /** Fields deliberately not asked about, each with the reason. */
+  /** Fields deliberately not asked about, with reasons. Not drawn since 2026-12-31. */
   refused: { field: string; because: string }[];
   runs: RunView[];
   spent: {

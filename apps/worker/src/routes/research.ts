@@ -294,8 +294,7 @@ export const researchRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'not_configured',
-          detail:
-            'No Anthropic API key. Put ANTHROPIC_API_KEY in apps/worker/.dev.vars, then `npm run secrets:push`.',
+          detail: 'Not set up here. An admin must add the AI key.',
         },
         503,
       );
@@ -309,8 +308,7 @@ export const researchRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'nothing_to_ask',
-          detail:
-            'Every question this book is asked has an answer already — a value or a recorded verdict.',
+          detail: 'Nothing left to ask.',
         },
         400,
       );

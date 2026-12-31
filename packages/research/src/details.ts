@@ -295,7 +295,7 @@ export async function researchDetails(
   input: ResearchInput,
 ): Promise<ResearchResult> {
   if (input.fields.length === 0) {
-    throw new ResearchError('Nothing to look up — this book has no open questions.', 400);
+    throw new ResearchError('Nothing to look up.', 400);
   }
   const client = createClient(apiKey);
 
@@ -350,7 +350,7 @@ settle is kind "unknown" — that is a fine answer here.`,
   const message = await stream.finalMessage().catch((err: unknown) => {
     if (isAbort(err)) {
       throw new ResearchError(
-        `The lookup was still searching after ${Math.round(RESEARCH_TIMEOUT_MS / 1000)}s and was stopped.`,
+        'Took too long. Try again.',
         504,
       );
     }
@@ -358,7 +358,7 @@ settle is kind "unknown" — that is a fine answer here.`,
   });
 
   if (message.stop_reason === 'pause_turn') {
-    throw new ResearchError('The lookup used its whole search budget without finishing.', 502);
+    throw new ResearchError('Took too long. Try again.', 502);
   }
 
   const answer = parseStructured<RawAnswer>(message);

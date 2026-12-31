@@ -154,7 +154,7 @@ describe('describeError — a provider failure is named, not echoed', () => {
     assert.ok(!said.includes('{'), `no JSON may be persisted or shown — got: ${said}`);
     assert.ok(!said.includes('request_id'), `no request id — got: ${said}`);
     assert.ok(!said.includes('req_011'), `no request id — got: ${said}`);
-    assert.ok(/lookup allowance/i.test(said), said);
+    assert.ok(/^Out of lookups/.test(said), said);
     assert.ok(said.includes('1 September 2026'), said);
   });
 
@@ -165,6 +165,6 @@ describe('describeError — a provider failure is named, not echoed', () => {
     });
     assertWorded(said);
     assert.ok(said.includes('roles must alternate'), said);
-    assert.ok(!/lookup allowance/i.test(said), 'must not be dressed up as a spend cap');
+    assert.ok(!/out of lookups/i.test(said), 'must not be dressed up as a spend cap');
   });
 });

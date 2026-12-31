@@ -59,11 +59,8 @@ describe('the spend cap, in words', () => {
   it('THE DEFECT: the exact string stored on runs 5 and 6 becomes a sentence', () => {
     const said = wordLookupError(STORED_RAW);
     assertPersonSafe(said);
-    // What happened, when it lifts, what it needs, and that it is not about you.
-    assert.ok(/lookup allowance/i.test(said), said);
-    assert.ok(said.includes('1 September 2026'), said);
-    assert.ok(said.includes('platform.claude.com'), 'must say where an operator fixes it');
-    assert.ok(/unaffected/i.test(said), 'must say the books are fine');
+    // What happened, when it lifts, and who can lift it sooner.
+    assert.equal(said, 'Out of lookups until 1 September 2026. An admin can raise the limit.');
   });
 
   it('the raw body is classified, not merely stripped', () => {
@@ -108,7 +105,7 @@ describe('the spend cap, in words', () => {
     assertPersonSafe(found.message);
     // ⚠️ The failure this pins is a template printing its own hole.
     assert.ok(!/undefined|null|NaN|Invalid Date/.test(found.message), found.message);
-    assert.ok(/resets/i.test(found.message), 'says it comes back, without inventing a day');
+    assert.equal(found.message, 'Out of lookups. An admin can raise the limit.', 'no invented day');
   });
 
   it('a nonsense date is treated as no date rather than printed', () => {
@@ -140,8 +137,8 @@ describe('the other two provider failures, kept apart', () => {
     assertPersonSafe(found.message);
     assert.ok(/Look again/.test(found.message), 'names the affordance that is still on the row');
     // ⚠️ Must not be worded into either of the others.
-    assert.ok(!/allowance/i.test(found.message), found.message);
-    assert.ok(!/operator/i.test(found.message), 'nothing for an operator to do here');
+    assert.ok(!/out of lookups/i.test(found.message), found.message);
+    assert.ok(!/admin/i.test(found.message), 'nothing for an admin to do here');
   });
 
   it('401 is a server configuration problem and says so — NOT a permission problem', () => {
@@ -155,9 +152,8 @@ describe('the other two provider failures, kept apart', () => {
     assertPersonSafe(found.message);
     // The estate rule that a server failure must never wear a permission's
     // clothes — the same two-sided assertion `vision.test.ts` makes.
-    assert.ok(/not a permission problem/i.test(found.message), found.message);
-    assert.ok(/your account is fine/i.test(found.message), found.message);
-    assert.ok(/operator/i.test(found.message), 'says whose job the fix is');
+    assert.ok(!/permission|not allowed|your account|your role/i.test(found.message), found.message);
+    assert.ok(/An admin must fix the AI key/.test(found.message), 'says whose job the fix is');
   });
 
   it('the bare type is enough when no status came through', () => {
@@ -191,12 +187,12 @@ describe('what must NOT be claimed', () => {
 });
 
 describe('wordLookupError — the render layer never prints an envelope', () => {
-  it('an unrecognised envelope is stripped to its own sentence', () => {
+  it('an unrecognised envelope is a plain failure, not the provider’s own words', () => {
     const said = wordLookupError(
       '503 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"},"request_id":"req_abc"}',
     );
     assertPersonSafe(said);
-    assert.ok(/Overloaded/.test(said), 'the diagnostic survives — only the wrapper goes');
+    assert.equal(said, LOOKUP_FAILED_MESSAGE);
   });
 
   it('an envelope buried inside a sentence is stripped too', () => {
@@ -205,13 +201,29 @@ describe('wordLookupError — the render layer never prints an envelope', () => 
     );
     assertPersonSafe(said);
     assert.ok(/Could not read that photo/.test(said), said);
-    assert.ok(/internal server error/.test(said), said);
+    assert.ok(!/internal server error/.test(said), 'the raw cause stays in the stored row');
   });
 
-  it('a body too broken to parse still gives up its sentence', () => {
+  it('a body too broken to parse is a plain failure too', () => {
     const said = wordLookupError('400 {"type":"error","error":{"message":"the tap ran dry"');
     assertPersonSafe(said);
-    assert.ok(/tap ran dry/.test(said), said);
+    assert.equal(said, LOOKUP_FAILED_MESSAGE);
+  });
+
+  it('a stored technical cause is never shown, and our own sentences are', () => {
+    for (const raw of [
+      'D1_ERROR: no such table',
+      'fetch failed',
+      'TypeError was thrown with no message.',
+      'The service answered HTTP 502 with no message.',
+      'Lookup pass failed: fetch failed',
+      'Something failed and the failure carried no message.',
+    ]) {
+      assert.equal(wordLookupError(raw), LOOKUP_FAILED_MESSAGE, raw);
+    }
+    for (const ours of ['Took too long. Try again.', 'That book no longer exists.']) {
+      assert.equal(wordLookupError(ours), ours);
+    }
   });
 
   it('unknown garbage stays worded rather than becoming blank', () => {
@@ -264,6 +276,22 @@ describe('a stored sentence classifies as the failure it describes', () => {
     assert.equal(again?.kind, 'allowance_used_up');
     assert.equal(again?.regainsOn, null);
     assert.equal(again?.message, stored);
+  });
+
+  it('⚠️ still recognises the longer sentences rows stored before 2026-12-31', () => {
+    const cap = classifyLookupFailure(
+      "This catalog's lookup allowance is used up until 1 September 2026 — lookups pause until then.",
+    );
+    assert.equal(cap?.kind, 'allowance_used_up');
+    assert.equal(cap?.regainsOn, '2026-09-01');
+    assert.equal(
+      classifyLookupFailure('Too many lookups at once, so the lookup service asked us to slow down.')?.kind,
+      'too_many_at_once',
+    );
+    assert.equal(
+      classifyLookupFailure("The lookup service rejected this catalog's key, so no lookup can run.")?.kind,
+      'key_rejected',
+    );
   });
 
   it('recognises the rate-limit and rejected-key messages', () => {

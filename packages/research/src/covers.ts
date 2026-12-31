@@ -155,7 +155,7 @@ If you cannot find one, say so.`,
   const message = await stream.finalMessage();
 
   if (message.stop_reason === 'pause_turn') {
-    throw new ResearchError('The cover search used its whole budget without finishing.', 502);
+    throw new ResearchError('Took too long. Try again.', 502);
   }
 
   return { proposal: parseStructured<CoverProposal>(message), usage: usageOf(message) };

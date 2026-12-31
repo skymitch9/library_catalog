@@ -79,26 +79,16 @@ export interface LookupFailure {
 /** Said when the allowance is spent and the upstream message names the reset day. */
 export function allowanceUsedUpMessage(regainsOn: string | null): string {
   const day = regainsOn ? humanDate(regainsOn) : null;
-  const when = day
-    ? `is used up until ${day} — lookups pause until then`
-    : 'is used up, so lookups are paused until it resets';
-  return (
-    `This catalog's lookup allowance ${when}. ` +
-    'An operator can raise the limit at platform.claude.com. ' +
-    'Your books and everything already filled in are unaffected.'
-  );
+  return `Out of lookups${day ? ` until ${day}` : ''}. An admin can raise the limit.`;
 }
 
 /**
  * Said on a 429.
  *
  * ⚠️ Names the retry, because this is the one of the three a person can
- * actually resolve themselves — and says plainly that it is not about them, so
- * nobody goes asking for access they already hold.
+ * actually resolve themselves.
  */
-export const TOO_MANY_AT_ONCE_MESSAGE =
-  'Too many lookups at once, so the lookup service asked us to slow down. ' +
-  'Nothing is wrong with your books or your account — leave it a minute and press Look again.';
+export const TOO_MANY_AT_ONCE_MESSAGE = 'Too busy. Press Look again in a minute.';
 
 /**
  * Said on a 401.
@@ -108,13 +98,10 @@ export const TOO_MANY_AT_ONCE_MESSAGE =
  * describing it in the vocabulary of access sends people to ask an admin for a
  * permission that was never involved.
  */
-export const KEY_REJECTED_MESSAGE =
-  "The lookup service rejected this catalog's key, so no lookup can run. " +
-  'This is a server configuration problem, not a permission problem — your account is fine and nothing about it needs changing. ' +
-  'An operator fixes it by replacing the key at platform.claude.com and running `npm run secrets:push`.';
+export const KEY_REJECTED_MESSAGE = 'Lookups are down. An admin must fix the AI key.';
 
 /** Last resort. Words, on purpose — see the head of this file. */
-export const LOOKUP_FAILED_MESSAGE = 'The lookup failed and did not say why.';
+export const LOOKUP_FAILED_MESSAGE = 'Lookup failed. Try again.';
 
 /**
  * Name an upstream lookup failure, or return null if it is not one we know.
@@ -183,9 +170,13 @@ export function classifyLookupFailure(raw: unknown): LookupFailure | null {
  * is why `lookup-errors.test.ts` feeds each message straight back in.
  */
 function wordedKind(message: string): LookupFailureKind | null {
-  if (/\blookup allowance is used up\b/i.test(message)) return 'allowance_used_up';
-  if (/\btoo many lookups at once\b/i.test(message)) return 'too_many_at_once';
-  if (/\bthe lookup service rejected this catalog's key\b/i.test(message)) return 'key_rejected';
+  // Each pair is the sentence written since 2026-12-31, then the longer one that
+  // rows stored before then still hold.
+  if (/^out of lookups\b|\blookup allowance is used up\b/i.test(message)) return 'allowance_used_up';
+  if (/^too busy\. press look again\b|\btoo many lookups at once\b/i.test(message)) return 'too_many_at_once';
+  if (/^lookups are down\. an admin must fix\b|\bthe lookup service rejected this catalog's key\b/i.test(message)) {
+    return 'key_rejected';
+  }
   return null;
 }
 
@@ -201,10 +192,9 @@ function wordedKind(message: string): LookupFailureKind | null {
  * Three passes, in order:
  *
  * 1. **Classify.** A shape we recognise gets its own sentence.
- * 2. **Strip.** An envelope we do NOT recognise still must not reach a screen —
- *    its own nested sentence is dug out and the status, the braces and the
- *    request id are dropped. An unreadable diagnostic is better than none; a
- *    raw body in front of a person is neither.
+ * 2. **Hide.** An envelope we do NOT recognise, or a bare technical cause,
+ *    becomes "Lookup failed. Try again." (owner order 2026-12-31). The stored
+ *    row still holds the cause for whoever is debugging.
  * 3. **Pass through.** Anything already worded is left exactly as it was.
  */
 export function wordLookupError(stored: string | null | undefined): string {
@@ -214,8 +204,7 @@ export function wordLookupError(stored: string | null | undefined): string {
   const text = typeof stored === 'string' ? stored.trim() : '';
   if (!text) return LOOKUP_FAILED_MESSAGE;
 
-  const stripped = withoutEnvelope(text);
-  return stripped || LOOKUP_FAILED_MESSAGE;
+  return withoutEnvelope(text);
 }
 
 // ---------------------------------------------------------------------------
@@ -312,43 +301,27 @@ function fromString(raw: string): Seen | null {
 }
 
 /**
- * Strip an envelope out of a sentence, leaving whatever can still be read.
+ * What the stored text says once every machine-written part is gone.
  *
- * ⚠️ **The postcondition is absolute: the return value contains no brace.** Not
- * "usually", not "when the body parses" — a truncated body, a body of a shape
- * nobody has seen yet, and a body that is pure machine noise all leave through
- * the same door. That is what makes this safe to call on a column whose future
- * contents nobody controls; anything less and the next unrecognised shape is
- * the same incident again.
+ * ⚠️ **The postcondition is absolute: the return value contains no brace**, no
+ * status, no exception name. A sentence of ours in front of an envelope ("Could
+ * not read that photo: 500 {…}") is kept; the envelope never is.
  */
 function withoutEnvelope(text: string): string {
   const open = text.indexOf('{');
-  if (open < 0) return bareStatusToSentence(text);
-
-  const block = lastJsonBlock(text);
-  // A parsed body first; failing that, the sentence pulled out by hand — a
-  // truncated log line still knows what went wrong.
-  const sentence = (block ? (fromString(block)?.message ?? null) : null) ?? firstQuotedMessage(text.slice(open));
-
-  const prefix = text.slice(0, open).replace(/\s*\d{3}\s*$/, '').trim();
-  // With nothing to follow it, a dangling "Could not read that photo:" is worse
-  // than the bare clause.
-  const head = sentence ? prefix : prefix.replace(/[:;,\-–—\s]+$/, '');
-
-  const joined = [head, sentence].filter((s): s is string => !!s && s.length > 0).join(' ').trim();
-  const safe = joined.includes('{') || joined.includes('}') ? '' : joined;
-  return safe || LOOKUP_FAILED_MESSAGE;
+  const ours = open < 0 ? text : text.slice(0, open).replace(/[\s\d:;,\-–—]+$/, '');
+  if (!ours || /^\d+$/.test(ours) || ours.includes('}') || TECHNICAL.test(ours)) {
+    return LOOKUP_FAILED_MESSAGE;
+  }
+  return open < 0 ? ours : `${ours}.`;
 }
 
 /**
- * A bare `"503"` is forbidden outright by the estate rule, so it becomes a
- * sentence. Anything already worded passes through exactly as written.
+ * Text no person should be shown: the shapes the Worker's `describeError` writes
+ * for a cause it cannot word, and the exception text it passes through.
  */
-function bareStatusToSentence(text: string): string {
-  if (/^\d+$/.test(text)) return `The lookup failed with code ${text} and no message.`;
-  if (text === '[object Object]') return LOOKUP_FAILED_MESSAGE;
-  return text;
-}
+const TECHNICAL =
+  /\bHTTP \d|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b\w*Error\b|\bfetch failed\b|\bno message\b|\breported as\b|\bcaused by\b|\[object Object\]/;
 
 /** The last `{ … }` run in a string, if there is one. */
 function lastJsonBlock(text: string): string | null {

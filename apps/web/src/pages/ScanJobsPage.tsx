@@ -88,7 +88,7 @@ export function ScanJobsPage({ canSpend }: { canSpend: boolean }) {
                     Missing queue. */}
                 {job.status === 'failed' && (
                   <div className="muted small">
-                    Failed: {job.error ? wordLookupError(job.error) : 'no reason recorded'}
+                    {job.error ? wordLookupError(job.error) : 'Failed.'}
                   </div>
                 )}
               </div>

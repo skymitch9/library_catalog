@@ -414,8 +414,8 @@ revisits.
 
 **Since 2026-09-02 the run record SAYS all of this per run** — `result_json.free`
 carries which rungs were asked, each one's skip line verbatim, and the fields
-the paid rung was then asked for. See `DONE.md` (2026-09-02) and
-`apps/web/src/lib/free-ladder-view.ts`. ⚠️ It is **not backfilled**: `free`
+the paid rung was then asked for. See `DONE.md` (2026-09-02). Since 2026-12-31
+no page draws it (owner's text cut): read it from the run row. ⚠️ It is **not backfilled**: `free`
 absent means *nobody wrote it down*, never *the rungs found nothing*.
 
 **`firstPublished`.** Every free rung here can produce *a* year and none can
@@ -519,8 +519,8 @@ fetched, never reasoned. See `REFUSED_FIELDS` in `packages/core/src/gaps.ts`.
 | `apps/worker/src/lib/detail-values.ts` | `printedFormIn` / `quotedDesignation` — §5.2 |
 | `apps/worker/src/lib/research-run.ts` | the wiring: free first, then only what is left |
 | `apps/worker/src/routes/scan-jobs.ts` | the add path, on `waitUntil` |
-| `apps/web/src/pages/DetailsQueuePage.tsx` | the "answered by:" line, and `RunFreeLadder` — the folded per-run block that says which rungs were tried |
-| `apps/web/src/lib/free-ladder-view.ts` | the sentences that block renders, and `SOURCE_LABEL`. ⚠️ Pure, in `lib/`, because this app has no DOM renderer — a sentence written inline in JSX cannot be pinned |
+| `apps/web/src/pages/DetailsQueuePage.tsx` | the "answered by:" line. The folded per-run block was removed 2026-12-31; the record is still written |
+| `apps/web/src/lib/free-ladder-view.ts` | `SOURCE_LABEL`, the source names in that line |
 | `packages/isbn/src/works.ts` | `workDescription` — the OL work record's blurb |
 | `apps/worker/src/env.ts` | `INDEX_URL` / `INDEX_READ_TOKEN` — the per-instance pairing (§4.1) |
 | `catalog-platform/apps/index-worker/src/machine-route.ts` | ⚠️ **the other end** — the gate, the visibility set, and the three refusals rung 2's skips quote |

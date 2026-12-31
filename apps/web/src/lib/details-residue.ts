@@ -45,14 +45,7 @@ export function residueSentence(
   if (unaskedGaps(missing as readonly DetailField[], asked).length > 0) return null;
 
   if (missing.length === 1 && missing[0] === 'seriesIndex') {
-    return (
-      'Research asked which volume this is and no source says. ' +
-      'Somebody who knows the series can set it on the book page — another lookup will not help.'
-    );
+    return 'Volume unknown. Set it on the book page.';
   }
-  return (
-    'Research looked and could not identify this book. ' +
-    'About half this library has no free record anywhere, so this is an answer rather than a failure — ' +
-    'it needs a person, not another lookup.'
-  );
+  return 'Not found anywhere. Fill it in by hand.';
 }

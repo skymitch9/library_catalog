@@ -69,6 +69,37 @@ describe('series and to-read pages', () => {
   });
 });
 
+describe('the Missing page', () => {
+  const PAGE = 'apps/web/src/pages/DetailsQueuePage.tsx';
+
+  it('decision 16: the spending figure is labelled as an estimate', () => {
+    has(PAGE, /formatCents\(data\.spent\.estimatedCents\)\} label="Estimate\. Web-search fees are extra\."/);
+  });
+
+  it('decision 17: the button says it fills answers in, and what that costs', () => {
+    has(PAGE, /`Look up and fill in \$\{outstanding\.length\} · \$\{formatCents\(outstanding\.length \* data\.centsEach\.low\)\}-\$\{formatCents\(outstanding\.length \* data\.centsEach\.high\)\}`/);
+    // One book at a time costs too, and says so with the same server figures.
+    has(PAGE, /rowPrice=\{`\$\{data\.centsEach\.low\}-\$\{data\.centsEach\.high\}¢`\}/);
+  });
+
+  it('answers that cannot be taken back say so where they are chosen', () => {
+    has(PAGE, /None exists\. Don’t ask again\./);
+    has(PAGE, /Nobody knows\. Don’t ask again\./);
+  });
+});
+
+describe('export, people and the bulk bar', () => {
+  it('the spreadsheet heading says it is not a backup', () => {
+    has('apps/web/src/pages/ExportPage.tsx', /<h3>Spreadsheet \(not a backup\)<\/h3>/);
+  });
+  it('People ships the short lines', () => {
+    has('apps/web/src/pages/PeoplePage.tsx', /\{pending\.length\} waiting for approval/);
+  });
+  it('the bulk bar ships the short progress lines', () => {
+    has('apps/web/src/components/BulkActionBar.tsx', /`Marking \$\{done \+ 1\} of/);
+  });
+});
+
 describe('a paid action that is switched off says so', () => {
   it('names the switch and who can turn it on, and blames neither role nor outage', () => {
     assert.equal(BILLING_DENIED, 'Switched off here. Ask the owner to turn it on.');

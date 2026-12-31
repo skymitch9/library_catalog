@@ -37,22 +37,22 @@ describe('residueSentence', () => {
   it('names the volume-number case specifically, and points at the person', () => {
     const said = residueSentence(['seriesIndex'], ['seriesIndex']);
     assert.ok(said, 'expected a sentence');
-    assert.match(said, /which volume/i);
-    assert.match(said, /another lookup will not help/i);
+    assert.match(said, /^Volume unknown/);
+    assert.match(said, /book page/, 'says where a person can settle it');
   });
 
-  it('names the could-not-identify case as an ANSWER, not a failure', () => {
+  it('names the could-not-identify case, and says a person can fill it in', () => {
     // ⚠️ The wording is the feature. isbn-ladder.md §4.2 measured 16 of 30
     // sampled titles as having no free record anywhere, so "nothing found" is
-    // the expected outcome for much of this library. A page that presents it as
-    // a failure teaches the owner to distrust a working system.
+    // the expected outcome for much of this library. It must not read as a
+    // failure, or the owner learns to distrust a working system.
     const said = residueSentence(
       ['firstPublished', 'description'],
       ['firstPublished', 'description'],
     );
     assert.ok(said);
-    assert.match(said, /could not identify/i);
-    assert.match(said, /answer rather than a failure/i);
+    assert.match(said, /^Not found anywhere\. Fill it in by hand\.$/);
+    assert.doesNotMatch(said, /fail/i);
   });
 
   it('⚠️ says nothing while ANY open question is still unasked', () => {
