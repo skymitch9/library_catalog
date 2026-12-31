@@ -1,5 +1,14 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-31 15:19 Phoenix — text cut live on all three libraries (moved from TODO)
+
+Owner's order: "Gut all of it unless it's 100% needed for a weird situation", then "All your picks" to the 22 exceptions. The wording is cut on every page, the server's own sentences are shortened, and prices moved onto the paid buttons. Pins: `apps/web/test/text-cut-decisions.test.ts`. No migration.
+- **Deployed** with `npm run deploy:both` from `62e428b`: main `289202cf`, padhard `566d9eeb`, bamie `d6fbee01` (`docs/deploys.log`). 3,244 tests passed.
+- **Looked at live, signed in:** the three collection pages and one book page on padhard. Not looked at live: Missing with a lookup running, My TBR, the add/scan flow, GABI chat.
+- The bugs found on the way stay open in [`TODO.md`](TODO.md).
+
+---
+
 ## ✅ 2026-12-24 21:3x Phoenix — CORRECTION to the entry below (Tests workflow green again): when the red streak started
 
 The entry below says the first red run was 12-09 02:20 UTC. That was only as far back as the pilot listed. Measured with `gh run list --workflow tests.yml`:
