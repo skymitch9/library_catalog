@@ -400,14 +400,14 @@ function LineRow({
   const canType = !line.dismissed && line.state !== 'skipped';
 
   return (
-    <li className={settled ? 'muted' : undefined}>
+    <li className={settled ? 'scan-line muted' : 'scan-line'}>
       {line.coverUrl ? (
         <img src={line.coverUrl} alt="" width={44} height={66} loading="lazy" />
       ) : (
         <span className="scan-line__blank" aria-hidden="true" />
       )}
 
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="scan-line__text">
         {/* What the sweep actually read. Kept visible even after a lookup
             succeeded: "the spine said X, the database says Y" is the whole
             judgement being asked for, and hiding half of it makes the row

@@ -1024,6 +1024,13 @@ ul.works li:last-child { border-bottom: 0; }
 .row-open__head { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .row-open__head strong { font-weight: 600; font-size: 1rem; }
 .row-open__head .mark { position: static; box-shadow: none; }
+/* Which question was answered. Without this the label sits in the page's top
+   corner, and "none" on its own says nothing. */
+.proposal .mark { position: static; box-shadow: none; }
+/* Both answers end "Don't ask again", which must not be cut off, and the Source
+   box needs an edge to be seen as a box. */
+.gap-answer .field select { max-width: 100%; }
+.gap-answer .field input { border: 1px solid var(--et-hairline); }
 .row-open__meta { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: baseline; }
 
 /* --- shelf strip --------------------------------------------------------- */
@@ -1997,6 +2004,8 @@ ul.picker > li + li { border-top: 1px solid var(--et-hairline); }
 }
 .kind-choice__option input { margin-top: 0.35rem; flex: none; }
 
+/* The "borrower" and role marks belong in the row, not in the page's corner. */
+.person .mark { position: static; }
 .person {
   display: flex;
   gap: 0.6rem;
@@ -2042,6 +2051,14 @@ ul.works.scan-lines > li {
   flex-wrap: wrap;
 }
 ul.works.scan-lines > li img { border-radius: 3px; object-fit: cover; }
+.scan-line__text { flex: 1; min-width: 0; }
+/* On a phone the buttons go under the words; beside them they left the words a
+   column one word wide. The same for a wishlist row. */
+@media (max-width: 40rem) {
+  .scan-line, .wish { flex-wrap: wrap; }
+  .scan-line__text { flex-basis: calc(100% - 5rem); }
+  .wish__book { flex-basis: 100%; }
+}
 .scan-line__blank {
   width: 44px;
   height: 66px;
@@ -2157,6 +2174,7 @@ ul.works.scan-lines > li img { border-radius: 3px; object-fit: cover; }
  * theme cog's does, so it inherits every theme's selected treatment for free.
  */
 .scan-format {
+  margin-bottom: 0.6rem;
   display: flex;
   align-items: center;
   flex-wrap: wrap;

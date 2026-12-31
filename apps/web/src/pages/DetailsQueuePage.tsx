@@ -910,7 +910,7 @@ function Proposal({
   return (
     <div className="proposal">
       <div>
-        <strong>{finding.field}</strong>{' '}
+        <strong>{DETAIL_FIELD_LABEL[finding.field as DetailField] ?? finding.field}</strong>{' '}
         <span className="mark mark--relation">{KIND_LABEL[finding.value.kind] ?? finding.value.kind}</span>
       </div>
       {finding.value.kind === 'found' && <div className="proposal__value">{String(finding.value.value ?? '')}</div>}
@@ -1003,7 +1003,7 @@ function VerdictForm({ work, onChanged }: { work: NeedsDetails; onChanged: () =>
   };
 
   return (
-    <div className="panel">
+    <div className="panel gap-answer">
       {/* CUT 2026-09-07 (grey-paragraph audit item 111): the form is visibly a
           form. Writing an answer down is still free and still stops the
           question being asked again. */}

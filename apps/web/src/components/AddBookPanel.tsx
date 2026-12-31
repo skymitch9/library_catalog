@@ -729,7 +729,10 @@ export function AddBookPanel({
                 dropped in from anywhere. Downscaled in the browser before it is
                 sent — a 48MP upload is pure waste, since the model resizes it
                 anyway after you have paid to send it. */}
-            <label className="chip" style={{ cursor: 'pointer' }}>
+            <label
+              className="chip"
+              style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+            >
               Pick a photo · {PHOTO_PRICE}
               <input
                 type="file"

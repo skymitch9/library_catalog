@@ -255,7 +255,7 @@ export function SeriesDetailPage({
                 <span className="ladder__text">
                   <strong>{entry.title}</strong>
                   {entry.readState && entry.readState !== 'unread' && (
-                    <span className="muted small"> · {entry.readState}</span>
+                    <span className="muted small">{entry.readState}</span>
                   )}
                   {/* Suppressed when every rung says the same thing; the summary
                       above has already said it once. See the header. */}

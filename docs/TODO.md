@@ -60,7 +60,7 @@
 
 Owner's order: "Gut all of it unless it's 100% needed for a weird situation". The wording is cut on every page, the server's own sentences are shortened, and prices moved onto the paid buttons. Pins: `apps/web/test/text-cut-decisions.test.ts`. No migration.
 - ☐ Owner: merge. Then deploy all three from a clean tree (`npm run deploy:both`), after catalog-platform's own text cut lands, because the shared search, theme and sign-in files are generated from it at build time.
-- ☐ Bugs seen while cutting and left alone: "Request content warnings" on the book page does nothing; the "Known covers" button in the edit box's cover request does nothing; "Remove" on a copy deletes on one tap; no screen can move a copy to another book; GABI writes and spends with no confirm step, although a confirm card exists in the code; GABI has no "new chat" button; the server's "GABI is off" sentence never reaches the screen.
+- ☐ Bugs seen while cutting and left alone: "Request content warnings" on the book page does nothing; the "Known covers" button in the edit box's cover request does nothing; "Remove" on a copy deletes on one tap; no screen can move a copy to another book; GABI writes and spends with no confirm step, although a confirm card exists in the code; GABI has no "new chat" button; the server's "GABI is off" sentence never reaches the screen; on the Missing page a refused or failed lookup request shows its error for a moment and then loses it, because the page reloads the list and clears it.
 
 ## ☐ 2026-12-19 11:2x Phoenix — `d1.query()` returns `[]` when the SQL fails (silent failure, found by accident)
 
