@@ -132,15 +132,8 @@ describe('the sentences under the box', () => {
   it('⚠️ an empty result says the list is still there, and how big it is', () => {
     const msg = noTbrMatchSentence('zzzz', 40);
     assert.ok(msg);
-    assert.match(msg, /zzzz/);
-    assert.match(msg, /40 books are still there/);
+    assert.match(msg, /see all 40/);
     assert.match(msg, /clear the box/i);
-  });
-
-  it('reads singularly for a one-book list', () => {
-    const msg = noTbrMatchSentence('zzzz', 1);
-    assert.ok(msg);
-    assert.match(msg, /1 book is still there/);
   });
 
   it('says nothing when nothing was typed — that is the page’s own empty state', () => {
@@ -151,6 +144,6 @@ describe('the sentences under the box', () => {
   it('the count sentence appears only while a search is actually narrowing', () => {
     assert.equal(tbrSearchCountSentence('', 40, 40), null);
     assert.equal(tbrSearchCountSentence('sanderson', 40, 40), null);
-    assert.equal(tbrSearchCountSentence('sanderson', 3, 40), 'Showing 3 of 40 books on your list.');
+    assert.equal(tbrSearchCountSentence('sanderson', 3, 40), '3 of 40');
   });
 });

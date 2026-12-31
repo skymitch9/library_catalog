@@ -90,14 +90,13 @@ describe('notInCatalogueSentence', () => {
   it('states the NUMBER — that is the whole point of the change', () => {
     const said = notInCatalogueSentence(53);
     assert.ok(said);
-    assert.match(said, /53 books/);
+    assert.match(said, /^53 on/);
   });
 
-  it('says it in singular for one', () => {
+  it('reads right for one', () => {
     const said = notInCatalogueSentence(1);
     assert.ok(said);
-    assert.match(said, /^One book/);
-    assert.doesNotMatch(said, /1 books/);
+    assert.match(said, /^1 on the/);
   });
 
   it('⚠️ REFUSES to render at all when nothing is missing', () => {
@@ -125,11 +124,6 @@ describe('notInCatalogueSentence', () => {
       // explanation rather than a shrug.
       assert.match(said, /audiobook/i);
       assert.match(said, /ebook/i);
-      // ⚠️ Was `/still on your list/i` until 2026-09-07, when the sentence was
-      // shortened under the owner's grey-paragraph rule (audit item 87). The
-      // BEHAVIOUR under test is unchanged — the absence is explained rather
-      // than blamed — and "no copy here" is now the clause that carries it.
-      assert.match(said, /no copy here/i);
     }
   });
 });

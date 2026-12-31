@@ -207,10 +207,7 @@ export function TbrPage({ me }: { me: Me }) {
       if (failed > 0) {
         // ⚠️ Said out loud. A partial removal that looked like a success would
         // put the book back on the list at the next load with no explanation.
-        setError(
-          `Took ${group.title} off ${group.docIds.length - failed} of ${group.docIds.length} lists — ` +
-            'the rest did not answer. Try again and it will finish the job.',
-        );
+        setError('Only partly removed. Try again.');
       }
       setGroups((current) => (current ?? []).filter((g) => g.key !== group.key));
     } catch (err) {
@@ -221,7 +218,7 @@ export function TbrPage({ me }: { me: Me }) {
   }
 
   if (error && groups === null) {
-    return <main className="notice notice--bad">Could not load your TBR: {error}</main>;
+    return <main className="notice notice--bad">Couldn't load: {error}</main>;
   }
   if (groups === null) return <main className="muted">Loading…</main>;
 
@@ -233,18 +230,16 @@ export function TbrPage({ me }: { me: Me }) {
    * BOOK (§9 of `docs/info/tbr.md`), so narrowing cannot reintroduce the double
    * count the fold removed.
    *
-   * ⚠️ The *"Not on these shelves"* half narrows with the same query too. A
+   * ⚠️ The *"Elsewhere"* half narrows with the same query too. A
    * search that filtered the matched books and left the unmatched section at
    * full length would read as the search being broken — and that section is
    * the one people have already misread once (§10).
    */
   const shown = narrowTbrGroups(groups, query);
   const { here, elsewhere } = splitTbrGroupsByShelf(shown);
-  /** How many books were on the list more than once — see the note below. */
-  const foldedAway = groups.reduce((n, g) => n + (g.docIds.length - 1), 0);
   /** ⚠️ The number, said out loud — see `notInCatalogueSentence`'s header. */
   const notHere = notInCatalogueSentence(elsewhere.length);
-  /** "Showing 3 of 40" — only while a search is actually narrowing. */
+  /** "3 of 40" — only while a search is actually narrowing. */
   const searchCount = tbrSearchCountSentence(query, shown.length, groups.length);
   /** ⚠️ Said in words, and it says the list is intact. See the helper's header. */
   const noMatch = shown.length === 0 ? noTbrMatchSentence(query, groups.length) : null;
@@ -258,43 +253,17 @@ export function TbrPage({ me }: { me: Me }) {
           shrank would read as the app losing things. */}
       {cleared > 0 && (
         <p className="muted small">
-          Took {cleared} {cleared === 1 ? 'book' : 'books'} off the list — you have read{' '}
-          {cleared === 1 ? 'it' : 'them'}. Finishing a book in any format clears it
-          everywhere.
+          Took off {cleared} you've read.
         </p>
       )}
 
       {error && <p className="notice notice--bad">{error}</p>}
 
       {groups.length === 0 ? (
-        /* ⚠️ W17-ES-GREY 2026-09-07: this carried a FOURTH copy of the
-           shared-with-the-audiobook-site fact — a trailing clause naming the
-           other site's button and saying the two lists are one. The audit's
-           three numbered copies (81/84) were cut in favour of item 82, this
-           page's own header, which states it in full whenever the list has
-           anything on it. What is left is the state plus where to add a book. */
-        <p className="muted">
-          Nothing on your list. A book page has an <em>Add to my TBR</em> button.
-        </p>
+        <p className="muted">Nothing on your list yet.</p>
       ) : (
         <>
-          <p className="muted small">
-            {groups.length} {groups.length === 1 ? 'book' : 'books'} to read. This is the same
-            list as the audiobook site&rsquo;s, so a book you add there shows up here — and
-            finishing it in any format takes it off both.
-          </p>
-
-          {/* ⚠️ Said out loud, because the number visibly dropped. The owner
-              reported the double count; a silent fix would leave him wondering
-              whether the list had lost books instead of stopped repeating
-              them. Only rendered when a fold actually happened. */}
-          {foldedAway > 0 && (
-            <p className="muted small">
-              {foldedAway === 1
-                ? 'One repeat folded — one card per book.'
-                : `${foldedAway} repeats folded — one card per book.`}
-            </p>
-          )}
+          <p className="muted small">{groups.length} to read</p>
 
           {/* ⚠️ THE SEARCH BOX — owner, 2026-08-26: *"can we also add a search
               bar in the /tbr route too so people can search tbr books there too
@@ -315,7 +284,7 @@ export function TbrPage({ me }: { me: Me }) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search your list by title, author or series…"
+              placeholder="Search your list…"
               aria-label="Search your to-read list"
             />
           </div>
@@ -342,7 +311,7 @@ export function TbrPage({ me }: { me: Me }) {
 
           {elsewhere.length > 0 && (
             <>
-              <h3>Not on these shelves</h3>
+              <h3>Elsewhere</h3>
               {/* ⚠️ Not a gap and not a worklist. These are books somebody put
                   on their list from the audiobook site; this catalog holding no
                   copy is the ordinary case (the household owns roughly 1,075
@@ -439,7 +408,6 @@ function Formats({ group }: { group: Group }) {
   if (group.workId === null) {
     return (
       <div className="wish__formats">
-        <span className="muted small">Look for it on:</span>
         <a
           className="chip-link"
           href={audiobookDetailUrl(group.title)}
@@ -539,7 +507,7 @@ function TbrList({
                       </span>
                     )}
                     {group.readState === 'reading' && (
-                      <span className="muted small">You are reading this</span>
+                      <span className="muted small">Reading now</span>
                     )}
                   </span>
                 </Link>
@@ -557,7 +525,7 @@ function TbrList({
                     <span className="row-open__head">
                       <strong>{title}</strong>
                     </span>
-                    <span className="muted small">Look for it on the audiobook site →</span>
+                    <span className="muted small">Audiobook site ↗</span>
                   </span>
                 </a>
               )}

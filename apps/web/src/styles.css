@@ -2398,8 +2398,8 @@ ul.works.scan-lines > li img { border-radius: 3px; object-fit: cover; }
 }
 /* The three format boxes (Audio / Ebook / Physical) — 2026-08-26. They sit in a
    `.tbr-spinner__field` like the two selects, so the controls row still lines
-   up; the hint under them is the "none ticked = any format" sentence and must
-   never be dropped, or the boxes read as a filter somebody forgot. */
+   up; the "Any" chip beside them is lit when none is ticked, so an empty group
+   never reads as a filter somebody forgot. */
 .tbr-spinner__checks {
   display: flex;
   flex-wrap: wrap;
@@ -2415,10 +2415,6 @@ ul.works.scan-lines > li img { border-radius: 3px; object-fit: cover; }
 }
 .tbr-spinner__check input {
   margin: 0;
-}
-.tbr-spinner__hint {
-  display: block;
-  margin-top: 0.1rem;
 }
 .tbr-spinner__count {
   margin: 0.7rem 0 0;

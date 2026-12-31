@@ -122,7 +122,7 @@ export function WishlistPage({
     }
   }
 
-  if (error) return <main className="notice notice--bad">Could not load the wishlist: {error}</main>;
+  if (error) return <main className="notice notice--bad">Couldn't load: {error}</main>;
   if (!rows) return <main className="muted">Loading…</main>;
 
   const onTheWayRows = rows.filter((r) => r.status === 'preordered');

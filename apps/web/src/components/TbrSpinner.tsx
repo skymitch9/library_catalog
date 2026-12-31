@@ -67,6 +67,7 @@ import {
   heldInSelectedFormats,
   loadPickerPrefs,
   PICKER_FORMAT_LABELS,
+  NO_FORMATS,
   PICKER_FORMATS,
   savePickerPrefs,
   toPickFilters,
@@ -156,7 +157,6 @@ interface StageProps {
 interface SpinnerTheme {
   id: SpinnerThemeId;
   label: string;
-  blurb: string;
   /** A built theme animates; a stub reveals the result without its own motion. */
   ready: boolean;
   /** How long the shell keeps 'spinning' before flipping to 'done', ms. */
@@ -345,7 +345,6 @@ export const SPINNER_STAGES: readonly SpinnerTheme[] = [
   {
     id: 'wheel',
     label: 'Wheel',
-    blurb: 'A prize wheel that spins to your next read.',
     ready: true,
     durationMs: WHEEL_MS,
     Stage: WheelStage,
@@ -353,7 +352,6 @@ export const SPINNER_STAGES: readonly SpinnerTheme[] = [
   {
     id: 'dice',
     label: 'Dice',
-    blurb: 'Roll for your next read.',
     ready: true,
     durationMs: DICE_MS,
     Stage: DiceStage,
@@ -361,7 +359,6 @@ export const SPINNER_STAGES: readonly SpinnerTheme[] = [
   {
     id: 'cards',
     label: 'Cards',
-    blurb: 'Shuffle the deck and cut to a book.',
     ready: true,
     durationMs: CARDS_MS,
     Stage: CardsStage,
@@ -484,9 +481,9 @@ export function TbrSpinner({ rows }: { rows: SpinnerRow[] }) {
         </label>
 
         {/* ⚠️ Three INDEPENDENT boxes, any combination, and none ticked is a
-            real answer — never a dead control. The sentence under them says
-            which it is in words, because an all-unticked group of checkboxes
-            otherwise reads as a filter that has been forgotten. */}
+            real answer — never a dead control. The "Any" chip is lit for exactly
+            that case, because an all-unticked group of checkboxes otherwise
+            reads as a filter that has been forgotten. */}
         <div
           className="tbr-spinner__field"
           role="group"
@@ -496,6 +493,14 @@ export function TbrSpinner({ rows }: { rows: SpinnerRow[] }) {
             Format
           </span>
           <div className="tbr-spinner__checks">
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={!formatFilterOn}
+              onClick={() => update({ formats: NO_FORMATS })}
+            >
+              Any
+            </button>
             {PICKER_FORMATS.map((id) => (
               <label key={id} className="tbr-spinner__check">
                 <input
@@ -509,11 +514,6 @@ export function TbrSpinner({ rows }: { rows: SpinnerRow[] }) {
               </label>
             ))}
           </div>
-          <span className="muted small tbr-spinner__hint">
-            {formatFilterOn
-              ? 'Books you have in at least one ticked format.'
-              : 'Any format — nothing is filtered out.'}
-          </span>
         </div>
 
         <label className="tbr-spinner__field">
@@ -529,14 +529,9 @@ export function TbrSpinner({ rows }: { rows: SpinnerRow[] }) {
         </label>
       </div>
 
-      {/* ⚠️ An empty pool gets a SENTENCE, and when the format boxes are the
-          only thing narrowing it, one that names them — "no matches" over a
-          filter the person just ticked reads as the wheel being broken. */}
       <p className="muted small tbr-spinner__count">
         {pool === 0
-          ? formatFilterOn && prefs.series === 'any'
-            ? 'No book on your list is one you have in a ticked format.'
-            : 'No book on your list matches these filters.'
+          ? 'No matches. Loosen a filter.'
           : `${pool} ${pool === 1 ? 'book' : 'books'} in the running.`}
       </p>
 
@@ -554,19 +549,13 @@ export function TbrSpinner({ rows }: { rows: SpinnerRow[] }) {
 
       {revealing && result?.item && <ResultCard candidate={result.item} spinning={false} />}
 
-      {seed != null && result?.item == null && phase !== 'spinning' && (
-        <p className="notice">
-          Nothing matched — loosen a filter and spin again.
-        </p>
-      )}
-
       <div className="tbr-spinner__actions">
         <button className="primary" disabled={spinning || pool === 0} onClick={() => spin(false)}>
           {spinning ? 'Spinning…' : seed == null ? 'Spin the TBR' : 'Spin again'}
         </button>
         {revealing && (
           <button className="chip" disabled={spinning || pool <= 1} onClick={() => spin(true)}>
-            Reroll (not this one)
+            Not this one
           </button>
         )}
       </div>
@@ -607,7 +596,7 @@ function ResultCard({ candidate, spinning }: { candidate: Candidate; spinning: b
             <Cover src={cover} title={title} size="large" />
             <span className="tbr-result__text">
               <strong>{title}</strong>
-              <span className="muted small">Find it on the audiobook site →</span>
+              <span className="muted small">Audiobook site ↗</span>
             </span>
           </a>
         )}

@@ -86,11 +86,10 @@ function residual(value: string | null, common: string | null): string | null {
 function summarise(marked: WishlistRow[], heldBack: number): string {
   const only = marked.length === 1 ? marked[0] : undefined;
   const took = only
-    ? `“${only.title}” has arrived and is on the shelf.`
-    : `${marked.length} books have arrived and are on the shelf.`;
+    ? `“${only.title}” is on the shelf.`
+    : `${marked.length} books are on the shelf.`;
 
-  if (heldBack === 0) return took;
-  return `${took} ${heldBack === 1 ? 'One is' : `${heldBack} are`} still on the way.`;
+  return heldBack === 0 ? took : `${took} ${heldBack} still on the way.`;
 }
 
 export function Arrivals({
@@ -166,13 +165,10 @@ export function Arrivals({
       const failures = results.filter((r) => r.status === 'rejected');
 
       if (failures.length > 0) {
-        const reason = (failures[0] as PromiseRejectedResult).reason as unknown;
-        const said = reason instanceof Error ? reason.message : String(reason);
         // Deliberately not `onArrived`: this is a warning, and the page paints
         // the two differently.
         onPartial(
-          `${chosen.length - failures.length} of ${chosen.length} saved. ` +
-            `The rest did not — nothing else was touched, so try again. (${said})`,
+          `${chosen.length - failures.length} of ${chosen.length} saved. Try the rest again.`,
         );
         setExcluded(new Set());
         return;
@@ -200,24 +196,10 @@ export function Arrivals({
         )}
       </div>
 
-      {!open && (
-        <p className="muted small">
-          {rows.length === 1
-            ? 'One book here is paid for and still on its way.'
-            : `${rows.length} books here are paid for and still on their way.`}{' '}
-          Marks the lot as arrived.
-        </p>
-      )}
-
       {error && <p className="notice notice--bad small">{error}</p>}
 
       {open && (
         <>
-          <p className="muted small">
-            Untick anything that did <strong>not</strong> turn up — a volume still to ship, a
-            pledge fulfilling in waves. Unticked rows stay exactly as they are.
-          </p>
-
           {/* Said once, because it is one fact about the parcel rather than
               twenty facts about its contents. See `commonValue`. */}
           {(sharedVendor || sharedNote) && (
@@ -242,10 +224,9 @@ export function Arrivals({
 
           <div className="row-tight arrivals__actions">
             <button className="primary" disabled={busy || chosen.length === 0} onClick={() => void confirm()}>
-              {/* "all" only when it is doing more than the obvious — a one-row
-                  list has no "all" to speak of. The verb is this app's word for
-                  `owned`: `STATUS_LABEL` calls it "On the shelf", and "Mark as
-                  owned" would be a second spelling of one status. */}
+              {/* The verb is this app's word for `owned`: `STATUS_LABEL` calls it
+                  "On the shelf", and "Mark as owned" would be a second spelling
+                  of one status. */}
               {/* ⚠️ The DISABLED state says why, 2026-09-07 (grey-paragraph
                   audit item 77 — "disable the button instead"). The button was
                   already disabled at zero; without this branch it read "Put 0
@@ -255,11 +236,7 @@ export function Arrivals({
                 ? 'Saving…'
                 : chosen.length === 0
                   ? 'Nothing ticked'
-                  : chosen.length === 1
-                    ? 'Put it on the shelf'
-                    : chosen.length === rows.length
-                      ? `Put all ${rows.length} on the shelf`
-                      : `Put ${chosen.length} on the shelf`}
+                  : `Put ${chosen.length} on the shelf`}
             </button>
             {/* Only when it does something. "Tick everything" beside an already
                 full list reports success and changes nothing. */}

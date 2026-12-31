@@ -110,7 +110,7 @@ export function narrowTbrGroups<T extends TbrFoldable>(
 }
 
 /**
- * "Nothing on your list matches that" — said in words, with the query in it.
+ * "No match. Clear the box to see all 40."
  *
  * ⚠️ **It says the list is intact.** An empty result under a search box reads
  * as the list having been emptied if nothing says otherwise, and this list is
@@ -123,15 +123,11 @@ export function narrowTbrGroups<T extends TbrFoldable>(
 export function noTbrMatchSentence(query: string, total: number): string | null {
   const typed = query.trim();
   if (!typed) return null;
-  return (
-    `Nothing on your list matches “${typed}”. All ${total} ` +
-    `${total === 1 ? 'book is' : 'books are'} still there — clear the box to see ` +
-    'them.'
-  );
+  return `No match. Clear the box to see all ${total}.`;
 }
 
 /**
- * "Showing 3 of 40" — how much of the list is on screen while a search is on.
+ * "3 of 40" — how much of the list is on screen while a search is on.
  *
  * ⚠️ **Only while something is typed, and only when it actually narrowed.** A
  * count repeated over an unfiltered list is the kind of label that stops being
@@ -144,5 +140,5 @@ export function tbrSearchCountSentence(
   total: number,
 ): string | null {
   if (!query.trim() || shown === total) return null;
-  return `Showing ${shown} of ${total} ${total === 1 ? 'book' : 'books'} on your list.`;
+  return `${shown} of ${total}`;
 }

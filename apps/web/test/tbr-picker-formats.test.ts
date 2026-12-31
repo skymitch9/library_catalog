@@ -338,10 +338,10 @@ describe('TbrSpinner renders the three checkboxes', () => {
     assert.doesNotMatch(SOURCE, /value="wishlist"/);
   });
 
-  it('says in WORDS what an empty set of boxes means', () => {
-    // ⚠️ Never a dead control: an all-unticked checkbox group with no sentence
+  it('shows what an empty set of boxes means — the Any chip is lit', () => {
+    // ⚠️ Never a dead control: an all-unticked checkbox group with nothing
     // beside it reads as a filter somebody forgot to finish.
-    assert.match(SOURCE, /Any format/);
+    assert.match(SOURCE, /aria-pressed=\{!formatFilterOn\}[\s\S]{0,120}>\s*Any\s*</);
   });
 
   it('filters the rows before candidates exist, so the pool and the pick agree', () => {
