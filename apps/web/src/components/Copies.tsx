@@ -11,6 +11,7 @@ import { describeError } from '../lib/errors.js';
 import { formatLabel } from '../lib/formats.js';
 import { printingLabel } from '../lib/rescans.js';
 import { STATUS_LABEL, arrivedPatch } from '../lib/statuses.js';
+import { ConfirmButton } from './ConfirmButton.js';
 import { type EditionView } from './Editions.js';
 import { EditionPickerPrompt, type NewPrintingDetails } from './RescanPrompt.js';
 
@@ -439,9 +440,13 @@ export function Copies({
                             : (PERSON_PHRASE[c.status]?.asks ?? 'Who has it?')}
                       </button>
                     )}
-                    <button className="chip" disabled={busy === c.id} onClick={() => void remove(c.id)}>
-                      Remove
-                    </button>
+                    {/* Asks first: deleting a copy cannot be undone. */}
+                    <ConfirmButton
+                      label="Remove"
+                      confirmLabel="Really remove?"
+                      disabled={busy === c.id}
+                      onConfirm={() => void remove(c.id)}
+                    />
                   </div>
                 )}
               </div>
