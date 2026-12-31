@@ -1,15 +1,9 @@
 /**
- * What the duplicates view SAYS — the empty state above all.
+ * What the duplicates view SAYS.
  *
- * ## Why the empty state is the test worth writing
- *
- * It is the sentence the owner sees on the day the feature works perfectly,
- * and it is the one place this screen can silently lie. "No duplicates" is
- * indistinguishable from a finder that looked at nothing, filtered itself down
- * to zero rows, or failed and swallowed the error — the silent-wrong-guess the
- * collection page writes notes about everywhere else. Saying *what it looked
- * at* is what turns "none" into evidence, so the count is pinned here rather
- * than left to be noticed missing.
+ * The empty state is two words (owner order 2026-12-31). What keeps "none"
+ * honest is that a FAILED look says something else: `DuplicatesView` draws the
+ * error in its own branch and never this constant.
  *
  * ⚠️ These are pure string functions in `src/lib/` on purpose: this app's tests
  * run under `node:test` with no DOM, so a sentence written inline in JSX is a
@@ -24,7 +18,7 @@ import { UNKNOWN_AUTHOR } from '@lc/core';
 import {
   duplicateAuthorLabel,
   duplicateRowDetail,
-  duplicatesEmptyMessage,
+  NO_DUPLICATES,
   duplicatesSummary,
 } from '../src/lib/duplicates-view.js';
 import type { DuplicateGroupView, DuplicateWork } from '../src/api.js';
@@ -44,20 +38,10 @@ const group = (...works: DuplicateWork[]): DuplicateGroupView => ({
   works,
 });
 
-describe('duplicatesEmptyMessage', () => {
-  it('names how many works were looked at', () => {
-    assert.equal(
-      duplicatesEmptyMessage(1143),
-      'No duplicates found across 1,143 works.',
-    );
-  });
-
-  it('⚠️ says the number even when it is zero — an empty catalog is not a clean one', () => {
-    assert.equal(duplicatesEmptyMessage(0), 'No duplicates found across 0 works.');
-  });
-
-  it('agrees with itself about one', () => {
-    assert.equal(duplicatesEmptyMessage(1), 'No duplicates found across 1 work.');
+describe('NO_DUPLICATES', () => {
+  it('says there are none, and claims nothing about a failure', () => {
+    assert.match(NO_DUPLICATES, /^No duplicates/);
+    assert.doesNotMatch(NO_DUPLICATES, /fail|error|couldn/i);
   });
 });
 
@@ -67,13 +51,13 @@ describe('duplicatesSummary', () => {
       group(work({ id: 1 }), work({ id: 2 }), work({ id: 3 })),
       group(work({ id: 4 }), work({ id: 5 })),
     ];
-    assert.equal(duplicatesSummary(groups), '5 records to look at, in 2 groups.');
+    assert.equal(duplicatesSummary(groups), '2 books entered more than once (5 records)');
   });
 
   it('singular reads as a sentence', () => {
     assert.equal(
       duplicatesSummary([group(work({ id: 1 }), work({ id: 2 }))]),
-      '2 records to look at, in 1 group.',
+      '1 book entered more than once (2 records)',
     );
   });
 });

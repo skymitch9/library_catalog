@@ -29,7 +29,7 @@ import { fetchMyReadingList } from '../lib/tbr.js';
 import {
   duplicateAuthorLabel,
   duplicateRowDetail,
-  duplicatesEmptyMessage,
+  NO_DUPLICATES,
   duplicatesSummary,
 } from '../lib/duplicates-view.js';
 import { BulkActionBar } from '../components/BulkActionBar.js';
@@ -726,16 +726,12 @@ export function CollectionPage({
 
       {/* ⚠️ Said out loud, and only when something actually changed. A read
           state that appeared without explanation reads as the app claiming you
-          asserted something you did not — the same reason the book page prints
-          "Marked read from your audiobook rating" rather than quietly showing a
-          chip. It names where to undo it, because the undo is real: pressing any
-          chip on a book page stamps 'human' and no sweep may touch it again. */}
+          asserted something you did not. Pressing any chip on a book page stamps
+          'human' and no sweep may touch it again. */}
       {readSync && readSync.marked.length > 0 && (
         <p className="muted small">
           Marked {readSync.marked.length}{' '}
-          {readSync.marked.length === 1 ? 'book' : 'books'} read, from{' '}
-          {readSync.considered.toLocaleString()} ratings you have written on the audiobook
-          site. Change any on the book&rsquo;s own page.
+          {readSync.marked.length === 1 ? 'book' : 'books'} read from your audiobook ratings.
         </p>
       )}
 
@@ -859,11 +855,7 @@ export function CollectionPage({
               audiobooks today will not be forever. */}
           <label className="field">
             <span className="field__label">Universe</span>
-            <select
-              value={universe}
-              onChange={(e) => setUniverse(e.target.value)}
-              title="A shared world, across the series in it"
-            >
+            <select value={universe} onChange={(e) => setUniverse(e.target.value)}>
               <option value="">Any universe</option>
               {facets?.universes.map((u) => (
                 <option key={u.name} value={u.name}>
@@ -886,11 +878,7 @@ export function CollectionPage({
               worse than one that currently reads "Physical (0)". */}
           <label className="field">
             <span className="field__label">Format</span>
-            <select
-              value={medium}
-              onChange={(e) => setMedium(e.target.value)}
-              title="Books that have an edition of this kind. A book held both ways is in both."
-            >
+            <select value={medium} onChange={(e) => setMedium(e.target.value)}>
               <option value="">Any format</option>
               {EDITION_MEDIA.map((m) => {
                 const facet = facets?.media.find((f) => f.medium === m);
@@ -963,7 +951,7 @@ export function CollectionPage({
           <label className="field">
             <span className="field__label">Copies</span>
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">Any status — sold hidden</option>
+              <option value="">Any status (not sold)</option>
               {/* ⚠️ Every status, straight off `COPY_STATUSES` — which is what
                   makes "show me what is on the way" a filter that already works
                   rather than a feature. `statusLabel` and not a title-case of
@@ -995,14 +983,10 @@ export function CollectionPage({
               ⚠️ "Cover needed" is NOT "no cover". A stand-in has a URL and is
               still wrong — five books share one Illumicrate marketing
               photograph on purpose — and that is exactly the set this exists to
-              surface. The note under the panel says so in words. */}
+              surface. */}
           <label className="field">
             <span className="field__label">Needs</span>
-            <select
-              value={needs}
-              onChange={(e) => setNeeds(e.target.value)}
-              title="Books whose record is not finished"
-            >
+            <select value={needs} onChange={(e) => setNeeds(e.target.value)}>
               <option value="">Anything</option>
               <option value="cover">
                 Cover needed{facets ? ` (${facets.needs.cover})` : ''}
@@ -1019,7 +1003,7 @@ export function CollectionPage({
           </label>
 
           <label className="field">
-            <span className="field__label">Read</span>
+            <span className="field__label">Read here</span>
             <select value={readState} onChange={(e) => setReadState(e.target.value)}>
               <option value="">Any state</option>
               {READ_STATES.map((s) => (
@@ -1043,7 +1027,8 @@ export function CollectionPage({
               has never written a `'read'` reading-list document (it deletes the
               entry instead), so all 162 in production came from a sibling.
               One dropdown holding both would make "Read" mean whichever store
-              the last person to touch the code had in mind.
+              the last person to touch the code had in mind. The labels "Read
+              here" and "My reading list" carry the difference.
 
               ⚠️ **NOT RENDERED WITHOUT AN ACCOUNT**, and that is the estate rule
               rather than a nicety: a reading list is attributed by uid alone
@@ -1061,11 +1046,10 @@ export function CollectionPage({
               catalogue) once, which is the thing a count here would be for. */}
           {uid && (
             <label className="field">
-              <span className="field__label">My list</span>
+              <span className="field__label">My reading list</span>
               <select
                 value={readingList}
                 onChange={(e) => setReadingList(e.target.value)}
-                title="Books on your own to-read list, shared with the audiobook site"
               >
                 <option value="">Any book</option>
                 {READING_LIST_STATUSES.map((v) => (
@@ -1091,21 +1075,21 @@ export function CollectionPage({
               importing the sibling's class name to hold the sibling's layout
               would be a second idiom for one job. Same placement, this app's
               chrome. */}
-          <label className="row-tight" title="Books that look like the same work recorded twice">
+          <label className="row-tight">
             <input
               type="checkbox"
               checked={duplicates}
               onChange={(e) => setDuplicates(e.target.checked)}
             />
-            <span>Recorded twice</span>
+            <span>Same book entered twice</span>
           </label>
 
-          {/* A SEPARATE control from "Recorded twice": that finds duplicate
+          {/* A SEPARATE control from "Same book entered twice": that finds duplicate
               RECORDS (two rows for one book); this narrows to books you own in
               2+ PHYSICAL copies across editions (owner ask 2026-08-24). Two
               different questions, two checkboxes — folding them together once hid
               the record-finder and narrowed the whole collection by surprise. */}
-          <label className="row-tight" title="Books you own two or more physical copies of, across editions">
+          <label className="row-tight">
             <input
               type="checkbox"
               checked={ownedTwice}
@@ -1151,63 +1135,14 @@ export function CollectionPage({
           {universe && (
             <p className="controls__note">
               <Link to={universePath(universe)} className="chip">
-                See {universe} grouped by series →
+                See by series →
               </Link>
             </p>
           )}
 
-          {/* ⚠️ Written down for the reason the three notes below it are: the
-              wrong guess is silent, and here the wrong guess is the damaging
-              one. Somebody reading "Universe (6)" over a catalog of hundreds
-              will read the other hundreds as unclassified — as a backlog. They
-              are not. A picture book belongs to no shared world, that is the
-              correct answer, and nothing in this app will ever ask anybody to
-              fix it. */}
-          {/* ⚠️ Written down for the reason the three notes below it are: the
-              wrong guess is silent, and this is the guess the sibling catalog
-              would lead a person to make. There, "duplicates" means TWO COPIES;
-              here two copies is an ordinary holding and is never flagged. Said
-              in words, on the screen, rather than left to be discovered from an
-              empty result. */}
-          {duplicates && (
-            <p className="controls__note muted">
-              <b>Recorded twice</b> means the same book is in the catalog as two separate
-              records — usually one typed with its series in the title and one without.
-              Owning two copies of a book is <b>not</b> a duplicate and is never listed
-              here. Nothing is merged for you: open each record and decide.
-            </p>
-          )}
-
-          <p className="controls__note muted">
-            A <b>universe</b> is one world across several series — most books belong to none.
-          </p>
-
-          {/* ⚠️ The one sentence that says which way Format and Type cut. It is
-              written down because the answer is not guessable and the wrong guess
-              is silent: "Physical" here is *has a physical edition*, so the same
-              book on the shelf and on the Kindle is under both, and the two counts
-              add up to more than the collection. The Type boxes are OR-ed — any
-              one ticked box matching is enough — so ticking several widens rather
-              than narrows. Kept visible rather than hidden in a tooltip — a phone
-              has no hover. */}
-          <p className="controls__note muted">
-            <b>Format</b> and <b>Type</b> match a book that <b>has</b> one, not one that has
-            only that — a book held on the shelf and on a screen is under both. Tick more than
-            one Type box and you get the books matching <b>any</b> of them.
-          </p>
-
-          {/* ⚠️ Written down for the reason every note on this panel is: the
-              wrong guess is silent, and here it is that "Read" and "My list →
-              Marked read" are the same thing. They are not, they can disagree
-              for the same book, and both answers are correct — one is what this
-              catalogue records, the other is what a document in the shared store
-              says. */}
-          {uid && (
-            <p className="controls__note muted">
-              <b>My list</b> is shared with the audiobook site; <b>Read</b> is this
-              catalogue&rsquo;s own.
-            </p>
-          )}
+          {/* Four explanatory notes stood here (what "entered twice", a
+              universe, Format/Type and the two read lists mean). Cut 2026-12-31
+              by owner order; the control labels say it. Do not put them back. */}
 
           {/* ⚠️ THE TWO NUMBERS, said once and out loud: how many of the books
               on the list this catalogue actually holds, and how many it does
@@ -1218,21 +1153,13 @@ export function CollectionPage({
               `lib/reading-list-filter.ts` and `docs/info/tbr.md` §10. */}
           {listApplied && readingList && (
             (() => {
-              const note = readingListNote(readingList as ReadingListStatus, {
+              const note = readingListNote({
                 listed: listApplied.listed,
                 matched: listApplied.ids.length,
               });
               return note ? <p className="controls__note muted">{note}</p> : null;
             })()
           )}
-          {/* ⚠️ Same reason as the note above: the wrong guess is silent.
-              "Collector's edition" is one bucket every exclusive, deluxe,
-              premium, signed and leatherbound printing was normalised into —
-              and the shop's own wording is still printed on the book page,
-              unchanged. */}
-          <p className="controls__note muted">
-            In <b>Type</b>, <b>Collector's edition</b> covers every special printing.
-          </p>
         </div>
       )}
 
@@ -1240,16 +1167,9 @@ export function CollectionPage({
           search you are already reading the results of. */}
       {!filtered && page === 0 && (
         <Shelf
-          title="Recently added"
+          title="Recently added in print"
           rows={recent}
           onOpen={onOpen}
-          /* ⚠️ Written down for the reason the filter panel's four notes are:
-             the wrong guess is silent. Somebody who added an ebook and does not
-             see it here would read this strip as broken. Worded and NOT a link
-             — ebooks.heygabi.ai is permission-gated and this app cannot see who
-             holds that grant, so a link here would offer half the household a
-             door that refuses them. */
-          note={<>Physical books only — ebooks are on the ebooks site.</>}
           action={
             <button
               className="link"
@@ -1276,7 +1196,7 @@ export function CollectionPage({
       {ebookOnly === 'hide' && (
         <p className="controls__note muted">
           <button className="link" onClick={() => setEbookOnly('show')}>
-            Show ebooks here too
+            Show ebooks too
           </button>
         </p>
       )}
@@ -1289,11 +1209,11 @@ export function CollectionPage({
           is still a list — see the route's comment. */}
       {duplicates ? (
         dupesError ? (
-          <p className="notice notice--bad">Could not look for duplicates: {dupesError}</p>
+          <p className="notice notice--bad">Couldn&rsquo;t check for duplicates: {dupesError}</p>
         ) : !dupes ? (
           <p className="muted">Looking for duplicates…</p>
         ) : dupes.groups.length === 0 ? (
-          <p className="muted">{duplicatesEmptyMessage(dupes.totalWorks)}</p>
+          <p className="muted">{NO_DUPLICATES}</p>
         ) : (
           <div className="results" aria-label="Duplicate records">
             <p className="muted">{duplicatesSummary(dupes.groups)}</p>
@@ -1318,7 +1238,7 @@ export function CollectionPage({
           </div>
         )
       ) : error ? (
-        <p className="notice notice--bad">Could not load the collection: {error}</p>
+        <p className="notice notice--bad">Couldn&rsquo;t load: {error}</p>
       ) : /* ⚠️ THE THREE WAYS THE READING-LIST FILTER CAN LEAVE THE GRID EMPTY,
              kept apart because the fixes are three different fixes — the estate
              rule that a person never sees a bare refusal, applied to an empty
@@ -1345,7 +1265,7 @@ export function CollectionPage({
                 matched: listApplied.ids.length,
               })
             : null) ??
-            (filtered ? 'Nothing matches that.' : 'Nothing here yet. Add the first book.')}
+            (filtered ? 'Nothing matches that.' : 'No books yet.')}
         </p>
       ) : (
         <div

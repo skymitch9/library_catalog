@@ -28,20 +28,11 @@ export function Shelf({
   rows,
   onOpen,
   action,
-  note,
 }: {
   title: string;
   rows: WorkSummary[];
   onOpen: (id: number) => void;
   action?: React.ReactNode;
-  /**
-   * One line under the heading saying what the strip is showing.
-   *
-   * ⚠️ A prop and not a paragraph beside `<Shelf>` in the page, because this
-   * component returns `null` on an empty strip — a caption rendered outside it
-   * would survive the thing it captions and describe an empty screen.
-   */
-  note?: React.ReactNode;
 }) {
   if (rows.length === 0) return null;
 
@@ -51,15 +42,14 @@ export function Shelf({
         <h2>{title}</h2>
         {action}
       </div>
-      {note && <p className="controls__note muted">{note}</p>}
       <ul className="shelf__strip">
         {rows.map((w) => (
           <li key={w.id}>
             <button className="shelf__item" onClick={() => onOpen(w.id)} aria-label={`Open ${w.title}`}>
               <Cover src={w.coverUrl} title={w.title} authors={w.authors ?? undefined} size="grid" />
               <span className="shelf__title">{w.title}</span>
-              {/* Null byline renders nothing — the book page says "Author not
-                  recorded yet" in words; a strip tile has no room to. */}
+              {/* Null byline renders nothing — the book page says "No author
+                  yet" in words; a strip tile has no room to. */}
               {w.authors && <span className="muted small">{w.authors}</span>}
             </button>
           </li>

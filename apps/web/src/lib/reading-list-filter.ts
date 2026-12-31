@@ -97,32 +97,25 @@ export function notInCatalogue(n: ReadingListNarrowing): number {
   return Math.max(0, n.listed - n.matched);
 }
 
+/** Where the rest of the list lives. Never "missing": nothing was lost. */
+const ELSEWHERE = (k: number): string =>
+  k === 1 ? 'is on the audiobook or ebook site' : 'are on the audiobook or ebook site';
+
 /**
  * The note that sits under the search bar while the filter is on.
  *
  * ⚠️ **It is rendered whether or not the grid is empty**, because the
- * interesting number is true either way: *"showing 12 of the 40 books on your
- * TBR — the other 28 are not in this catalogue"* is the sentence that stops a
- * person counting cards and concluding the list lost books. §10 of
- * `docs/info/tbr.md` measured exactly that misreading.
+ * interesting number is true either way: without it a person counts cards and
+ * concludes the list lost books. §10 of `docs/info/tbr.md` measured exactly
+ * that misreading.
  *
  * `null` when there is nothing worth saying — a list whose every book is here,
  * with the grid showing them. The empty cases are `readingListEmptyMessage`'s.
  */
-export function readingListNote(
-  status: ReadingListStatus,
-  n: ReadingListNarrowing,
-): string | null {
+export function readingListNote(n: ReadingListNarrowing): string | null {
   const missing = notInCatalogue(n);
   if (n.listed === 0 || missing === 0) return null;
-  const label = status === 'tbr' ? 'to-read list' : 'read list';
-  const books = (k: number) => `${k} ${k === 1 ? 'book' : 'books'}`;
-  return (
-    `Showing the ${books(n.matched)} from your ${label} that this catalogue holds. ` +
-    `The other ${missing} ${missing === 1 ? 'is' : 'are'} still on your list — ` +
-    `${missing === 1 ? 'it is' : 'they are'} an audiobook or an ebook the household ` +
-    'holds elsewhere, so there is no copy here to show.'
-  );
+  return `${n.matched} here. ${missing} more ${ELSEWHERE(missing)}.`;
 }
 
 /**
@@ -137,32 +130,18 @@ export function readingListEmptyMessage(
   status: ReadingListStatus,
   n: ReadingListNarrowing,
 ): string | null {
-  const label = status === 'tbr' ? 'to-read list' : 'read list';
 
   if (n.listed === 0) {
-    // ⚠️ The to-read branch was CUT back 2026-09-07 (grey-paragraph audit item
-    // 84 — the THIRD copy of "the same list as the audiobook site's"; the
-    // audit kept exactly one, `pages/TbrPage.tsx`'s header, item 82). The READ
-    // branch is untouched: it was not in the audit, and it is a statement about
-    // the read list rather than a third copy of the to-read one.
-    return status === 'tbr'
-      ? 'Nothing on your to-read list yet.'
-      : 'Nothing marked read on your list yet. Marking a book read on the audiobook ' +
-          'site puts it here — it is the same list.';
+    return status === 'tbr' ? 'Nothing on your to-read list yet.' : 'Nothing marked read yet.';
   }
 
   if (n.matched === 0) {
-    const k = n.listed;
     // The measured case: 53 of Samantha's 358 entries name a book padhard has
     // no row for, and 48 of those are absent from the main instance too. Not a
     // sync failure, and the sentence must not imply one.
-    return (
-      `Your ${label} has ${k} ${k === 1 ? 'book' : 'books'} on it, but ` +
-      `${k === 1 ? 'it is not' : 'none of them are'} in this catalogue — ` +
-      `${k === 1 ? 'it will be' : 'they will be'} an audiobook or an ebook the ` +
-      `household holds elsewhere. ${k === 1 ? 'It is' : 'They are'} still on your ` +
-      'list; there is just no copy here to show. The My TBR screen lists them.'
-    );
+    return n.listed === 1
+      ? `None here. The one on your list ${ELSEWHERE(1)}.`
+      : `None here. All ${n.listed} on your list ${ELSEWHERE(n.listed)}.`;
   }
 
   return null;
@@ -175,13 +154,10 @@ export function readingListEmptyMessage(
  * restored session asynchronously (~340 ms of token refresh measured on the
  * sibling app), so pressing this filter early is an ordinary race — and a
  * reading list is attributed by uid ALONE since the 2026-08-18 account
- * migration, so a missing uid fails CLOSED and every document is rejected. The
- * audiobook site's own filter hit this and says the same thing in the same
- * words; two surfaces, one sentence.
+ * migration, so a missing uid fails CLOSED and every document is rejected.
  */
 export const READING_LIST_NO_ACCOUNT =
-  'Could not confirm which account you are signed in as, so your list cannot be ' +
-  'shown yet. Give the page a moment and try again, or reload it.';
+  'Still signing you in. Reload the page if this stays.';
 
 /**
  * The sentence for a read that did not answer.
@@ -192,8 +168,5 @@ export const READING_LIST_NO_ACCOUNT =
  * wrong: it reads as data loss.
  */
 export function readingListErrorMessage(detail: string): string {
-  return (
-    `Could not load your reading list — ${detail} Your list is safe; this is a ` +
-    'connection problem, not an empty list. Try again.'
-  );
+  return `Couldn't load your list, but it is safe. ${detail}`;
 }

@@ -61,7 +61,7 @@ function truncateAuthors(authors: string, max = 2): string {
 function PreorderMark({ count }: { count: number }) {
   if (!count) return null;
   return (
-    <span className="mark mark--preordered" title="Paid for and still on its way">
+    <span className="mark mark--preordered">
       Pre-ordered
     </span>
   );
@@ -84,16 +84,7 @@ function PreorderMark({ count }: { count: number }) {
 function CoverMark({ work }: { work: WorkSummary }) {
   if (!coverNeeded(work)) return null;
   return (
-    <span
-      className="mark mark--needs"
-      title={
-        work.coverUrl
-          ? 'The image shown is a stand-in, not this book’s own cover'
-          : 'No cover has been found for this book'
-      }
-    >
-      Cover needed
-    </span>
+    <span className="mark mark--needs">Cover needed</span>
   );
 }
 
@@ -113,7 +104,7 @@ function CoverMark({ work }: { work: WorkSummary }) {
 function CopiesMark({ count }: { count: number }) {
   if (count < 2) return null;
   return (
-    <span className="mark mark--copies" title={`${count} copies of this book are on the shelf`}>
+    <span className="mark mark--copies">
       ×{count}
     </span>
   );
@@ -146,12 +137,7 @@ function WatchMark({ count }: { count: number }) {
 function AuthorMark({ authors }: { authors: string | null }) {
   if (authors !== null) return null;
   return (
-    <span
-      className="mark mark--needs"
-      title="Added without an author — add one on the book page to finish the record"
-    >
-      No author
-    </span>
+    <span className="mark mark--needs">No author</span>
   );
 }
 

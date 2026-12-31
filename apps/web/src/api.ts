@@ -1294,8 +1294,7 @@ export const api = {
    * series would hide the half of a pair filed under a different one — which is
    * precisely how the pair got there. The whole catalog, or nothing.
    *
-   * `totalWorks` is what the empty state counts: "No duplicates found across
-   * 1,143 works" says the finder ran, which a bare "none" does not.
+   * `totalWorks` is how many the finder looked at. Not drawn on screen.
    */
   duplicates: () => request<DuplicatesResponse>('/api/collection/duplicates'),
 

@@ -12,35 +12,19 @@ import { UNKNOWN_AUTHOR } from '@lc/core';
 import type { DuplicateGroupView, DuplicateWork } from '../api.js';
 
 /**
- * "No duplicates found across 1,143 works."
+ * What a clean finder says.
  *
- * ⚠️ **The number is the whole point of the sentence.** A bare "no duplicates"
- * is indistinguishable from a finder that ran over nothing, silently filtered
- * itself to zero rows, or failed and swallowed the error — the silent-wrong-
- * guess this page writes notes about everywhere else. Saying what it looked at
- * makes "none" evidence rather than an absence.
- *
- * Localised like every other count on this page (`Stat` uses `toLocaleString`),
- * so a four-figure catalog reads as 1,143 and not 1143.
+ * ⚠️ Shown ONLY on an answered request with zero groups. A failed one renders
+ * its own error line in `CollectionPage`, so "none" never covers a failure.
  */
-export function duplicatesEmptyMessage(totalWorks: number): string {
-  return `No duplicates found across ${totalWorks.toLocaleString()} work${
-    totalWorks === 1 ? '' : 's'
-  }.`;
-}
+export const NO_DUPLICATES = 'No duplicates.';
 
-/**
- * "3 books recorded twice, in 2 groups" — the header above the list.
- *
- * Says both numbers because they answer different questions: how much there is
- * to fix, and how many decisions that is. A group of three is one decision.
- */
+/** "2 books entered more than once (5 records)" — the header above the list. */
 export function duplicatesSummary(groups: readonly DuplicateGroupView[]): string {
   const works = groups.reduce((n, g) => n + g.works.length, 0);
-  return (
-    `${works.toLocaleString()} record${works === 1 ? '' : 's'} to look at, ` +
-    `in ${groups.length.toLocaleString()} group${groups.length === 1 ? '' : 's'}.`
-  );
+  return `${groups.length.toLocaleString()} ${
+    groups.length === 1 ? 'book' : 'books'
+  } entered more than once (${works.toLocaleString()} records)`;
 }
 
 /**

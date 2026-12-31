@@ -73,29 +73,29 @@ describe('notInCatalogue', () => {
 
 describe('readingListNote — the two numbers, said out loud', () => {
   it('names both figures when some of the list is elsewhere', () => {
-    const note = readingListNote('tbr', { listed: 40, matched: 12 });
+    const note = readingListNote({ listed: 40, matched: 12 });
     assert.ok(note);
-    assert.match(note, /12 books/);
-    assert.match(note, /other 28/);
+    assert.match(note, /12 here/);
+    assert.match(note, /28 more are/);
   });
 
   it('says nothing when the whole list is in this catalogue', () => {
-    assert.equal(readingListNote('tbr', { listed: 12, matched: 12 }), null);
+    assert.equal(readingListNote({ listed: 12, matched: 12 }), null);
   });
 
   it('says nothing for an empty list — that is the empty message’s job', () => {
-    assert.equal(readingListNote('read', { listed: 0, matched: 0 }), null);
+    assert.equal(readingListNote({ listed: 0, matched: 0 }), null);
   });
 
   it('reads singularly for one book', () => {
-    const note = readingListNote('read', { listed: 2, matched: 1 });
+    const note = readingListNote({ listed: 2, matched: 1 });
     assert.ok(note);
-    assert.match(note, /1 book\b/);
-    assert.match(note, /other 1 is/);
+    assert.match(note, /1 here/);
+    assert.match(note, /1 more is/);
   });
 
   it('⚠️ never says failed, missing or not synced', () => {
-    const note = readingListNote('tbr', { listed: 358, matched: 305 });
+    const note = readingListNote({ listed: 358, matched: 305 });
     assert.ok(note);
     for (const word of [/fail/i, /missing/i, /sync/i, /lost/i]) {
       assert.doesNotMatch(note, word);
@@ -128,9 +128,8 @@ describe('readingListEmptyMessage — which of the causes it was', () => {
     // The measured case: 53 of Samantha's 358 to-read entries.
     const msg = readingListEmptyMessage('tbr', { listed: 53, matched: 0 });
     assert.ok(msg);
-    assert.match(msg, /53 books/);
-    assert.match(msg, /none of them are in this catalogue/);
-    assert.match(msg, /still on your list/);
+    assert.match(msg, /None here/);
+    assert.match(msg, /All 53 on your list are on the audiobook or ebook site/);
   });
 
   it('⚠️ and never blames a sync for it', () => {
@@ -144,8 +143,7 @@ describe('readingListEmptyMessage — which of the causes it was', () => {
   it('reads singularly for one book', () => {
     const msg = readingListEmptyMessage('tbr', { listed: 1, matched: 0 });
     assert.ok(msg);
-    assert.match(msg, /1 book\b/);
-    assert.match(msg, /it is not in this catalogue/);
+    assert.match(msg, /one on your list is on/);
   });
 
   it('⚠️ answers null when the list DID match and something else excluded them', () => {
@@ -157,15 +155,15 @@ describe('readingListEmptyMessage — which of the causes it was', () => {
 
 describe('the two sentences that are NOT about an empty list', () => {
   it('⚠️ the no-account sentence never says the list is empty', () => {
-    assert.match(READING_LIST_NO_ACCOUNT, /account/i);
+    assert.match(READING_LIST_NO_ACCOUNT, /signing you in/i);
     assert.match(READING_LIST_NO_ACCOUNT, /reload|try again/i);
     assert.doesNotMatch(READING_LIST_NO_ACCOUNT, /empty|no books|nothing on/i);
   });
 
   it('⚠️ AN OUTAGE IS NOT AN EMPTY LIST — the most expensive one to mislabel', () => {
     const msg = readingListErrorMessage('the server did not answer.');
-    assert.match(msg, /connection problem/i);
-    assert.match(msg, /your list is safe/i);
+    assert.match(msg, /couldn't load/i);
+    assert.match(msg, /it is safe/i);
     // ⚠️ It may mention emptiness only to DENY it. What is forbidden is the
     // shapes that ASSERT it — those are what read as data loss.
     assert.doesNotMatch(msg, /your list is empty|you have nothing|no books on/i);
