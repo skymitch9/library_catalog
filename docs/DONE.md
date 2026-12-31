@@ -1,5 +1,11 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-31 15:33 Phoenix — "Remove" on a copy asks first (moved from the text-cut bug list)
+
+Owner: "Yes" to fixing the three bugs picked from the text cut. `Copies.tsx` called the delete on one tap. It now uses the two-step `ConfirmButton`, moved out of `Editions.tsx` into its own file because it has a second caller. Pinned by `apps/web/test/remove-copy-asks.test.ts`.
+- **Deployed** from `a8cac01`: main `701c8683`, padhard `f118a0f5`, bamie `d67a3cc6`.
+- **Checked live on main:** Remove, then "Really remove?" and Cancel; no delete was sent. The wishlist's "Off the list" was left as it is.
+
 ## ✅ 2026-12-31 15:19 Phoenix — text cut live on all three libraries (moved from TODO)
 
 Owner's order: "Gut all of it unless it's 100% needed for a weird situation", then "All your picks" to the 22 exceptions. The wording is cut on every page, the server's own sentences are shortened, and prices moved onto the paid buttons. Pins: `apps/web/test/text-cut-decisions.test.ts`. No migration.

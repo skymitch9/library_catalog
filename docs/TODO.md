@@ -58,7 +58,7 @@
 
 ## ☐ 2026-12-31 — bugs found by the text cut (listed, not fixed; the owner has not picked any)
 
-- ☐ Bugs seen while cutting and left alone: "Request content warnings" on the book page does nothing; the "Known covers" button in the edit box's cover request does nothing; "Remove" on a copy deletes on one tap; no screen can move a copy to another book; GABI writes and spends with no confirm step, although a confirm card exists in the code; GABI has no "new chat" button; the server's "GABI is off" sentence never reaches the screen; on the Missing page a refused or failed lookup request shows its error for a moment and then loses it, because the page reloads the list and clears it.
+- ☐ Bugs seen while cutting and left alone: "Request content warnings" on the book page does nothing; the "Known covers" button in the edit box's cover request does nothing; "Remove" on a COVER deletes on one tap (the copy one was fixed 2026-12-31); no screen can move a copy to another book; GABI writes and spends with no confirm step, although a confirm card exists in the code; GABI has no "new chat" button; the server's "GABI is off" sentence never reaches the screen; on the Missing page a refused or failed lookup request shows its error for a moment and then loses it, because the page reloads the list and clears it.
 
 ## ☐ 2026-12-19 11:2x Phoenix — `d1.query()` returns `[]` when the SQL fails (silent failure, found by accident)
 
