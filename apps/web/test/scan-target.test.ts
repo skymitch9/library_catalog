@@ -41,7 +41,6 @@ import {
   isScanTarget,
   loadScanTarget,
   saveScanTarget,
-  targetSentence,
 } from '../src/lib/scan-target.js';
 
 /**
@@ -133,12 +132,6 @@ describe('what the screen says', () => {
     // would name a write it no longer performs.
     assert.equal(addActionLabel('wishlist'), 'Add to wishlist');
     assert.equal(addActionLabel('wishlist', true), 'Add to wishlist');
-  });
-
-  it('says where books will land, in the subject the tab is about', () => {
-    assert.equal(targetSentence('shelf'), 'Scanned books go on your shelf.');
-    assert.match(targetSentence('wishlist'), /^Scanned books go on your wishlist/);
-    assert.match(targetSentence('wishlist', 'Books you add'), /^Books you add go on your wishlist/);
   });
 });
 

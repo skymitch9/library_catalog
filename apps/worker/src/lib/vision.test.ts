@@ -32,10 +32,6 @@ import {
 /**
  * Wording owned by the OTHER three refusal causes. Any of these in a scan-
  * outage message means the outage is wearing a permission's clothes.
- *
- * ⚠️ Note what is NOT banned: the word "permission" on its own. The message is
- * required to contain it, in the disclaimer — "not a permission problem" — so a
- * blanket ban would forbid the very sentence that fixes the bug.
  */
 const PERMISSION_SHAPED =
   /ask an owner|ask an admin|ask your|your role does not|do not have permission|don't have permission|not allowed to|couldn'?t check your access|could not check your access|waiting to be approved|awaiting approval|sign in again|no longer has access|request access|grant (it|you|access)/i;
@@ -45,25 +41,11 @@ function assertOutageNotRefusal(message: string) {
   assert.ok(!message.includes('[object Object]'), 'must be words');
   assert.ok(!/^\d+$/.test(message.trim()), 'must never be a bare status');
 
-  // What happened.
-  assert.match(
-    message,
-    /unavailable|not available|not configured/i,
-    `must say the SERVICE is unavailable — got: ${message}`,
-  );
-  // What it needs, and who does it.
-  assert.match(message, /ANTHROPIC_API_KEY|API key/i, `must name the key — got: ${message}`);
-  assert.match(
-    message,
-    /operator|secrets:push/i,
-    `must say an OPERATOR fixes it, not the person reading — got: ${message}`,
-  );
-  // That it is not about the person asking.
-  assert.match(
-    message,
-    /not a permission problem/i,
-    `must say outright that it is not a permission problem — got: ${message}`,
-  );
+  // What happened: the service, not the person.
+  assert.match(message, /isn't set up|is down/i, `must say the SERVICE is the problem — got: ${message}`);
+  // What it needs, and who does it — without the secret's name or a command.
+  assert.match(message, /admin must (add|fix) the AI key/i, `must name the fix — got: ${message}`);
+  assert.doesNotMatch(message, /ANTHROPIC|secrets:push|\.dev\.vars/, `developer wording — got: ${message}`);
   // And none of the other three causes' vocabulary.
   assert.doesNotMatch(
     message,
@@ -73,15 +55,15 @@ function assertOutageNotRefusal(message: string) {
 }
 
 describe('scan 503 wording — an outage, not a permission problem', () => {
-  it('SCAN_UNAVAILABLE_MESSAGE says what happened, what it needs, and that it is not you', () => {
+  it('SCAN_UNAVAILABLE_MESSAGE says what happened and what it needs', () => {
     assertOutageNotRefusal(SCAN_UNAVAILABLE_MESSAGE);
   });
 
-  it('SCAN_KEY_REJECTED_MESSAGE does the same, and also clears the photo', () => {
+  it('SCAN_KEY_REJECTED_MESSAGE does the same, and does not blame the photo', () => {
     assertOutageNotRefusal(SCAN_KEY_REJECTED_MESSAGE);
     // The older half of this rule: a rejected key once surfaced as "could not
     // read that photo", which sent someone to check their lighting.
-    assert.match(SCAN_KEY_REJECTED_MESSAGE, /not a problem with your photo/i);
+    assert.doesNotMatch(SCAN_KEY_REJECTED_MESSAGE, /your photo|that photo|closer|light/i);
   });
 
   it('the two messages are distinct — a missing key and a stale key have different fixes', () => {

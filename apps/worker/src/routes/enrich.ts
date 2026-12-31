@@ -143,9 +143,7 @@ export const enrichRoutes = new Hono<AppBindings>().get(
       // that is normal.
       note:
         scored.length === 0
-          ? authorAliases.length + titleAliases.length > 0
-            ? 'Open Library has nothing matching, under this book’s own name or the other names recorded for it.'
-            : 'Open Library has nothing matching. About half this library is not in it — mostly Kindle Unlimited and Audible-native titles. Fill it in by hand. If it is filed elsewhere under a pen name or another title, add that under “Also known as” and try again.'
+          ? 'Not in Open Library. Fill it in by hand.'
           : null,
     });
   },

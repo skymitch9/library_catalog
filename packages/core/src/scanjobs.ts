@@ -105,9 +105,7 @@ export interface ScanOverlap {
  *
  * ⚠️ One sentence, no verdict. The owner's position all session has been *tell
  * me, then let me decide* — they own volume 1 **and** the omnibus deliberately
- * in some cases — so this names the book and stops. It is the same shape as the
- * duplicate prompt's "Scanned again — add a second owned copy if you have two,
- * or leave it", because it raises the same prompt for a second reason.
+ * in some cases — so this names the book and stops.
  *
  * Lives here rather than in the component so the wording and the rule that
  * produces it cannot drift apart, exactly as `gapEvidenceLabel` does for the
@@ -125,10 +123,10 @@ export function overlapSentence(overlaps: readonly ScanOverlap[]): string | null
 
   const parts: string[] = [];
   if (inside.length > 0) {
-    parts.push(`You already own this inside ${names(inside)}.`);
+    parts.push(`You own this inside ${names(inside)}.`);
   }
   if (holds.length > 0) {
-    parts.push(`This collects ${names(holds)}, which you already own.`);
+    parts.push(`Contains ${names(holds)}, which you own.`);
   }
   return parts.join(' ');
 }

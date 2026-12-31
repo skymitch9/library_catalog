@@ -65,6 +65,6 @@ export function wantIn(copies: readonly { status: string }[]): { status: string 
  */
 export function wantSentence(want: ExistingWant): string {
   return want.status === 'preordered'
-    ? 'Already pre-ordered — this one is bought and on its way.'
+    ? 'Already pre-ordered.'
     : 'Already on your wishlist.';
 }

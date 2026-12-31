@@ -253,33 +253,22 @@ export async function saveTypedWork(
 /**
  * The person-facing sentence for one problem.
  *
- * Every one of them says the same three things the estate's refusal rule asks
- * for — what happened, what it cost, and what to do next — and every one of
- * them leads with the fact that the book **is** in the catalog, because that is
- * the thing somebody about to press Save a second time needs to know first.
+ * Every one leads with the fact that the book **is** in the catalog, because
+ * that is what stops somebody saving it a second time, and ends with where to
+ * put the missing part right.
  */
 export function typedAddProblemSentence(problem: TypedAddProblem): string {
   switch (problem.kind) {
     case 'isbn-not-an-isbn':
-      return (
-        `The book was added, but “${problem.typed}” is not an ISBN — ` +
-        (problem.reason === 'price_addon'
-          ? 'that is the short price code beside the barcode. '
-          : problem.reason === 'not_bookland'
-            ? 'that is a product code, not a book number. '
-            : 'the check digit does not match, so a digit is wrong somewhere. ') +
-        'Nothing was recorded for it. Add it from the book page once you have the number off the back of the book.'
-      );
+      return 'Book added. That ISBN is wrong; fix it on the book page.';
     case 'isbn-not-recorded':
-      return `The book was added, but its ISBN was not recorded — ${problem.detail} Add it from the book page.`;
+      return 'Book added, but not the ISBN. Add it on the book page.';
     case 'edition-not-recorded':
-      return `The book was added, but no edition (its format and printing) was recorded — ${problem.detail} Add one from the Editions panel on the book page.`;
+      return 'Book added, but not the printing. Add it on the book page.';
     case 'copy-not-recorded':
-      return (
-        `The book was added, but ${problem.intent === 'owned' ? 'your copy was not recorded, so it is catalogued and not owned' : 'it was not put on the wishlist'} — ` +
-        `${problem.detail} ⚠️ Do not press Save again — that would add the book a second time. ` +
-        `Open the book page and add ${problem.intent === 'owned' ? 'the copy' : 'the want'} there.`
-      );
+      return problem.intent === 'owned'
+        ? 'Book added, but not your copy. Add it on the book page.'
+        : 'Book added, but not to your wishlist. Add it on the book page.';
   }
 }
 

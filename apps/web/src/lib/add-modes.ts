@@ -47,12 +47,6 @@ export type AddModeGlyph = 'barcode' | 'photo' | 'type';
 export interface AddModeSpec {
   id: AddMode;
   label: string;
-  /**
-   * The one line under the label. ⚠️ Not decoration: a tab with no blurb makes
-   * the reader open it to find out what it does, which on a phone is the
-   * expensive way to answer a question.
-   */
-  blurb: string;
   glyph: AddModeGlyph;
   /** It spends money to run. Two of the four do; `/add` hides those. */
   costs?: true;
@@ -82,14 +76,12 @@ export const ADD_MODE_SPECS: readonly AddModeSpec[] = [
     id: 'scan',
     label: 'Barcode',
     glyph: 'barcode',
-    blurb: 'Exact, free, and keeps scanning. Best when the book has one.',
     capability: 'scanBarcode',
   },
   {
     id: 'photo',
     label: 'Shelf photo',
     glyph: 'photo',
-    blurb: 'Reads every spine at once. Best for bulk.',
     costs: true,
     capability: 'scanPhoto',
   },
@@ -97,7 +89,6 @@ export const ADD_MODE_SPECS: readonly AddModeSpec[] = [
     id: 'single',
     label: 'One book',
     glyph: 'photo',
-    blurb: 'Reads the title off a single cover.',
     costs: true,
     capability: 'scanPhoto',
   },
@@ -105,13 +96,6 @@ export const ADD_MODE_SPECS: readonly AddModeSpec[] = [
     id: 'type',
     label: 'Type a title',
     glyph: 'type',
-    // ⚠️ Was "Looks the rest up as you type." There is no title-search endpoint
-    // and no as-you-type request — verified in a browser: typing a title
-    // produced no suggestions and no network call. The tab offers an ISBN
-    // lookup button and free-text fields, which the old blurb both overstated
-    // and contradicted (it promised "no code" and then the only lookup was by
-    // code).
-    blurb: 'No code, no book to hand. Type what you know and save it.',
     capability: null,
   },
 ];
@@ -152,7 +136,7 @@ export const WISHLIST_ADD_MODES: readonly AddMode[] = ['type', 'scan', 'single']
 /** The words for a capability, as a person would say it. */
 const CAPABILITY_WORDS: Record<string, string> = {
   scanBarcode: 'the Scan permission',
-  scanPhoto: 'the Photo scan permission, which costs money to run',
+  scanPhoto: 'photo scanning',
 };
 
 /**
@@ -177,7 +161,7 @@ export function blockedAddModes(
     if (!spec.capability || capabilities.includes(spec.capability)) continue;
     blocked[id] = `${spec.label} needs ${
       CAPABILITY_WORDS[spec.capability] ?? `the ${spec.capability} permission`
-    } — ask an owner or admin here to grant it.`;
+    }. Ask an owner.`;
   }
   return blocked;
 }

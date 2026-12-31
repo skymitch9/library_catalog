@@ -366,16 +366,14 @@ async function resolveBarcode(env: Env, position: number, code: string): Promise
         ...line,
         code: classified.raw,
         state: 'skipped',
-        detail: 'That is the five-digit price code printed beside the barcode. Use the longer one.',
+        detail: "That's the price code. Scan the longer barcode.",
       };
     }
     return {
       ...line,
       code: classified.raw,
       state: 'unresolvable',
-      detail:
-        'Not an ISBN — a shop barcode or a SKU, which nothing indexes. Type the title and ' +
-        'author in and it can still be added.',
+      detail: 'Not a book barcode. Type the title and author.',
     };
   }
 
@@ -388,7 +386,7 @@ async function resolveBarcode(env: Env, position: number, code: string): Promise
       ...line,
       code: classified.asin,
       state: 'unresolvable',
-      detail: 'Kindle ASIN — no free database indexes these.',
+      detail: 'Kindle code. Type the title and author.',
     };
   }
 
@@ -433,10 +431,7 @@ async function resolveBarcode(env: Env, position: number, code: string): Promise
         ...withCode,
         state: 'not_found',
         lookedUp: true,
-        detail:
-          'That barcode answered with a series-level record — several printings under one ' +
-          'title, which one scan must never become. Type the exact title and author in, ' +
-          'and it can still be added with this ISBN.',
+        detail: 'That matches a whole series. Type the exact title.',
       };
     }
     return {
@@ -452,9 +447,7 @@ async function resolveBarcode(env: Env, position: number, code: string): Promise
        * corner of this house, so this is a common row, not an edge case. The
        * ISBN stays on the line and reaches the edition when it is added.
        */
-      detail:
-        'Nothing found for that ISBN — board books and picture books often are not indexed. ' +
-        'Type the title and author in, and it can still be added.',
+      detail: 'Not found. Type the title and author.',
     };
   }
   // Searched by ISBN, so there is nothing to score a title against: the code is
@@ -513,6 +506,8 @@ async function overlapsFor(
   return index.get(workId) ?? [];
 }
 
+const SERIES_NAME_ONLY = 'Only the series name was read. Check the volume.';
+
 /**
  * Tier 2 of the bare-series-name rule — review-only, never silent, never a
  * refusal (`catalog-platform/docs/info/matching-thresholds.md` §6).
@@ -535,11 +530,10 @@ async function overlapsFor(
 function warnBareSeries(line: ScanLine, seriesKeys: ReadonlySet<string>): ScanLine {
   if (line.state !== 'found' || !line.resolvedTitle) return line;
   if (!isBareSeriesTitle(line.resolvedTitle, seriesKeys)) return line;
-  const warning =
-    'That title is a bare series name in this catalog, with no volume number. The database ' +
-    'may have answered for the whole series rather than this book — check which volume this ' +
-    'is (or that it really is titled with the series name) before adding.';
-  return { ...line, detail: line.detail ? `${warning} ${line.detail}` : warning };
+  return {
+    ...line,
+    detail: line.detail ? `${SERIES_NAME_ONLY} ${line.detail}` : SERIES_NAME_ONLY,
+  };
 }
 
 /**
@@ -598,7 +592,7 @@ async function lookupLine(line: ScanLine, query: string): Promise<ScanLine> {
        * Library did not answer" is not an answer at all, so the line stays
        * eligible and the next pass — or the Retry button — picks it up.
        */
-      detail: `Open Library did not answer: ${describeError(err)}`,
+      detail: "Open Library didn't answer. Try again.",
     };
   }
 
@@ -643,8 +637,8 @@ async function lookupLine(line: ScanLine, query: string): Promise<ScanLine> {
         lookedUp: true,
         detail:
           candidates.length > 0
-            ? 'Open Library answered, but with a different author. Nothing here matches.'
-            : 'Open Library has nothing under that title. About half this library is not in it.',
+            ? 'Found the title, but a different author.'
+            : 'Not in Open Library.',
         relookedUpAs: corrected ? query : null,
       };
 }
@@ -1163,7 +1157,7 @@ async function readPhoto(c: any, kind: 'shelf' | 'cover') {
   const parsed = photoSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json(badRequest(parsed.error.issues), 400);
   if (tooLarge(parsed.data.data)) {
-    return c.json(badRequest('That photo is too large. Downscale it before sending.'), 413);
+    return c.json(badRequest('Photo too big. Use a smaller one.'), 413);
   }
 
   /*
@@ -1290,10 +1284,9 @@ async function readPhoto(c: any, kind: 'shelf' | 'cover') {
         // carrying that name, but the spine alone cannot say which volume is
         // on the shelf (tier 2 of the bare-series-name rule — review-only).
         detail: isBareSeriesTitle(book.text, seriesKeys)
-          ? 'The spine read as a bare series name — this matched one work, but it may be a ' +
-            'different volume of the same series. Check this one.'
+          ? SERIES_NAME_ONLY
           : match.authorSimilarity === null && match.via !== 'exact'
-            ? 'Matched on the title alone — the spine showed no author. Check this one.'
+            ? 'No author on the spine. Check it.'
             : null,
       };
     }
@@ -1325,7 +1318,7 @@ async function readPhoto(c: any, kind: 'shelf' | 'cover') {
     lines,
     status: pending ? 'enriching' : 'review',
     error: reading.unreadable
-      ? 'The model could not read that photograph. Try again with more light, or closer.'
+      ? "Couldn't read it. Try closer, with more light."
       : null,
   });
   if (pending) c.executionCtx.waitUntil(runLookupPass(c.env, job.id));

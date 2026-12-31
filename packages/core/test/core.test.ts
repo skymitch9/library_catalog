@@ -3264,14 +3264,14 @@ describe('overlap — you already own this, inside something else', () => {
       overlapSentence([
         { workId: 103, title: 'The Divine Dungeon Complete Series', direction: 'inside' },
       ]),
-      'You already own this inside The Divine Dungeon Complete Series.',
+      'You own this inside The Divine Dungeon Complete Series.',
     );
   });
 
   it('⚠️ scanning the omnibus of a volume we hold reads the other way', () => {
     assert.equal(
       overlapSentence([{ workId: 24, title: 'Dungeon Born', direction: 'holds' }]),
-      'This collects Dungeon Born, which you already own.',
+      'Contains Dungeon Born, which you own.',
     );
   });
 
@@ -3281,7 +3281,7 @@ describe('overlap — you already own this, inside something else', () => {
         { workId: 24, title: 'Dungeon Born', direction: 'holds' },
         { workId: 25, title: 'Dungeon Madness', direction: 'holds' },
       ]),
-      'This collects Dungeon Born and Dungeon Madness, which you already own.',
+      'Contains Dungeon Born and Dungeon Madness, which you own.',
     );
   });
 
@@ -3292,8 +3292,8 @@ describe('overlap — you already own this, inside something else', () => {
     ]);
     assert.equal(
       said,
-      'You already own this inside The Complete Series. ' +
-        'This collects Dungeon Born, which you already own.',
+      'You own this inside The Complete Series. ' +
+        'Contains Dungeon Born, which you own.',
     );
   });
 });

@@ -39,6 +39,21 @@ describe('the sentences the owner kept', () => {
   });
 });
 
+describe('add books — the price is on the button and the way out is a button', () => {
+  it('15 — a spine or barcode that only gave a series name says to check the volume', () => {
+    has('apps/worker/src/routes/scan-jobs.ts', /Only the series name was read\. Check the volume\./);
+  });
+
+  it('every control that sends a photo carries the price', () => {
+    has('apps/web/src/components/AddBookPanel.tsx', /Pick a photo · \{PHOTO_PRICE\}/);
+    has('apps/web/src/components/AddBookPanel.tsx', /Read this shelf'\} · \$\{PHOTO_PRICE\}/);
+  });
+
+  it('a half-saved typed book offers the book, not a dead "Done"', () => {
+    has('apps/web/src/components/AddWork.tsx', /navigate\(workPath\(partial\.workId\)\)\}>\s*Open the book/);
+  });
+});
+
 describe('a paid action that is switched off says so', () => {
   it('names the switch and who can turn it on, and blames neither role nor outage', () => {
     assert.equal(BILLING_DENIED, 'Switched off here. Ask the owner to turn it on.');

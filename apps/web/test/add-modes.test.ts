@@ -66,13 +66,13 @@ describe('the tab catalogue', () => {
     }
   });
 
-  it('gives every tab a label and a one-line blurb', () => {
-    // A tab with no blurb makes the reader open it to find out what it does,
-    // which on a phone is the expensive way to answer a question.
+  it('gives every tab a label that stands on its own', () => {
+    // No line underneath since the 2026-12-31 text cut, so two tabs may never
+    // read the same.
     for (const spec of ADD_MODE_SPECS) {
       assert.ok(spec.label.length > 0, `${spec.id}: no label`);
-      assert.ok(spec.blurb.length > 0, `${spec.id}: no blurb`);
     }
+    assert.equal(new Set(ADD_MODE_SPECS.map((m) => m.label)).size, ADD_MODE_SPECS.length);
   });
 
   it('refuses an id that is not in the table', () => {
@@ -141,11 +141,8 @@ describe('blockedAddModes — the refusals, in words', () => {
     // What happened / what it needs / how to get it — the estate rule, and the
     // same shape the Shelf|Wishlist switch's refusal uses.
     assert.match(blocked.scan ?? '', /^Barcode needs the Scan permission/);
-    assert.match(blocked.scan ?? '', /ask an owner or admin here to grant it\.$/);
-    assert.match(blocked.single ?? '', /^One book needs the Photo scan permission/);
-    // The paid tab says so, because "why can't I" and "why would I" are
-    // different questions and this one answers both.
-    assert.match(blocked.single ?? '', /costs money to run/);
+    assert.match(blocked.scan ?? '', /Ask an owner\.$/);
+    assert.match(blocked.single ?? '', /^One book needs photo scanning/);
   });
 
   it('only reports on the tabs it was asked about', () => {

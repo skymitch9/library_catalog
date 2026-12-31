@@ -1,6 +1,5 @@
 import type { Me } from '../api.js';
 import { WISHLIST_ADD_MODES, blockedAddModes } from '../lib/add-modes.js';
-import { targetSentence } from '../lib/scan-target.js';
 import { AddBookPanel } from './AddBookPanel.js';
 
 /**
@@ -87,9 +86,6 @@ export function WishlistAdd({
         /* ⚠️ No `onNav`. This is a panel on a page, not a route: rewriting the
            URL here would point `/wishlist` at `/add`'s query string and a
            reload would land somewhere else entirely. */
-        underTabs={() => (
-          <p className="muted small">{targetSentence('wishlist', 'Books you add here')}</p>
-        )}
         onAdded={(from) => {
           onAdded();
           /*

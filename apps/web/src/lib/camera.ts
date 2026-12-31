@@ -41,6 +41,9 @@ export function cameraPlausible(): boolean {
   return window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === 'function';
 }
 
+/** One line for every way a photo can fail to decode: the way out is the same. */
+const PHOTO_FAILED = "Couldn't use that photo. Take another.";
+
 function explain(err: unknown): CameraError {
   const name = (err as { name?: string })?.name ?? '';
   switch (name) {
@@ -48,19 +51,16 @@ function explain(err: unknown): CameraError {
     case 'SecurityError':
       return new CameraError(
         'denied',
-        'Camera access was blocked. Allow it in Safari settings, then try again.',
+        'Allow the camera in your browser, then try again.',
       );
     case 'NotFoundError':
     case 'OverconstrainedError':
-      return new CameraError('no-camera', 'No rear camera was available on this device.');
+      return new CameraError('no-camera', 'No camera. Pick a photo.');
     case 'NotReadableError':
     case 'AbortError':
-      return new CameraError(
-        'in-use',
-        'The camera is busy. Close other apps or tabs using it, then try again.',
-      );
+      return new CameraError('in-use', 'Another app is using the camera.');
     default:
-      return new CameraError('unknown', `Could not start the camera: ${String(err)}`);
+      return new CameraError('unknown', "Couldn't start the camera.");
   }
 }
 
@@ -73,13 +73,10 @@ function explain(err: unknown): CameraError {
  */
 export async function openRearCamera(): Promise<MediaStream> {
   if (!window.isSecureContext) {
-    throw new CameraError(
-      'insecure-context',
-      'The camera needs a secure (https) connection. Open the deployed site rather than a local address.',
-    );
+    throw new CameraError('insecure-context', 'Camera needs https. Type it or pick a photo.');
   }
   if (typeof navigator.mediaDevices?.getUserMedia !== 'function') {
-    throw new CameraError('unsupported', 'This browser does not support camera capture.');
+    throw new CameraError('unsupported', "This browser can't use the camera.");
   }
 
   const wide = { width: { ideal: 1920 }, height: { ideal: 1080 } };
@@ -147,25 +144,25 @@ export async function captureFrame(
 ): Promise<CapturedPhoto> {
   const sw = video.videoWidth;
   const sh = video.videoHeight;
-  if (!sw || !sh) throw new CameraError('unknown', 'The camera has not produced a frame yet.');
+  if (!sw || !sh) throw new CameraError('unknown', 'The camera is not ready.');
 
   const { w, h } = fit(sw, sh, longEdge);
   if (w * h > IOS_MAX_CANVAS_AREA) {
-    throw new CameraError('unknown', 'That frame is too large to process on this device.');
+    throw new CameraError('unknown', PHOTO_FAILED);
   }
 
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new CameraError('unknown', 'Could not get a drawing context.');
+  if (!ctx) throw new CameraError('unknown', PHOTO_FAILED);
 
   try {
     ctx.drawImage(video, 0, 0, w, h);
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY),
     );
-    if (!blob) throw new CameraError('unknown', 'Could not encode the photo.');
+    if (!blob) throw new CameraError('unknown', PHOTO_FAILED);
     return {
       data: await toBase64(blob),
       mediaType: 'image/jpeg',
@@ -230,7 +227,7 @@ async function fileToPhotoViaBitmap(file: File, longEdge: number): Promise<Captu
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     bitmap.close();
-    throw new CameraError('unknown', 'Could not get a drawing context.');
+    throw new CameraError('unknown', PHOTO_FAILED);
   }
 
   try {
@@ -238,7 +235,7 @@ async function fileToPhotoViaBitmap(file: File, longEdge: number): Promise<Captu
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY),
     );
-    if (!blob) throw new CameraError('unknown', 'Could not encode the photo.');
+    if (!blob) throw new CameraError('unknown', PHOTO_FAILED);
     return {
       data: await toBase64(blob),
       mediaType: 'image/jpeg',
@@ -272,31 +269,28 @@ async function fileToPhotoViaImage(file: File, longEdge: number): Promise<Captur
       img.onload = () => resolve();
       img.onerror = () =>
         reject(
-          new CameraError(
-            'unknown',
-            'That image could not be read. Try taking a new photo instead of picking one from the library.',
-          ),
+          new CameraError('unknown', PHOTO_FAILED),
         );
       img.src = url;
     });
 
     const { w, h } = fit(img.naturalWidth, img.naturalHeight, longEdge);
     if (!w || !h) {
-      throw new CameraError('unknown', 'That image reported no size, so it cannot be read.');
+      throw new CameraError('unknown', PHOTO_FAILED);
     }
 
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new CameraError('unknown', 'Could not get a drawing context.');
+    if (!ctx) throw new CameraError('unknown', PHOTO_FAILED);
 
     try {
       ctx.drawImage(img, 0, 0, w, h);
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY),
       );
-      if (!blob) throw new CameraError('unknown', 'Could not encode the photo.');
+      if (!blob) throw new CameraError('unknown', PHOTO_FAILED);
       return {
         data: await toBase64(blob),
         mediaType: 'image/jpeg',
@@ -340,10 +334,7 @@ export async function fileToImageSource(
       img.onload = () => resolve();
       img.onerror = () =>
         reject(
-          new CameraError(
-            'unknown',
-            'That image could not be read. Try taking a new photo instead of picking one from the library.',
-          ),
+          new CameraError('unknown', PHOTO_FAILED),
         );
       img.src = url;
     });
@@ -357,7 +348,7 @@ export async function fileToImageSource(
 function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new CameraError('unknown', 'Could not read the captured photo.'));
+    reader.onerror = () => reject(new CameraError('unknown', PHOTO_FAILED));
     reader.onload = () => {
       const url = String(reader.result);
       // Strip the "data:image/jpeg;base64," prefix the API does not want.

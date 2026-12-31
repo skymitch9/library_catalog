@@ -195,7 +195,7 @@ describe('BUG 3 — a save can fail silently', () => {
     assert.equal(typedAddOutcome(result).kind, 'partial');
   });
 
-  it('a failed copy step does NOT throw, and warns against pressing Save again', async () => {
+  it('a failed copy step does NOT throw, and says the book is already in', async () => {
     // 🔴 REPRODUCED before the fix: it threw out of the handler, the person saw
     // a bare request error with no mention of the book, and pressing Save again
     // created a SECOND work — `POST /api/works` does not dedupe (migration 0001).
@@ -206,8 +206,8 @@ describe('BUG 3 — a save can fail silently', () => {
     const outcome = typedAddOutcome(result);
     assert.equal(outcome.kind, 'partial');
     assert.ok(
-      outcome.kind === 'partial' && outcome.sentences[0]?.includes('Do not press Save again'),
-      'the sentence must name the duplicate-work risk',
+      outcome.kind === 'partial' && outcome.sentences[0]?.startsWith('Book added'),
+      'a person who thinks nothing was saved types it in twice',
     );
   });
 
@@ -230,7 +230,7 @@ describe('BUG 3 — a save can fail silently', () => {
       typedAddProblemSentence({ kind: 'copy-not-recorded', detail: 'x.', intent: 'owned' }),
     ];
     for (const s of sentences) {
-      assert.ok(s.startsWith('The book was added'), `must not read as a total failure: ${s}`);
+      assert.ok(s.startsWith('Book added'), `must not read as a total failure: ${s}`);
       assert.ok(/book page/.test(s), `must say where to finish the job: ${s}`);
       // The estate rule: nobody sees a bare HTTP status.
       assert.ok(!/\bHTTP \d\d\d\b/.test(s), `bare status in: ${s}`);

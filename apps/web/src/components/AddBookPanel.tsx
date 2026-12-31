@@ -13,7 +13,6 @@ import {
 import { preloadDecoder, startScanLoop } from '../lib/scanner.js';
 import { formatLabel } from '../lib/formats.js';
 import {
-  DEFAULT_SCAN_FORMAT,
   SCAN_FORMATS,
   loadScanFormat,
   saveScanFormat,
@@ -105,6 +104,13 @@ const MODE_GLYPHS: Record<AddModeGlyph, ReactNode> = {
     </svg>
   ),
 };
+
+/**
+ * What reading one photo costs, on every control that sends one (owner order
+ * 2026-12-31: the price goes on the button). About a penny, measured; the
+ * exact figure is printed once the answer is back.
+ */
+const PHOTO_PRICE = '1¢';
 
 export function AddBookPanel({
   target,
@@ -453,7 +459,7 @@ export function AddBookPanel({
    * Send one photograph to be read.
    *
    * ⚠️ **This is the only thing in the app that costs money**, so it is one
-   * explicit tap with the price of the last one printed underneath — never
+   * explicit tap with the price on the button — never
    * automatic, never on a timer, and never retried on your behalf.
    */
   async function sendPhoto(get: () => Promise<{ data: string; mediaType: string }>) {
@@ -470,12 +476,9 @@ export function AddBookPanel({
           : await api.scanShelf(photo.data, photo.mediaType);
       acceptJob(res.job);
       stopCamera();
-      setCost(
-        `${res.job.lines.length} read · about ${res.usage.estimatedCents.toFixed(1)}p ` +
-          `(${res.usage.inputTokens} in / ${res.usage.outputTokens} out)`,
-      );
+      setCost(`${res.job.lines.length} read · ${res.usage.estimatedCents.toFixed(1)}¢`);
       if (res.unreadable) {
-        setCameraError('That photo could not be read. More light, or closer, or straighter on.');
+        setCameraError("Couldn't read it. Try closer, with more light.");
       }
     } catch (err) {
       setCameraError(describeError(err));
@@ -531,7 +534,6 @@ export function AddBookPanel({
             onClick={() => setMode(m.id)}
           >
             <strong>{MODE_GLYPHS[m.glyph]}{m.label}</strong>
-            <span className="muted">{m.blurb}</span>
           </button>
         );
       })}
@@ -562,10 +564,8 @@ export function AddBookPanel({
    * as the `wanted as …` note on the copy (`recordArrival`). Dropping the
    * control there would silently throw away the one thing that note records.
    *
-   * ⚠️ The sentence under it is not decoration. A person needs to know this
-   * applies to the books they are ABOUT to add and not retroactively to the
-   * ones already in the list, or the honest reading of a mid-sweep change is
-   * ambiguous — and `line.addedWorkId` makes an added row unreachable anyway.
+   * It applies to books added next, never to rows already added. The sentence
+   * that said so is gone (owner order 2026-12-31).
    */
   const formatToggle = (
     <div className="scan-format">
@@ -589,11 +589,6 @@ export function AddBookPanel({
           </button>
         ))}
       </div>
-      <span className="muted small">
-        {scanFormat === DEFAULT_SCAN_FORMAT
-          ? 'Applies to books you add next.'
-          : 'Applies to books you add next — remembered for next time too.'}
-      </span>
     </div>
   );
 
@@ -635,14 +630,12 @@ export function AddBookPanel({
     <>
       {head}
 
-      {/* A worded REFUSAL with its way out — untouchable by the trim rule. The
-          2026-08-17 trim removed only the repo path (docs/info/ios-camera.md,
-          still the home of record for the HTTPS tunnel trick), which meant
-          nothing to the person reading it on a phone. */}
+      {/* A refusal with its way out. docs/info/ios-camera.md has the HTTPS
+          tunnel trick for local work. */}
       {!cameraPlausible() && (
         <p className="muted small">
-          This browser will not give a camera to this page — it needs HTTPS.{' '}
-          {mode === 'scan' ? 'You can still type an ISBN below.' : 'You can still pick a photo below.'}
+          {window.isSecureContext ? "This browser can't use the camera." : 'Camera needs https.'}{' '}
+          {mode === 'scan' ? 'Type the ISBN.' : 'Pick a photo.'}
         </p>
       )}
 
@@ -691,11 +684,7 @@ export function AddBookPanel({
       ) : (
         <>
           <p className="muted small">
-            {mode === 'single'
-              ? 'Point at the front cover, straight on, filling the frame.'
-              : 'Point at one shelf, straight on, with the spines filling the frame.'}{' '}
-            Each photo costs about a penny to read, so it is one deliberate tap — never
-            automatic.
+            {mode === 'single' ? 'One cover, filling the frame.' : 'One shelf, filling the frame.'}
           </p>
           <div className="row">
             {running ? (
@@ -720,7 +709,7 @@ export function AddBookPanel({
                     })
                   }
                 >
-                  {busy === 'photo' ? 'Reading…' : mode === 'single' ? 'Read this book' : 'Read this shelf'}
+                  {busy === 'photo' ? 'Reading…' : `${mode === 'single' ? 'Read this book' : 'Read this shelf'} · ${PHOTO_PRICE}`}
                 </button>
                 <button onClick={stopCamera} disabled={busy !== null}>
                   Stop camera
@@ -741,7 +730,7 @@ export function AddBookPanel({
                 sent — a 48MP upload is pure waste, since the model resizes it
                 anyway after you have paid to send it. */}
             <label className="chip" style={{ cursor: 'pointer' }}>
-              Pick a photo
+              Pick a photo · {PHOTO_PRICE}
               <input
                 type="file"
                 accept="image/*"
@@ -770,14 +759,11 @@ export function AddBookPanel({
           answers are one tap, and neither is the default. */}
       {duplicate && (
         <div className="panel">
-          <strong>Already on this sweep{duplicate.title ? `: ${duplicate.title}` : ''}</strong>
-          <p className="muted small">
-            {duplicate.position > 0 ? `Scanned as #${duplicate.position}. ` : ''}
-            Do you have a second copy of this one?
-          </p>
+          <strong>Already scanned{duplicate.title ? `: ${duplicate.title}` : ''}</strong>
+          <p className="muted small">Got a second copy?</p>
           <div className="row">
             <button className="primary" onClick={() => void addDuplicate()}>
-              Yes — add a 2nd copy
+              Add 2nd copy
             </button>
             <button onClick={() => setDuplicate(null)}>No, same book</button>
           </div>
@@ -795,7 +781,7 @@ export function AddBookPanel({
             target={target}
             onAdded={() => onAdded?.('row')}
             empty={
-              mode === 'scan' ? 'Nothing scanned yet.' : 'Nothing read from that photo yet.'
+              mode === 'scan' ? 'Nothing scanned yet.' : 'Nothing read yet.'
             }
           />
           <div className="row" style={{ marginTop: '0.8rem' }}>
@@ -806,8 +792,7 @@ export function AddBookPanel({
         </>
       ) : (
         /* CUT 2026-09-07 (grey-paragraph audit items 69 and 70): the idle
-           mode blurbs, because the mode buttons in `lib/add-modes.ts` already
-           carry a one-line blurb each; and the barcode line, whose only real
+           mode blurbs; and the barcode line, whose only real
            content was the price-code clause — invisible machinery. */
         null
       )}
@@ -816,19 +801,6 @@ export function AddBookPanel({
 }
 
 function cameraMessage(err: unknown): string {
-  if (!(err instanceof CameraError)) return describeError(err);
-  switch (err.reason) {
-    case 'insecure-context':
-      return 'The camera needs HTTPS. Open the site over https, or use the cloudflared tunnel.';
-    case 'denied':
-      return 'Camera permission was refused. Allow it in the address bar, then try again.';
-    case 'no-camera':
-      return 'No camera on this device. Pick a photo instead.';
-    case 'in-use':
-      return 'Another app is using the camera.';
-    case 'unsupported':
-      return 'This browser cannot give a camera to a web page.';
-    default:
-      return err.message;
-  }
+  // `lib/camera.ts` writes the sentence for each reason; there is no second copy here.
+  return err instanceof CameraError ? err.message : describeError(err);
 }

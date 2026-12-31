@@ -87,10 +87,7 @@ const MAX_TOKENS = 8000;
  * an unconfigured key is not a photo that failed, and it should not leave a
  * failed-job row behind. See `readPhoto` in `routes/scan-jobs.ts`.
  */
-export const SCAN_UNAVAILABLE_MESSAGE =
-  'Photo scanning is unavailable: this site has no Anthropic API key configured, so no photo can be read right now. ' +
-  'This is a server configuration problem, not a permission problem — your account is fine and nothing about it needs changing. ' +
-  'An operator fixes it by setting ANTHROPIC_API_KEY (`.dev.vars` locally, then `npm run secrets:push` for the deployed Worker).';
+export const SCAN_UNAVAILABLE_MESSAGE = "Photo scanning isn't set up. An admin must add the AI key.";
 
 /**
  * The same, for a key that exists but was rejected upstream.
@@ -101,9 +98,7 @@ export const SCAN_UNAVAILABLE_MESSAGE =
  * permissions.
  */
 export const SCAN_KEY_REJECTED_MESSAGE =
-  'Photo scanning is unavailable: the Anthropic API key was rejected. ' +
-  'This is a server configuration problem — not a problem with your photo, and not a permission problem; your account is fine and nothing about it needs changing. ' +
-  'The key was probably rotated without being pushed; an operator fixes it with `npm run secrets:push`.';
+  'Photo scanning is down. An admin must fix the AI key.';
 
 export class VisionError extends Error {
   constructor(
@@ -136,6 +131,8 @@ function estimateCents(inputTokens: number, outputTokens: number): number {
   );
 }
 
+const PHOTO_READ_FAILED = "Couldn't read that photo. Try again.";
+
 /**
  * Turn an upstream failure into something the person holding the phone can act
  * on.
@@ -160,16 +157,18 @@ function explain(err: unknown): VisionError {
     return new VisionError(SCAN_KEY_REJECTED_MESSAGE, 503);
   }
   if (status === 429) {
-    return new VisionError('Rate limited by the Anthropic API. Wait a moment and try again.', 429, true);
+    return new VisionError('Too busy. Try again in a minute.', 429, true);
   }
   if (status === 413) {
-    return new VisionError('That photo is too large for the model. Take a wider, lower-resolution shot.', 413);
+    return new VisionError('Photo too big. Use a smaller one.', 413);
   }
 
   // ⚠️ `describeError`, not `String(err)`. The Anthropic SDK throws objects,
   // and `String({...})` is `[object Object]` — which then gets written into
   // `scan_job.error` and shown back on the queue screen. See describe-error.ts.
-  return new VisionError(`Could not read that photo: ${describeError(err)}`, 502, true);
+  // The raw cause goes to the log; the person gets one line.
+  console.warn('photo read failed:', describeError(err));
+  return new VisionError(PHOTO_READ_FAILED, 502, true);
 }
 
 /**
@@ -247,29 +246,25 @@ export async function readShelf(
   // both leave content that looks nearly parseable, and half an answer that
   // silently becomes "the shelf has four books on it" is worse than an error.
   if (message.stop_reason === 'refusal') {
-    const category = message.stop_details?.category;
-    throw new VisionError(
-      `The model declined to read that image${category ? ` (${category})` : ''}. Photograph the ${kind === 'cover' ? 'book' : 'shelf'} rather than anything else in the room.`,
-      422,
-    );
+    throw new VisionError("Couldn't read it. Photograph only the books.", 422);
   }
   if (message.stop_reason === 'max_tokens') {
     throw new VisionError(
       kind === 'cover'
-        ? 'That cover produced more than one answer can hold. Try a straighter, closer photograph.'
-        : 'That shelf produced more than one answer can hold. Photograph it in two halves.',
+        ? 'Try a closer, straighter photo.'
+        : 'Too many books. Photograph half the shelf.',
       502,
     );
   }
 
   const text = message.content.find((b) => b.type === 'text')?.text;
-  if (!text) throw new VisionError('The model returned nothing to read.', 502, true);
+  if (!text) throw new VisionError(PHOTO_READ_FAILED, 502, true);
 
   let parsed: { books?: ShelfBook[]; unreadable?: boolean };
   try {
     parsed = JSON.parse(text) as { books?: ShelfBook[]; unreadable?: boolean };
   } catch {
-    throw new VisionError('The model returned text that was not valid JSON.', 502, true);
+    throw new VisionError(PHOTO_READ_FAILED, 502, true);
   }
 
   const inputTokens = message.usage.input_tokens ?? 0;

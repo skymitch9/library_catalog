@@ -5,7 +5,6 @@ import {
   TARGET_LABEL,
   loadScanTarget,
   saveScanTarget,
-  targetSentence,
   type ScanTarget,
 } from '../lib/scan-target.js';
 import { shelfAddModes } from '../lib/add-modes.js';
@@ -130,7 +129,7 @@ export function ScanPage({
    * switch and never a bare status. It names what happened, what it needs and
    * how to get it, which is the estate rule.
    */
-  const targetSwitch = (mode: AddMode) => (
+  const targetSwitch = () => (
     <div className="scan-format">
       <span className="scan-format__label" id="scan-target-label">
         Adding to
@@ -153,11 +152,9 @@ export function ScanPage({
           </button>
         ))}
       </div>
-      <span className="muted small">
-        {canSuggest
-          ? targetSentence(target, mode === 'type' ? 'Books you add' : 'Scanned books')
-          : 'Wishlist needs the Wishlist permission, which this account does not have — ask an owner or admin here to grant it. Books you add still go on your shelf.'}
-      </span>
+      {!canSuggest && (
+        <span className="muted small">Wishlist needs the member role. Ask an owner.</span>
+      )}
     </div>
   );
 

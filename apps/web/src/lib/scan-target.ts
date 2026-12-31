@@ -129,19 +129,6 @@ export function addActionLabel(target: ScanTarget, secondCopy = false): string {
 }
 
 /**
- * The one line under the switch.
- *
- * ⚠️ `subject` is passed in rather than hardcoded because the switch also sits
- * above the *type-it-in* tab, where "scanned books" would be a sentence about
- * something the person is not doing.
- */
-export function targetSentence(target: ScanTarget, subject = 'Scanned books'): string {
-  return target === 'wishlist'
-    ? `${subject} go on your wishlist — a want, not a copy you own.`
-    : `${subject} go on your shelf.`;
-}
-
-/**
  * What a settled row says it did.
  *
  * ⚠️ Each outcome keeps its own words, which is the rule `ScanLines` already

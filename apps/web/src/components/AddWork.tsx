@@ -3,6 +3,7 @@ import type { PreorderAnswer } from '@lc/core';
 import { api } from '../api.js';
 import { describeError } from '../lib/errors.js';
 import { PreorderPrompt } from './PreorderPrompt.js';
+import { navigate, workPath } from '../router.js';
 import { preorderQuestionFor, type PreorderQuestion } from '../lib/preorders.js';
 import { arrivedPatch } from '../lib/statuses.js';
 import {
@@ -106,7 +107,7 @@ export function AddWork({
    * in the same tick, and a save that lost the ISBN looked exactly like a save
    * that did not.
    */
-  const [partial, setPartial] = useState<string[] | null>(null);
+  const [partial, setPartial] = useState<{ workId: number; sentences: string[] } | null>(null);
   /** Raised by Save, answered by the prompt, then handed back to `save`. */
   const [preorder, setPreorder] = useState<PreorderQuestion | null>(null);
   /**
@@ -133,23 +134,23 @@ export function AddWork({
         // useful than "not found", because the fix is "scan the other barcode".
         setNote(
           res.reason === 'price_addon'
-            ? 'That is the price code beside the barcode — scan the longer one.'
-            : 'That is not a book barcode. Look for the one starting 978 or 979.',
+            ? "That's the price code. Scan the longer barcode."
+            : 'Not a book. Look for 978 or 979.',
         );
         return;
       }
       if (res.result === 'owned') {
-        setNote('You already own this one.');
+        setNote('You own this.');
         return;
       }
       const first = res.candidates?.[0];
       if (!first) {
-        setNote('Nothing found for that ISBN. Type it in by hand — about half of this library is not in Open Library.');
+        setNote('Not found. Type the title and author.');
         return;
       }
       setTitle(first.title);
       setAuthors(first.authors);
-      setNote(`Found: ${first.title}${first.publisher ? ` (${first.publisher})` : ''}. Check it before saving.`);
+      setNote(`Found: ${first.title}. Check it.`);
     } catch (err) {
       setNote(describeError(err));
     } finally {
@@ -234,9 +235,9 @@ export function AddWork({
       if (outcome.kind === 'partial') {
         // ⚠️ `onAdded()` is deliberately NOT called: it unmounts this panel, and
         // unmounting is exactly how the old code lost the sentence it had just
-        // written. The person leaves through the Done button below, having read
+        // written. The person leaves by opening the book below, having read
         // what did not land.
-        setPartial(outcome.sentences);
+        setPartial({ workId: outcome.workId, sentences: outcome.sentences });
         return;
       }
       onAdded();
@@ -259,14 +260,15 @@ export function AddWork({
   if (partial) {
     return (
       <div className="panel">
-        {partial.map((sentence) => (
+        {partial.sentences.map((sentence) => (
           <p className="notice notice--bad" key={sentence}>
             {sentence}
           </p>
         ))}
         <div className="row">
-          <button className="primary" onClick={onAdded}>
-            Done
+          {/* The sentences say "on the book page", so the way out goes there. */}
+          <button className="primary" onClick={() => navigate(workPath(partial.workId))}>
+            Open the book
           </button>
         </div>
       </div>
@@ -323,9 +325,9 @@ export function AddWork({
             setPreorder(null);
           }}
         >
-          <option value="">just catalogue it — record no copy</option>
-          <option value="owned">have it</option>
-          <option value="wanted">want it — put it on the wishlist</option>
+          <option value="">Just list it</option>
+          <option value="owned">Have it</option>
+          <option value="wanted">Wishlist</option>
         </select>
       </label>
 
@@ -354,7 +356,6 @@ export function AddWork({
           <button
             onClick={() => void save(undefined, true)}
             disabled={busy || preorder !== null}
-            title="The book is added now and flagged; add the author later from its page — always safe, reviews stay held until then"
           >
             Add without an author
           </button>

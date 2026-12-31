@@ -426,21 +426,6 @@ function LineRow({
                 <Link to={workPath(line.existingWorkId)}>Open it</Link>
               </div>
             )}
-            {/* Says what the buttons are for. Without it "Another copy" beside
-                "Already in the library" reads as an offer to duplicate the
-                *record*, which is the opposite of what it does. */}
-            {!settled && (
-              <div className="muted small">
-                {target === 'wishlist'
-                  ? // ⚠️ Wanting a book you already own is not a contradiction —
-                    // it is how you ask for the hardcover of the paperback on
-                    // the shelf, which `Copies.tsx` calls "the normal case here,
-                    // not an error". So the sentence offers it rather than
-                    // warning about it.
-                    'Scanned again — put it on the wishlist if you want another form of it, or leave it.'
-                  : 'Scanned again — add a second owned copy if you have two, or leave it.'}
-              </div>
-            )}
           </>
         )}
 
@@ -482,7 +467,7 @@ function LineRow({
           <div className="stack" style={{ gap: '0.15rem', marginTop: '0.25rem' }}>
             <div>
               <span className="mark mark--gap" style={{ position: 'static' }}>
-                also inside something you own
+                overlap
               </span>
             </div>
             <strong>{overlapNote}</strong>
@@ -518,10 +503,6 @@ function LineRow({
               </span>
             </div>
             <strong>{wantSentence(alreadyWanted)}</strong>
-            <div className="muted small">
-              A second want of the same book would be two rows asking for one thing. If you
-              are holding it, switch the target to Shelf above and press again.
-            </div>
             <div className="small">
               <Link to={workPath(alreadyWanted.workId)}>
                 Open {alreadyWanted.title ?? 'it'}
@@ -557,11 +538,6 @@ function LineRow({
                 the lookup says {formatLabel(disagreement)}
               </span>
             </div>
-            <div className="muted small">
-              You are adding this as {formatLabel(rowFormat ?? format)}. Open Library records
-              this printing as {formatLabel(disagreement)} — you are the one holding it, so
-              take whichever is right.
-            </div>
             <div className="row-tight">
               <button onClick={() => setRowFormat(disagreement)} disabled={busy !== null}>
                 Use {formatLabel(disagreement)}
@@ -574,7 +550,7 @@ function LineRow({
             ordinary row stays silent about a setting it is simply obeying. */}
         {!settled && line.isbn13 && rowFormat !== null && rowFormat !== format && (
           <div className="muted small">
-            Adding this one as {formatLabel(rowFormat)}.{' '}
+            As {formatLabel(rowFormat)}{' '}
             <button className="chip" onClick={() => setRowFormat(null)} disabled={busy !== null}>
               Use {formatLabel(format)} again
             </button>
@@ -900,7 +876,7 @@ export function ScanLines({
       {stalled && (
         <p className="row-tight">
           <button onClick={() => void retry()} disabled={retrying}>
-            {retrying ? 'Asking…' : `Look up the remaining ${progress.total - progress.done}`}
+            {retrying ? 'Asking…' : `Look up ${progress.total - progress.done} more`}
           </button>
         </p>
       )}

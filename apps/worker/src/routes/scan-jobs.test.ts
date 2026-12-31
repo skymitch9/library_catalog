@@ -149,9 +149,8 @@ describe('scan-jobs capability gates — behaviour, not just the matrix', () => 
         const detail = body.detail ?? '';
         assert.ok(detail.length > 0, 'never a bare status');
         assert.ok(!detail.includes('[object Object]'), 'always words');
-        assert.match(detail, /unavailable|not configured/i);
-        assert.match(detail, /ANTHROPIC_API_KEY/);
-        assert.match(detail, /not a permission problem/i);
+        assert.match(detail, /isn't set up/i);
+        assert.match(detail, /admin must add the AI key/i);
         assert.doesNotMatch(
           detail,
           PERMISSION_SHAPED,

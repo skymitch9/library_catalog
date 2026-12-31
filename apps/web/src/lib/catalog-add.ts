@@ -282,7 +282,7 @@ export async function addLineToCatalog(
   // the refusal it always was.
   const authors = opts?.withoutAuthor ? null : proposedAuthors(line);
   if (!title || (!authors && !opts?.withoutAuthor)) {
-    throw new Error('Type in the title and author first — nothing found this book for us.');
+    throw new Error('Type the title and author first.');
   }
 
   // A null author matches against the PROVISIONAL key server-side, so scanning
@@ -346,7 +346,7 @@ export async function addLineToCatalog(
       // The question named a book that no longer matches — an edit or a delete
       // raced the answer. Refuse loudly; re-adding re-asks against what is
       // there now.
-      throw new Error('The book this question was about has changed — press Add again.');
+      throw new Error('That changed. Press Add again.');
     }
     return applyRescanAnswer(existing.work, line, line.isbn13, rescan, answer, format, target);
   }
@@ -692,7 +692,7 @@ async function applyRescanAnswer(
         summary = 'Copy + ISBN recorded';
       } catch (err) {
         if (!isbnTakenFrom(err)) throw err;
-        summary = 'Copy added — ISBN already on another printing';
+        summary = 'Copy added. ISBN is on another printing.';
       }
     }
 
@@ -714,8 +714,8 @@ async function applyRescanAnswer(
       // note it on), so the refusal names the holder and stops.
       throw new Error(
         taken.holder?.title
-          ? `That ISBN is already recorded on “${taken.holder.title}” — open that book and add the copy there.`
-          : 'That ISBN is already recorded on another printing in the catalog.',
+          ? `That ISBN is on “${taken.holder.title}”. Add the copy there.`
+          : 'That ISBN is on another printing.',
       );
     }
     throw err;
