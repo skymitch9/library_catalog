@@ -225,7 +225,7 @@ describe('PATCH /api/copies/:id with personEstateId', () => {
     const r = await patch('contributor', lentCopyId, { personName: 'Samantha', personEstateId: '101' });
     assert.equal(r.status, 403);
     assert.equal(r.json.capability, 'manageUsers');
-    assert.match(r.json.detail, /owner or admin/);
+    assert.match(r.json.detail, /Only an admin .* Type the name/);
     assert.equal(rosterCalls, 0);
     assert.equal(userCount(), before);
   });

@@ -110,9 +110,7 @@ export async function resolveEstateLink<
         error: 'forbidden',
         capability: 'manageUsers',
         role: actor.role,
-        detail:
-          'Lending to an estate member who has not signed in here needs the owner or admin role. ' +
-          'Type their name instead to record it as plain text.',
+        detail: 'Only an admin can link that person. Type the name instead.',
       },
     };
   }
