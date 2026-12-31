@@ -100,6 +100,16 @@ export const TOO_MANY_AT_ONCE_MESSAGE = 'Too busy. Press Look again in a minute.
  */
 export const KEY_REJECTED_MESSAGE = 'Lookups are down. An admin must fix the AI key.';
 
+/**
+ * Put in front of a stored failure that is a raw cause rather than a sentence of
+ * ours. The row keeps the cause for whoever is debugging; `wordLookupError` sees
+ * the marker and shows a plain line instead (owner order 2026-12-31).
+ */
+export const RAW_CAUSE = 'Cause: ';
+
+/** `RAW_CAUSE`, and the words the scan queue has always put before a raw cause. */
+const RAW_CAUSE_MARKERS = [RAW_CAUSE, 'Lookup pass failed: '];
+
 /** Last resort. Words, on purpose — see the head of this file. */
 export const LOOKUP_FAILED_MESSAGE = 'Lookup failed. Try again.';
 
@@ -198,11 +208,12 @@ function wordedKind(message: string): LookupFailureKind | null {
  * 3. **Pass through.** Anything already worded is left exactly as it was.
  */
 export function wordLookupError(stored: string | null | undefined): string {
-  const known = classifyLookupFailure(stored);
+  const text = typeof stored === 'string' ? stored.trim() : '';
+  const marker = RAW_CAUSE_MARKERS.find((m) => text.startsWith(m));
+  const known = classifyLookupFailure(marker ? text.slice(marker.length) : text);
   if (known) return known.message;
 
-  const text = typeof stored === 'string' ? stored.trim() : '';
-  if (!text) return LOOKUP_FAILED_MESSAGE;
+  if (!text || marker) return LOOKUP_FAILED_MESSAGE;
 
   return withoutEnvelope(text);
 }
@@ -317,11 +328,11 @@ function withoutEnvelope(text: string): string {
 }
 
 /**
- * Text no person should be shown: the shapes the Worker's `describeError` writes
+ * Text no person should be shown, in rows stored before `RAW_CAUSE`: the shapes the Worker's `describeError` writes
  * for a cause it cannot word, and the exception text it passes through.
  */
 const TECHNICAL =
-  /\bHTTP \d|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b\w*Error\b|\bfetch failed\b|\bno message\b|\breported as\b|\bcaused by\b|\[object Object\]/;
+  /\bHTTP \d|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b\w*Error\b|\bfetch failed\b|\bno message\b|\breported as\b|\bcaused by\b|\b[Cc]annot read prop|\bconnection lost\b|\babort(?:ed)?\b|\b[Uu]nexpected (?:token|end)\b|\bsubrequests?\b|\b[Nn]o such\b|\b[Ii]nternal error\b|\[object Object\]/;
 
 /** The last `{ … }` run in a string, if there is one. */
 function lastJsonBlock(text: string): string | null {

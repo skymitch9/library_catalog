@@ -92,6 +92,8 @@ import {
   detailAsks,
   detailGaps,
   isBlankDetail,
+  RAW_CAUSE,
+  classifyLookupFailure,
   verdictFor,
   type DecisionMode,
   type DetailField,
@@ -649,7 +651,15 @@ export async function runDetailsResearch(
     // `.message` is `"400 {json}"`, which is how a spend cap ended up printed
     // on padhard's Missing screen, request id and all. What gets stored is now
     // the worded form — see `@lc/core`'s `classifyLookupFailure`.
-    const message = describeError(err);
+    //
+    // ⚠️ Our own sentence is stored as it is. Anything else is a raw cause: it is
+    // kept, marked, and the page shows a plain line for it (`wordLookupError`).
+    const message =
+      err instanceof ResearchError
+        ? err.message
+        : classifyLookupFailure(err)
+          ? describeError(err)
+          : `${RAW_CAUSE}${describeError(err)}`;
     // The raw shape is still worth having; it goes HERE, to `wrangler tail`,
     // where an operator debugging the run can read it and a person cannot.
     console.error('research run', runId, 'failed:', err);

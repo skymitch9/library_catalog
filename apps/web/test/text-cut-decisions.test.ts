@@ -54,6 +54,19 @@ describe('add books — the price is on the button and the way out is a button',
   });
 });
 
+describe('the shell, the book list and the book page ship the short lines', () => {
+  it('waiting for approval says who must act', () => {
+    has('apps/web/src/App.tsx', /An owner must approve you\./);
+  });
+  it('the book list filter says what it finds in its own label', () => {
+    has('apps/web/src/pages/CollectionPage.tsx', /Same book entered twice/);
+  });
+  it('the book page and its edit box carry the short names', () => {
+    has('apps/web/src/lib/shelf-view.ts', /'Not owned'/);
+    has('apps/web/src/components/EditBox.tsx', /Search the web · /);
+  });
+});
+
 describe('series and to-read pages', () => {
   it('"Find missing books" states the price the server states', () => {
     has('apps/web/src/pages/SeriesDetailPage.tsx', /SCAN_PRICE = '8¢'/);

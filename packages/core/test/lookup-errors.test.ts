@@ -217,10 +217,20 @@ describe('wordLookupError — the render layer never prints an envelope', () => 
       'TypeError was thrown with no message.',
       'The service answered HTTP 502 with no message.',
       'Lookup pass failed: fetch failed',
+      "Cannot read properties of undefined (reading 'id')",
+      'Network connection lost.',
+      // Marked as a raw cause when stored, so no wording needs recognising.
+      'Cause: a sentence nobody has seen before',
+      'Lookup pass failed: a sentence nobody has seen before',
       'Something failed and the failure carried no message.',
     ]) {
       assert.equal(wordLookupError(raw), LOOKUP_FAILED_MESSAGE, raw);
     }
+    // A failure we CAN name is still named behind the marker.
+    assert.equal(
+      wordLookupError(`Lookup pass failed: ${allowanceUsedUpMessage(null)}`),
+      allowanceUsedUpMessage(null),
+    );
     for (const ours of ['Took too long. Try again.', 'That book no longer exists.']) {
       assert.equal(wordLookupError(ours), ours);
     }
