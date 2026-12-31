@@ -16,10 +16,10 @@
  * directory could not be asked. Exported so the test asserts against the same
  * string the screen shows rather than a copy of it.
  */
-export const ACCESS_UNAVAILABLE = "Couldn't check your access right now. Try again in a moment.";
+export const ACCESS_UNAVAILABLE = "Couldn't check your access. Try again shortly.";
 
 /** The generic 5xx sentence — what a failure nobody named gets. */
-export const SERVER_PROBLEM = 'The server had a problem. Try again in a moment.';
+export const SERVER_PROBLEM = 'Server problem. Try again shortly.';
 
 /**
  * A feature that is not SET UP on this instance, which is neither an outage nor
@@ -32,8 +32,19 @@ export const SERVER_PROBLEM = 'The server had a problem. Try again in a moment.'
  * moderator has any way to take. The remediation for whoever CAN act lives in
  * the Worker log, beside the refusal.
  */
-export const NOT_CONFIGURED =
-  "This isn't set up on this catalog yet — an admin needs to add the AI key.";
+export const NOT_CONFIGURED = 'Not set up here. An admin must add the AI key.';
+
+/** The token died mid-session. Said the same way whichever store refused it. */
+export const SESSION_EXPIRED = 'Session expired. Sign in again.';
+
+/**
+ * A paid feature switched off in the Spending panel (403 `billing_denied`).
+ *
+ * ⚠️ Not a permission problem: the reader's role is fine and a higher one would
+ * not help. It used to fall through to the generic 403 sentence, which sent
+ * people asking for a role they already had.
+ */
+export const BILLING_DENIED = 'Switched off here. Ask the owner to turn it on.';
 
 /**
  * Error codes whose route wrote a sentence FOR A PERSON and means it to render.
@@ -77,7 +88,7 @@ function ownSentence(body: { error?: unknown; detail?: unknown } | null): string
  * ⚠️ **`not_configured` was the same bug wearing a different code** (F2,
  * 2026-08-25). The paid cover-search route answers 503 `not_configured` when
  * the instance has no `ANTHROPIC_API_KEY`, and every 503 that was not
- * `scan_unavailable` fell through to *"Couldn't check your access right now"* —
+ * `scan_unavailable` fell through to *"Couldn't check your access"* —
  * so an owner clicking **Search the web for a cover** on an instance with no key
  * was told their ACCESS could not be checked, and went and asked for a role they
  * already held. A missing key is a configuration fact, and it is now said as one.
@@ -97,8 +108,8 @@ export function describeUnavailable(
  * ⚠️ **The generic branch used to eat a sentence the route had deliberately
  * written** (F13, 2026-08-25). `describeError` handled `status >= 500` before it
  * ever reached the `detail` fallback, so the cover search's 502 `search_failed`
- * — *timeout / budget exhausted / upstream* — rendered as *"The server had a
- * problem. Try again in a moment."* The person could not tell whether the
+ * — *timeout / budget exhausted / upstream* — rendered as the generic
+ * server sentence. The person could not tell whether the
  * search had run (and been billed at ~6¢) before it died, so the reasonable
  * thing to do was click again and be billed twice.
  *
@@ -129,7 +140,7 @@ export function describeServerFailure(
  * one sends people asking for access they already have.
  *
  * @param need what the caller knows the write requires, named in the sentence
- *   when the store refuses — e.g. `'the estate-wide moderator role'`.
+ *   when the store refuses — e.g. `'moderator'`.
  */
 export function describeStoreError(err: unknown, opts?: { need?: string }): string {
   const code = String((err as { code?: unknown })?.code ?? '');
@@ -137,17 +148,17 @@ export function describeStoreError(err: unknown, opts?: { need?: string }): stri
 
   if (code === 'permission-denied' || /insufficient permissions/i.test(message)) {
     return opts?.need
-      ? `That was refused. It needs ${opts.need} — ask an owner or admin to grant it.`
-      : 'That was refused: your account is not allowed to change this. Ask an owner or admin for access.';
+      ? `Needs the ${opts.need} role. Ask an owner or admin.`
+      : "Your account can't change this. Ask an owner.";
   }
   if (code === 'unauthenticated') {
-    return 'Your session has expired. Sign in again to continue.';
+    return SESSION_EXPIRED;
   }
   if (code === 'unavailable' || err instanceof TypeError) {
-    return "Couldn't reach the shared store. Check your connection and try again.";
+    return "Can't reach the shared store. Check your connection.";
   }
   if (code === 'not-found') {
     return 'That note is already gone.';
   }
-  return message || 'Something went wrong reaching the shared store.';
+  return message || 'Shared store problem. Try again.';
 }

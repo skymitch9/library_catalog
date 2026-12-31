@@ -219,12 +219,10 @@ export function EstateSearchPanel() {
       <div ref={hostRef} />
       {state === 'loading' && <p className="muted small estate-panel__note">Loading…</p>}
       {/* ⚠️ Never a bare failure, and never a dead box. The script is a build
-          artifact synced from catalog-platform; if it is absent the honest
-          answer names the one search that still works. */}
+          artifact synced from catalog-platform; if it is absent, say so. */}
       {state === 'failed' && (
         <p className="muted small estate-panel__note">
-          The estate search could not load, so only this catalog can be searched right now —
-          use the search box on the collection page. Reloading usually fixes it.
+          Couldn&rsquo;t load. Reload the page.
         </p>
       )}
     </section>

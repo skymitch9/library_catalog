@@ -32,14 +32,14 @@
  * succeeds, the call never runs, nothing errors. The model config leaves
  * thinking on precisely to avoid that; the cards are the second line of defence,
  * because **a claimed action with no card is visibly a claim**. The raw result
- * sits under each card, verbatim, so a paraphrase is visible as one.
+ * used to sit under each card; it was raw JSON and came off the screen on
+ * 2026-12-31 (owner order: cut the text). The card itself stays.
  *
- * ## ⚠️ Phase 0 is READ-ONLY
+ * ## ⚠️ She can WRITE, and nothing asks first
  *
- * `@lc/core`'s allowlist holds four tools and none of them can change anything —
- * `packages/core/test/gabi-tools.test.ts` fails the build if that stops being
- * true. So nothing in this file needs a confirm lane, a manifest or an undo yet.
- * When phase 1 adds `set_book_details`, those arrive with it (§6).
+ * The allowlist includes tools that edit a book, add one and start a paid
+ * lookup, and no confirm card is wired in. That is why the empty chat carries
+ * one sentence saying so (owner decision 13, 2026-12-31).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -87,7 +87,6 @@ interface Turn {
 interface Spend {
   turns: number;
   cents: number;
-  cacheReadTokens: number;
 }
 
 function textOf(content: string | Block[]): string {
@@ -112,7 +111,6 @@ export function GabiToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       aria-expanded={open}
       aria-controls="gabi-panel"
       aria-label="Ask GABI about these books"
-      title="Ask GABI about these books"
       onClick={onToggle}
     >
       {/* Drawn inline so it inherits currentColor in every theme — the rule the
@@ -154,19 +152,7 @@ export function GabiPanel({ hidden, prefill }: { hidden: boolean; prefill?: stri
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [spend, setSpend] = useState<Spend>({ turns: 0, cents: 0, cacheReadTokens: 0 });
-
-  /**
-   * How many remembered turns the first answer of this tab was given.
-   *
-   * ⚠️ Shown because a model that knows things this tab never said looks like a
-   * model that is making things up. One sentence naming the window turns that
-   * into a feature somebody can rely on — and it names the limit too, because
-   * "she remembers" without "for half an hour" is a promise the build does not
-   * keep. `null` until the first answer: before that there is nothing measured
-   * to say, and guessing is the thing this repo does not do.
-   */
-  const [resumed, setResumed] = useState<number | null>(null);
+  const [spend, setSpend] = useState<Spend>({ turns: 0, cents: 0 });
 
   // One id per conversation, minted here. It is the join that turns per-turn
   // `gabi_turn` rows into a cost-per-CONVERSATION — the figure §7 owes an
@@ -244,17 +230,7 @@ export function GabiPanel({ hidden, prefill }: { hidden: boolean; prefill?: stri
           setSpend((s) => ({
             turns: s.turns + 1,
             cents: s.cents + turn.usage.estimatedCents,
-            cacheReadTokens: s.cacheReadTokens + turn.usage.cacheReadTokens,
           }));
-
-          // ⚠️ The FIRST answer of this tab is the only one that can be a
-          // resumption — every later turn's remembered count is the same window
-          // plus what this tab has since added, so reporting it again would
-          // announce "picking up where we left off" in the middle of a
-          // conversation somebody is already having. `?? 0` rather than a
-          // truthiness check: an older Worker that predates the field must read
-          // as "nothing remembered", not as "unknown".
-          setResumed((r) => (r === null ? (turn.memory?.turns ?? 0) : r));
 
           history = [...history, { role: 'assistant', content: turn.content as Block[] }];
           setMessages(history);
@@ -263,9 +239,7 @@ export function GabiPanel({ hidden, prefill }: { hidden: boolean; prefill?: stri
           if (calls.length === 0) return;
 
           if (round === MAX_TOOL_ROUNDS) {
-            setError(
-              'GABI kept looking things up without reaching an answer, so this stopped. Ask again, more narrowly.',
-            );
+            setError('GABI got stuck. Ask something narrower.');
             return;
           }
 
@@ -341,17 +315,9 @@ export function GabiPanel({ hidden, prefill }: { hidden: boolean; prefill?: stri
       <div className="gabi-log" ref={log} role="log" aria-live="polite">
         {messages.length === 0 && (
           <div className="gabi-intro">
-            {/* CUT 2026-09-07 (grey-paragraph audit items 97 and 99): "ask
-                about these books", which the three example prompts below
-                demonstrate; and the half-hour memory note, which is duplicated
-                by the resume line further down at the moment it matters. */}
-            {/* ⚠️ KEPT (audit item 98). Says what it CANNOT do, up front.
-                Phase 0 is read-only, and a panel that let somebody discover
-                that by being refused would be the worst version of this. */}
-            <p className="muted small">
-              GABI can look things up. It cannot change anything yet — edits are still
-              made on a book&rsquo;s own page.
-            </p>
+            {/* Owner decision 13 (2026-12-31). The chat's tools edit books and
+                start paid lookups with no confirm step, so this is said first. */}
+            <p className="muted small">GABI can change books and spend money.</p>
             <ul className="gabi-suggestions">
               {[
                 'What still needs fixing?',
@@ -366,16 +332,6 @@ export function GabiPanel({ hidden, prefill }: { hidden: boolean; prefill?: stri
               ))}
             </ul>
           </div>
-        )}
-
-        {/* ⚠️ Rendered ONLY when something was genuinely remembered, and stating
-            the count. A model that refers to things this tab never said reads as
-            a model inventing them; naming the window is what turns that into a
-            feature. Zero remembered turns says nothing at all — an empty
-            reassurance is noise, and a "starting fresh" banner on every first
-            question would be the panel talking about itself. */}
-        {resumed !== null && resumed > 0 && (
-          <p className="muted small gabi-resumed">Picking up where you left off.</p>
         )}
 
         {messages.map((turn, i) => {
@@ -393,21 +349,12 @@ export function GabiPanel({ hidden, prefill }: { hidden: boolean; prefill?: stri
                 const id = String(call['id'] ?? '');
                 const outcome = outcomes[id];
                 return (
-                  <details key={id} className="gabi-tool">
-                    <summary>
-                      <span className="gabi-tool__name">{String(call['name'] ?? 'tool')}</span>
-                      <span className="muted small">
-                        {outcome ? (outcome.isError ? ' — refused' : ' — looked') : ' — running…'}
-                      </span>
-                    </summary>
-                    {/* ⚠️ VERBATIM, and under the card rather than in the prose.
-                        §8: the panel renders the raw tool result beneath the
-                        message so a paraphrase is visible as one. */}
-                    <pre className="gabi-tool__raw">
-                      {JSON.stringify(call['input'] ?? {}, null, 1)}
-                      {outcome ? `\n\n${JSON.stringify(outcome.result, null, 1)}` : ''}
-                    </pre>
-                  </details>
+                  <div key={id} className="gabi-tool">
+                    <span className="gabi-tool__name">{String(call['name'] ?? 'tool')}</span>
+                    <span className="muted small">
+                      {outcome ? (outcome.isError ? ' — refused' : ' — done') : ' — running…'}
+                    </span>
+                  </div>
                 );
               })}
             </div>
@@ -443,19 +390,11 @@ export function GabiPanel({ hidden, prefill }: { hidden: boolean; prefill?: stri
         </button>
       </form>
 
-      {/* ⚠️ The cost readout is not decoration — it is §7.3 arriving on screen.
-          Phase 0 is supposed to END with a MEASURED cost-per-conversation
-          replacing the design's arithmetic, and `gabi_turn` holds the durable
-          record; this is the same number where the person spending it can see
-          it. The cached count is the half that proves the cheap-prefix claim
-          rather than assuming it — and it is a SEPARATE count from the input
-          tokens, which is the thing that was got backwards until a real
-          conversation was run (see `gabiCents`). */}
+      {/* The running cost, where the person spending it can see it. The
+          durable record, tokens and all, is `gabi_turn`. */}
       {spend.turns > 0 && (
         <p className="muted small gabi-spend">
-          {spend.turns} model call{spend.turns === 1 ? '' : 's'} this conversation · about{' '}
-          {spend.cents < 1 ? '<1' : Math.round(spend.cents)}¢ · {spend.cacheReadTokens.toLocaleString()}{' '}
-          cached tokens re-read
+          About {spend.cents < 1 ? '<1' : Math.round(spend.cents)}¢ so far
         </p>
       )}
     </section>

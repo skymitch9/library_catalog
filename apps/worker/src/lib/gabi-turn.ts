@@ -153,25 +153,27 @@ function blocksOf(messages: unknown[]): Record<string, unknown>[] {
   return blocks;
 }
 
+/** Every malformed-message refusal, in the one way out a person has. */
+const BAD_MESSAGE = "That message didn't work. Reload the page.";
+
 /**
  * The §4.1 guard, and the role guard beside it.
  *
  * Returns the refusal sentence, or `null` when the conversation is acceptable.
- * ⚠️ Worded, never a bare code: a person must be told what happened, what it
- * needs, and how to get it — and the likeliest reader of this particular
- * sentence is whoever is debugging a tool wrapper, not Samantha.
+ * ⚠️ Worded, never a bare code, and never the offending tool or role name: the
+ * reader is a person in a chat, and a reload (which starts a new chat) is the only thing they can do.
  */
 export function inspectConversation(messages: unknown[]): string | null {
   for (const message of messages) {
     if (typeof message !== 'object' || message === null) {
-      return 'One of the messages in this conversation is not a message.';
+      return BAD_MESSAGE;
     }
     const role = (message as { role?: unknown }).role;
     if (role !== 'user' && role !== 'assistant') {
       // ⚠️ `system` is the one that matters. Opus 5 takes a mid-conversation
       // system message as an operator instruction; a browser that could append
       // one would be writing GABI's rules rather than talking to it.
-      return `Messages here are from the person or from GABI. '${String(role)}' is neither.`;
+      return BAD_MESSAGE;
     }
   }
 
@@ -183,10 +185,10 @@ export function inspectConversation(messages: unknown[]): string | null {
     const name = block['name'] ?? (type === 'tool_use' ? undefined : null);
     if (name === null || name === undefined) {
       if (type === 'tool_result') continue;
-      return 'A tool call in this conversation has no name.';
+      return BAD_MESSAGE;
     }
     if (!isGabiToolName(name)) {
-      return `GABI has no tool called '${String(name)}'. That is not something it can do from here.`;
+      return BAD_MESSAGE;
     }
   }
 
@@ -244,7 +246,7 @@ export async function runGabiTurn(
     return {
       ok: false,
       status: 400,
-      body: { error: 'bad_request', detail: 'Send a conversationId — a short string, minted once per conversation.' },
+      body: { error: 'bad_request', detail: 'Chat problem. Reload the page.' },
     };
   }
 
@@ -252,7 +254,7 @@ export async function runGabiTurn(
     return {
       ok: false,
       status: 400,
-      body: { error: 'bad_request', detail: 'Send { conversationId, messages: [...] } with at least one message.' },
+      body: { error: 'bad_request', detail: 'Chat problem. Reload the page.' },
     };
   }
 
@@ -262,7 +264,7 @@ export async function runGabiTurn(
       status: 400,
       body: {
         error: 'too_many_turns',
-        detail: `This conversation has reached ${GABI_MAX_TURNS} turns, which is as far as one goes. Start a new one — nothing you have done is lost.`,
+        detail: 'This chat is full. Reload the page for a new one.',
       },
     };
   }
@@ -274,7 +276,7 @@ export async function runGabiTurn(
       status: 400,
       body: {
         error: 'conversation_too_large',
-        detail: 'This conversation has grown too large to carry any further. Start a new one.',
+        detail: 'This chat is full. Reload the page for a new one.',
       },
     };
   }
@@ -294,8 +296,7 @@ export async function runGabiTurn(
       status: 503,
       body: {
         error: 'not_configured',
-        detail:
-          'No Anthropic API key on this library, so GABI cannot answer. Put ANTHROPIC_API_KEY in apps/worker/.dev.vars, then `npm run secrets:push`.',
+        detail: 'Not set up here. An admin must add the AI key.',
       },
     };
   }

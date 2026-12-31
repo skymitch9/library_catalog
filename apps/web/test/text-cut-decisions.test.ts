@@ -1,0 +1,52 @@
+/**
+ * The owner's text cut, 2026-12-31: "Gut all of it unless it's 100% needed for
+ * a weird situation". A handful of sentences survived because he approved them
+ * one by one; those are pinned here so a later tidy-up cannot remove them by
+ * accident, along with one line per page proving the short version shipped.
+ *
+ * ⚠️ Read from the SOURCE: the components import `../api.js`, which loads
+ * Firebase at module scope and cannot be imported under `tsx`, and this app has
+ * no DOM harness. What this proves is that the words are in the shipped code —
+ * not that they are legible.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { ACCESS_UNAVAILABLE, BILLING_DENIED, SERVER_PROBLEM } from '../src/lib/error-wording.ts';
+
+/** A source file with its comments removed, so a comment can neither pass nor fail a test. */
+function code(path: string): string {
+  return readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+}
+
+/** `assert.match` without printing the whole file when it fails. */
+function has(path: string, pattern: RegExp): void {
+  assert.ok(pattern.test(code(path)), `${path} does not contain ${pattern}`);
+}
+
+describe('the sentences the owner kept', () => {
+  it('13 — an empty GABI chat says she can change books and spend money', () => {
+    has('apps/web/src/components/GabiPanel.tsx', /GABI can change books and spend money\./);
+  });
+
+  it('14 — a paid cover search that failed says it may still have cost money', () => {
+    has('apps/worker/src/routes/covers.ts', /Search failed\. It may still have cost \$\{COVER_CENTS_EACH\}¢\./);
+    has('packages/research/src/covers.ts', /COVER_CENTS_EACH = 6;/);
+  });
+});
+
+describe('a paid action that is switched off says so', () => {
+  it('names the switch and who can turn it on, and blames neither role nor outage', () => {
+    assert.equal(BILLING_DENIED, 'Switched off here. Ask the owner to turn it on.');
+    assert.notEqual(BILLING_DENIED, SERVER_PROBLEM);
+    assert.notEqual(BILLING_DENIED, ACCESS_UNAVAILABLE);
+    const src = code('apps/web/src/lib/errors.ts');
+    const named = src.search(/billing_denied'\) \{\s*return BILLING_DENIED;/);
+    // Before the generic 403 wording, or the wrong cause wins again.
+    assert.ok(named > 0 && named < src.indexOf("You don't have access to that."));
+  });
+});

@@ -199,7 +199,6 @@ export function App() {
         <button className="primary" onClick={() => void signIn()}>
           Sign in with Google
         </button>
-        <p className="muted small">Same Google account as the audiobook catalog.</p>
       </main>
     );
   }
@@ -209,8 +208,7 @@ export function App() {
       <main className="centre">
         <h1>Waiting for approval</h1>
         <p className="muted">
-          Signed in as {firebaseUser?.email ?? 'this account'}. An owner needs to let
-          you in.
+          Signed in as {firebaseUser?.email ?? 'this account'}. An owner must approve you.
         </p>
         <button onClick={() => void signOutNow()}>Sign out</button>
       </main>
@@ -406,11 +404,10 @@ export function App() {
           of that honesty. */}
       {gabiPrefill && !(me.gabiPanel && me.capabilities.includes('runResearch')) && (
         <p className="muted small gabi-unavailable">
-          That link was carrying a question for GABI, but the chat panel is not open to you here
           {me.gabiPanel
-            ? ' — your account does not have the research permission it needs. An owner can add it on the People screen.'
-            : ' — this catalogue does not run the GABI panel. The other one does; ask the owner for the right link.'}{' '}
-          Your question was: “{gabiPrefill}”
+            ? 'GABI needs the moderator role. Ask an owner.'
+            : "This library doesn't have GABI."}{' '}
+          You asked: “{gabiPrefill}”
         </p>
       )}
 
@@ -613,7 +610,6 @@ function NotFound() {
   return (
     <main className="centre">
       <h1>Not a page</h1>
-      <p className="muted">There is nothing at this address.</p>
       <Link to="/" className="chip">
         Back to the collection
       </Link>

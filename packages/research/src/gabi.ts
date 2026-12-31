@@ -426,7 +426,7 @@ export async function gabiTurn(
   overrides?: { fetch?: typeof fetch },
 ): Promise<GabiTurnResult> {
   if (!Array.isArray(input.messages) || input.messages.length === 0) {
-    throw new ResearchError('There is nothing to answer — the conversation is empty.', 400);
+    throw new ResearchError('Type a question first.', 400);
   }
 
   const client = createClient(apiKey, overrides);
@@ -480,7 +480,7 @@ export async function gabiTurn(
   // something that looks executable and is not — §8's "never execute a
   // half-parsed tool call".
   if (message.stop_reason === 'max_tokens') {
-    throw new ResearchError('That answer was cut off before it finished. Ask again, more narrowly.', 502);
+    throw new ResearchError('Answer cut off. Ask something narrower.', 502);
   }
 
   const raw = message.usage ?? {};

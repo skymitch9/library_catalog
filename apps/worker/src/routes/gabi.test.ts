@@ -197,7 +197,7 @@ describe('the route hands back what the lib decided, unwrapped', () => {
     });
     assert.equal(out.status, 503);
     assert.equal(out.body.error, 'not_configured');
-    assert.match(String(out.body.detail), /ANTHROPIC_API_KEY/);
+    assert.match(String(out.body.detail), /admin must add the AI key/);
   });
 
   it('400 on a body that is not a conversation — never a bare status', async () => {

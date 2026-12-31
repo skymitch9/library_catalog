@@ -1,6 +1,11 @@
 import { CAPABILITY_MATRIX, ROLE_LADDER, type Capability, type Role } from '@lc/core';
 import { ApiError } from '../api.js';
-import { describeServerFailure, describeUnavailable } from './error-wording.js';
+import {
+  BILLING_DENIED,
+  SESSION_EXPIRED,
+  describeServerFailure,
+  describeUnavailable,
+} from './error-wording.js';
 
 /**
  * Turns a failed request into a sentence a person can act on.
@@ -65,7 +70,7 @@ export function describeError(err: unknown): string {
     // Not signed in — or a token that expired mid-session; `request()` already
     // retried once with a fresh token before this could surface.
     if (err.status === 401) {
-      return 'Your session has expired. Sign in again to continue.';
+      return SESSION_EXPIRED;
     }
 
     if (err.status === 403) {
@@ -73,14 +78,14 @@ export function describeError(err: unknown): string {
       // every role refusal takes — see apps/worker/src/middleware/auth.ts.
       if (body?.error === 'forbidden') {
         if (body.role === 'pending') {
-          return 'Your account is waiting to be approved by an owner or admin.';
+          return 'An owner or admin still has to approve you.';
         }
         const capability = body.capability as Capability | undefined;
         if (capability && capability in CAPABILITY_LABEL) {
           const needs = minRoleFor(capability);
-          return `${CAPABILITY_LABEL[capability]} needs the ${needs} role. Ask an owner or admin to grant it.`;
+          return `${CAPABILITY_LABEL[capability]} needs the ${needs} role. Ask an owner.`;
         }
-        return 'Your role does not allow that. Ask an owner or admin for access.';
+        return "Your role can't do that. Ask an owner.";
       }
       // estate_revoked — computed, never stored (see auth.ts). Quiet and
       // non-accusatory on purpose: never explain the enforcement to the
@@ -88,7 +93,12 @@ export function describeError(err: unknown): string {
       if (body?.error === 'estate_revoked') {
         return 'This account no longer has access here.';
       }
-      return 'You do not have permission to do that.';
+      // A paid feature the owner switched off. Not a permission problem: no role
+      // would help, so it must not read as one.
+      if (body?.error === 'billing_denied') {
+        return BILLING_DENIED;
+      }
+      return "You don't have access to that. Ask an owner.";
     }
 
     // The body says WHICH 503 this is: `scan_unavailable` is the scan service
@@ -131,7 +141,7 @@ export function describeError(err: unknown): string {
   // fetch() itself throws a TypeError for "failed to fetch" — offline, a
   // dropped connection, CORS. That is never a permission failure.
   if (err instanceof TypeError) {
-    return "Couldn't reach the server. Check your connection and try again.";
+    return "Can't reach the server. Check your connection.";
   }
 
   return err instanceof Error ? err.message : String(err);
