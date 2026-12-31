@@ -62,7 +62,6 @@ export function SeriesPage({
   onOpenSeries: (name: string) => void;
 }) {
   const [rows, setRows] = useState<SeriesSummary[] | null>(null);
-  const [withoutSeries, setWithoutSeries] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const [q, setQ] = useState(filters.q);
@@ -74,7 +73,6 @@ export function SeriesPage({
       .seriesList()
       .then((r) => {
         setRows(r.series);
-        setWithoutSeries(r.withoutSeries);
       })
       .catch((err: unknown) => setError(describeError(err)));
   }, []);
@@ -100,7 +98,7 @@ export function SeriesPage({
     return [...matches].sort(comparators[sort]);
   }, [rows, q, onlyGaps, sort]);
 
-  if (error) return <main className="notice notice--bad">Could not load the series: {error}</main>;
+  if (error) return <main className="notice notice--bad">Couldn't load: {error}</main>;
   if (!rows) return <main className="muted">Loading…</main>;
 
   const withGaps = rows.filter((s) => s.gaps.length > 0).length;
@@ -115,24 +113,9 @@ export function SeriesPage({
       <div className="stat-strip" role="group" aria-label="Series at a glance">
         <Stat n={rows.length} label="series" />
         <Stat n={withGaps} label="with gaps" />
-        <Stat n={certain} label="certainly missing" />
-        <Stat n={attested} label="missing on a source's word" />
+        <Stat n={certain} label="holes in your run" />
+        <Stat n={attested} label="listed, not owned" />
       </div>
-
-      <p className="muted small">
-        {/* Said out loud rather than implied by an absence. "Certainly missing"
-            needs no source and cannot be wrong; the other number is only as good
-            as the audiobook catalog, and the detail page names it per volume. */}
-        <strong>Certainly missing</strong> is worked out from the volume numbers you already
-        own — a book 2 and a book 4 mean there is a book 3. Everything else rests on a named
-        source, and nothing here ever guesses how long a series is.
-        {withoutSeries > 0 && (
-          <>
-            {' '}
-            {withoutSeries} {withoutSeries === 1 ? 'book is' : 'books are'} in no series at all.
-          </>
-        )}
-      </p>
 
       {/* The same two rows the collection uses — a full-width search on its own
           line, then the controls under it — rather than a shape invented here.
@@ -224,7 +207,7 @@ export function SeriesPage({
                   <div className="muted small">
                     {/* "Nothing found" and "nobody looked" are different facts —
                         migration 0003 exists to keep them apart. */}
-                    No source has been asked about this one yet.
+                    Not checked yet.
                   </div>
                 )}
                 {/* CUT 2026-09-07 (grey-paragraph audit item 89): the row's own
@@ -238,7 +221,7 @@ export function SeriesPage({
 
       {shown.length === 0 && (
         <p className="muted">
-          {narrowed ? 'Nothing matches that.' : 'No series has a gap in it.'}
+          {narrowed ? 'Nothing matches that.' : 'No gaps.'}
         </p>
       )}
     </main>

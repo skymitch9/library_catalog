@@ -596,16 +596,16 @@ export function completenessSentence(c: SeriesCompleteness): string {
    */
   const tail = () => {
     const extra: string[] = [];
-    // ⚠️ "you own", said outright. This clause is the fix for the whole bug:
+    // This clause is the fix for the whole bug:
     // before it existed these books were counted as missing, and telling
     // somebody they lack a book they own is how they buy it twice.
     // ⚠️ "more", not "of those". Read in a rendered sentence: with every gap
     // covered the clause before this one is "nothing here is missing", and
     // "6 of those" then refers to nothing at all.
-    if (c.onAudio) extra.push(`${c.onAudio} more you own on audio.`);
+    if (c.onAudio) extra.push(`${c.onAudio} more on audio.`);
     // The hedge. Separate sentence, weaker verb, and the book is STILL counted
     // as missing above — see `maybeOnAudio`.
-    if (c.maybeOnAudio) extra.push(`${c.maybeOnAudio} possibly on audio.`);
+    if (c.maybeOnAudio) extra.push(`${c.maybeOnAudio} maybe on audio.`);
     if (skips) extra.push(`${skips} deliberately skipped.`);
     if (c.wanted) extra.push(`${c.wanted} already on the wishlist.`);
     return extra.length ? ` ${extra.join(' ')}` : '';
@@ -620,22 +620,19 @@ export function completenessSentence(c: SeriesCompleteness): string {
       return `${c.owned} of ${c.knownTotal}, per ${source} — ${missing} to go.${tail()}`;
     }
     // Every volume accounted for, but "Complete" is only honest when they are
-    // all actually here. Anything else has to say how it is accounted for.
+    // all actually here. Anything else keeps the count, and the tail says how
+    // the rest is accounted for.
     return skips || c.onAudio
-      ? `All ${c.knownTotal} accounted for, per ${source} — ${c.owned} here.${tail()}`
+      ? `${c.owned} of ${c.knownTotal}, per ${source}.${tail()}`
       : `All ${c.knownTotal}. Complete, per ${source}.`;
   }
 
   if (c.highestKnown == null) return `${held}, none of them numbered.`;
 
   if (c.gaps.length === 0) {
-    // The honest version of "complete". We hold an unbroken run, and we do not
-    // know whether the author has written a fifteenth. With skips it is not
-    // unbroken and must not claim to be.
-    const run = skips
-      ? `${held} of at least ${c.highestKnown}, and nothing else is missing.`
-      : `${held}, 1–${c.highestKnown} unbroken.`;
-    return `${run}${tail()} Nothing says whether the series goes further.`;
+    // The honest version of "complete": "at least" is the whole claim. We hold
+    // every volume anything has mentioned, and nobody has said there are no more.
+    return `${held} of at least ${c.highestKnown}.${tail()}`;
   }
 
   // ⚠️ "of at least". Never "of". The number after it is the highest volume
@@ -645,8 +642,8 @@ export function completenessSentence(c: SeriesCompleteness): string {
   // ⚠️ `certainGaps` and `attestedGaps` already exclude the rungs held on audio.
   // Subtracting here instead would be a second copy of that rule, free to drift
   // from the one the series list prints its chips from.
-  if (c.certainGaps) parts.push(`${c.certainGaps} missing from the run itself`);
-  if (c.attestedGaps) parts.push(`${c.attestedGaps} more beyond it, on a source's word`);
+  if (c.certainGaps) parts.push(`${c.certainGaps} missing`);
+  if (c.attestedGaps) parts.push(`${c.attestedGaps} more listed`);
   // Every remaining gap turned out to be one we own on audio: there is nothing
   // left to call missing, so the sentence must not lead with a dash and a count
   // of zero.
@@ -655,56 +652,28 @@ export function completenessSentence(c: SeriesCompleteness): string {
 }
 
 /**
- * How a gap should be explained, in one line, with its source named.
+ * Who says this volume exists, when that is worth a word on the rung.
  *
- * Kept beside the arithmetic rather than in a component so the words and the
- * evidence they describe cannot drift apart.
+ * Null for the arithmetic cases and for the audiobook catalog, which is the
+ * ordinary source: the rung's own colour carries those (owner order 2026-12-31).
  */
-export function gapEvidenceLabel(gap: SeriesGap): string {
-  switch (gap.evidence) {
-    case 'interior':
-      return 'a hole between books you own';
-    case 'earlier':
-      return 'earlier than the lowest you own';
-    case 'attested':
-      return sourceLabel(gap.source);
-    case 'implied':
-      return 'implied by a later volume on the list';
-  }
+export function gapEvidenceLabel(gap: SeriesGap): string | null {
+  return gap.evidence === 'attested' ? sourceLabel(gap.source) : null;
 }
 
 /**
- * "You have this one on audio" — or the hedged form, when we cannot prove it.
+ * The hedge on an audio match nobody has confirmed.
  *
- * ⚠️ Lives here, next to the rule that decides which gaps count as missing, for
- * the same reason `gapEvidenceLabel` does. The two must agree: a rung the
- * arithmetic has stopped calling missing and a rung whose caption still hedges
- * would be one screen contradicting itself.
+ * ⚠️ Lives here, next to the rule that decides which gaps count as missing,
+ * because the two must agree: a rung the arithmetic has stopped calling missing
+ * and a rung whose caption still hedges would be one screen contradicting itself.
  *
- * Null when there is no audio at all, so a caller cannot print an empty caption.
+ * Null for a confirmed match: the Audio chip beside it already says that.
  */
 export function gapAudioLabel(gap: SeriesGap): string | null {
-  if (!gap.audio) return null;
-  const named = `“${gap.audio.title}”`;
-  switch (gap.audio.matchedVia) {
-    case 'work_match':
-      return `you own this on audio, as ${named}`;
-    // ⚠️ The same flat "you own this", and then it says who said so. Migration
-    // 0110's rule in one line: the rung stops hedging because the owner settled
-    // it, and the page does not let that read as though a book had corroborated
-    // it. Withdrawing the confirmation is on the same screen, which is only
-    // findable if the sentence admits the confirmation exists.
-    case 'owner':
-      return `you own this on audio, as ${named} — you confirmed the series match`;
-    // The whole hedge in one clause: what was actually compared, and what was
-    // not. `matching.ts` opens with three wrong matches the sibling project
-    // shipped, every one of which would have read fine as a flat claim.
-    case 'fold':
-      return (
-        `possibly on audio — ${named} is filed under “${gap.audio.audiobookSeries}” there,` +
-        ' and only the series name connects the two catalogs'
-      );
-  }
+  // `matching.ts` opens with three wrong matches the sibling project shipped,
+  // every one of which would have read fine as a flat claim.
+  return gap.audio?.matchedVia === 'fold' ? 'maybe on audio' : null;
 }
 
 /** Why a rung is greyed out. The owner's words, never the app's guess. */
@@ -712,10 +681,10 @@ export function gapSkipLabel(gap: SeriesGap): string | null {
   return gap.skipped ? `skipped — ${gap.skipped.reason}` : null;
 }
 
-function sourceLabel(source: string | null): string {
+function sourceLabel(source: string | null): string | null {
   switch (source) {
     case 'audiobook_catalog':
-      return 'listed in the audiobook catalog';
+      return null;
     case 'openlibrary':
       return 'listed by Open Library';
     case 'manual':

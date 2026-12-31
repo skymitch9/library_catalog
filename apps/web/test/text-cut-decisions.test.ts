@@ -54,6 +54,21 @@ describe('add books — the price is on the button and the way out is a button',
   });
 });
 
+describe('series and to-read pages', () => {
+  it('"Find missing books" states the price the server states', () => {
+    has('apps/web/src/pages/SeriesDetailPage.tsx', /SCAN_PRICE = '8¢'/);
+    has('apps/web/src/pages/SeriesDetailPage.tsx', /`Find missing books · \$\{SCAN_PRICE\}`/);
+    has('apps/worker/src/routes/series.ts', /BILLING_FEATURES\.series, 'Series volume scan', '8'/);
+  });
+
+  it('the series list, the universe page, the wishlist and My TBR ship the short lines', () => {
+    has('apps/web/src/pages/SeriesPage.tsx', /label="holes in your run"/);
+    has('apps/web/src/pages/UniversePage.tsx', /Nothing here yet\./);
+    has('apps/web/src/components/Arrivals.tsx', /Try the rest again\./);
+    has('apps/web/src/pages/TbrPage.tsx', /\{groups\.length\} to read</);
+  });
+});
+
 describe('a paid action that is switched off says so', () => {
   it('names the switch and who can turn it on, and blames neither role nor outage', () => {
     assert.equal(BILLING_DENIED, 'Switched off here. Ask the owner to turn it on.');

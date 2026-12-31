@@ -165,8 +165,7 @@ export const seriesRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'not_configured',
-          detail:
-            'No Anthropic API key. Put ANTHROPIC_API_KEY in apps/worker/.dev.vars, then `npm run secrets:push`.',
+          detail: 'Not set up here. An admin must add the AI key.',
         },
         503,
       );
@@ -354,7 +353,7 @@ export const seriesRoutes = new Hono<AppBindings>()
       parsed.data.note ?? null,
       c.get('user').id,
     );
-    if (!ok) return c.json({ error: 'not_found', detail: 'no live audio rung for that mapping' }, 404);
+    if (!ok) return c.json({ error: 'not_found', detail: 'That match is gone. Reload.' }, 404);
     return c.json(await getSeriesReport(c.env.DB, c.get('user').id, name));
   })
 

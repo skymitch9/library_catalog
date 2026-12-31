@@ -120,16 +120,9 @@ export async function runSeriesScan(
   // may feed the arithmetic. This is what turns "openEnded: true" from a flag a
   // person would have to go find into a sentence they are shown.
   const noteParts: string[] = [];
-  if (!answer.identified) {
-    noteParts.push(answer.note ?? 'Could not confidently identify this series.');
-  } else {
-    if (answer.openEnded) {
-      noteParts.push(
-        'The source describes this as an open-ended run — treat this as what is known, not a total.',
-      );
-    }
-    if (answer.note) noteParts.push(answer.note);
-  }
+  // Not identified needs no sentence here: the page says it from the outcome.
+  if (answer.identified && answer.openEnded) noteParts.push('Still running.');
+  if (answer.note) noteParts.push(answer.note);
   const note = noteParts.length > 0 ? noteParts.join(' ') : null;
 
   await recordSeriesCheck(

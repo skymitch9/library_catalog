@@ -55,8 +55,8 @@ import { formatLabel } from '../lib/formats.js';
  * | listed in the audiobook catalog | as good as that catalog |
  * | implied by a later volume on the list | as good as that catalog, one step further |
  *
- * The wording lives in `gapEvidenceLabel` in `@lc/core`, beside the arithmetic
- * that produces it, so the explanation and the rule cannot drift apart.
+ * ⚠️ The rung prints only a source worth naming (`gapEvidenceLabel` in
+ * `@lc/core`); the other reasons are its colour (owner order 2026-12-31).
  *
  * ## ⚠️ A missing rung may be a book the owner already has — on audio
  *
@@ -147,7 +147,7 @@ export function SeriesDetailPage({
 
   useEffect(load, [load]);
 
-  if (error) return <main className="notice notice--bad">Could not load that series: {error}</main>;
+  if (error) return <main className="notice notice--bad">Couldn't load: {error}</main>;
   if (!report) return <main className="muted">Loading…</main>;
 
   const { completeness: c, ladder, unnumbered, holdings, ownedTwice } = report;
@@ -188,6 +188,7 @@ export function SeriesDetailPage({
   // same chip twenty-three times.
   const held = rungs.map((r) => r.entry).filter((e): e is SeriesLadderEntry => e != null);
   const uniformMedia = signatureShared(held);
+  const checked = checkedLine(c);
 
   return (
     <main>
@@ -203,7 +204,6 @@ export function SeriesDetailPage({
         holdings={holdings}
         uniform={uniformMedia}
         heldCount={held.length}
-        audioGaps={c.onAudio + c.maybeOnAudio}
       />
 
       <AudioLink
@@ -214,39 +214,16 @@ export function SeriesDetailPage({
         onChanged={load}
       />
 
-      <p className="muted small">
-        {c.knownTotal != null ? (
-          <>Length recorded by hand: {c.knownTotal} books, per {c.knownTotalSource}.</>
-        ) : c.checkOutcome === 'not_found' ? (
-          /* ⚠️ Trimmed 2026-09-07 (grey-paragraph audit item 89) to the
-             PROVENANCE only. What went is the clause the no-source mark already
-             carries ("so everything below comes from the volume numbers on the
-             books you own"); WHICH source was asked and what it answered is
-             data, and stays — the same shape as the three sibling branches. */
-          c.checkSource === 'claude_research' ? (
-            <>
-              A scan could not confidently identify this series.
-              {c.checkNote && ` ${c.checkNote}`}
-            </>
-          ) : (
-            <>The audiobook catalog has no record of this series.</>
-          )
-        ) : c.checked ? (
-          <>
-            Checked against {c.checkSource === 'claude_research' ? 'a Claude research scan' : 'the audiobook catalog'},
-            which listed {c.highestKnown ?? 0} as its highest volume.
-            {/* ⚠️ Said plainly rather than forced into agreement — the whole
-                reason a scan carries a note at all. See `checkNote`'s header in
-                `@lc/core`: it is prose for a person, never evidence for a gap. */}
-            {c.checkNote && ` ${c.checkNote}`}
-            {c.checkSource === 'claude_research' && c.checkedAt && ` Last scanned ${c.checkedAt.slice(0, 10)}.`}
-          </>
-        ) : (
-          <>No source has been asked about this series yet.</>
-        )}
-      </p>
+      {checked && (
+        <p className="muted small">
+          {checked}
+          {/* The scan's own prose, for a person, never evidence for a gap — see
+              `checkNote`'s header in `@lc/core`. */}
+          {c.checkNote && ` ${c.checkNote}`}
+        </p>
+      )}
 
-      <ScanControl series={name} checked={c.checked} configured={report.configured} canScan={canScan} onScanned={setReport} />
+      <ScanControl series={name} configured={report.configured} canScan={canScan} onScanned={setReport} />
 
       <ol className="ladder">
         {rungs.map(({ index, entry, gap }) => (
@@ -303,7 +280,7 @@ export function SeriesDetailPage({
       </ol>
 
       {rungs.length === 0 && (
-        <p className="muted">Nothing in this series carries a volume number.</p>
+        <p className="muted">No numbered volumes.</p>
       )}
 
       {ownedTwice.length > 0 && (
@@ -312,19 +289,15 @@ export function SeriesDetailPage({
             Owned more than once
             <span className="count"> {ownedTwice.length}</span>
           </h3>
-          <p className="muted small">
-            {/* ⚠️ **Copies, not editions**, since 2026-08-11. The old heading said
-                "Bought more than once" over a rule that counted *printings of one
-                medium*, and measured against production every book it named was a
-                scan artifact: one board book recorded twice by two scan paths, and
-                two books with two real ISBNs and zero copies. `copy` is the table
-                that means "an object in this house".
+          {/* ⚠️ **Copies, not editions**, since 2026-08-11. The old heading said
+              "Bought more than once" over a rule that counted *printings of one
+              medium*, and measured against production every book it named was a
+              scan artifact. `copy` is the table that means "an object in this
+              house".
 
-                Still not an error to be cleaned up. A Target edition and a Barnes
-                & Noble edition are two objects on the shelf, and the ladder above
-                counts each of these once because it is one volume of the series. */}
-            Two or more physical copies — not one book in two formats.
-          </p>
+              Still not an error to be cleaned up. A Target edition and a Barnes
+              & Noble edition are two objects on the shelf, and the ladder above
+              counts each of these once because it is one volume of the series. */}
           <ul className="plain">
             {ownedTwice.map((a) => (
               <OwnedTwiceRow key={a.workId} row={a} onOpen={onOpen} />
@@ -335,7 +308,7 @@ export function SeriesDetailPage({
 
       {unnumbered.length > 0 && (
         <section className="panel">
-          <h3>In the series, off the number line</h3>
+          <h3>Not numbered</h3>
           {/* CUT 2026-09-07 (grey-paragraph audit item 90): the heading says
               it. These are still real and still not an error — the six Blade
               Dance "Extra" side stories, the Divine Dungeon omnibus, both White
@@ -357,16 +330,12 @@ export function SeriesDetailPage({
       {canEdit && (
         <section className="panel">
           <h3>What else exists</h3>
-          <p className="muted small">
-            Nothing here is guessed. If you know of a volume no source lists, record it with
-            where you know it from — that is the only way it can ever appear above.
-          </p>
           <div className="row-tight">
             <button onClick={() => setAdding(!adding)}>
-              {adding ? 'Cancel' : 'Add a volume we know exists'}
+              {adding ? 'Cancel' : 'Add a volume'}
             </button>
             <button onClick={() => setDeclaring(!declaring)}>
-              {declaring ? 'Cancel' : c.knownTotal == null ? 'Say how long the series is' : 'Change the length'}
+              {declaring ? 'Cancel' : c.knownTotal == null ? 'Set the length' : 'Change the length'}
             </button>
           </div>
 
@@ -390,16 +359,26 @@ export function SeriesDetailPage({
               }}
             />
           )}
-
-          {c.knownTotal != null && (
-            <p className="muted small">
-              Recorded as {c.knownTotal} books, per {c.knownTotalSource}.
-            </p>
-          )}
         </section>
       )}
     </main>
   );
+}
+
+const NOT_IDENTIFIED = "Couldn't identify this series.";
+
+/** The last check, in one line. Null when there is nothing worth saying. */
+function checkedLine(c: SeriesCompleteness): string | null {
+  // The claim under the title already names the length and its source.
+  if (c.knownTotal != null) return null;
+  if (c.checkOutcome === 'not_found') {
+    return c.checkSource === 'claude_research' ? NOT_IDENTIFIED : null;
+  }
+  if (!c.checked) return 'Not checked yet.';
+  const when = c.checkedAt ? ` ${c.checkedAt.slice(0, 10)}` : '';
+  return c.highestKnown == null
+    ? `Checked${when}. Nothing listed.`
+    : `Checked${when}. Listed up to volume ${c.highestKnown}.`;
 }
 
 /* -- is it the same series? ------------------------------------------------- */
@@ -433,7 +412,8 @@ export function SeriesDetailPage({
  * in doubt is whether that catalog's series is this one, and asking the broader
  * question would collect an answer to something the person was not shown.
  *
- * Both spellings are printed for the same reason. An eyeball on the pair is the
+ * Both spellings are on screen for the same reason: theirs in the line, ours as
+ * the page title. An eyeball on the pair is the
  * whole of the evidence, so hiding either half would make the confirmation a
  * blind click — and *"Dark Healer"* / *"The Dark Healer"* in that catalog is the
  * standing proof that two spellings can be one series and two series can nearly
@@ -468,12 +448,6 @@ function AudioLink({
     if (list) list.push(g);
     else hedged.set(g.audio.audiobookSeries, [g]);
   }
-  // What the standing confirmation is currently holding up. ⚠️ Counted from the
-  // rungs and not from `completeness.onAudio`, which also counts rungs a work
-  // corroborated — those would survive the undo, so naming them here would
-  // overstate what the button takes away.
-  const upheld = gaps.filter((g) => g.audio?.matchedVia === 'owner').length;
-
   if (hedged.size === 0 && link == null) return null;
 
   function run(action: () => Promise<unknown>) {
@@ -492,16 +466,8 @@ function AudioLink({
       {[...hedged].map(([audiobookSeries, rungs]) => (
         <div key={audiobookSeries} className="stack">
           <p className="muted small">
-            {rungs.length === 1 ? 'One volume' : `${rungs.length} volumes`} filed under{' '}
-            <strong>“{audiobookSeries}”</strong> in the audiobook catalog{' '}
-            {rungs.length === 1 ? 'lines up' : 'line up'} with{' '}
-            {rungs.length === 1 ? 'a rung' : 'rungs'} below — {rungs.map((r) => r.index).join(', ')}.
-            {/* The state of the evidence, said plainly, because the person is
-                being asked to supply what is missing from it. */}{' '}
-            Nothing but the series name connects it to <strong>“{series}”</strong> here: you hold no
-            volume of this series that the audiobook catalog also has, so nothing can corroborate the
-            match on its own. Until you say otherwise {rungs.length === 1 ? 'it stays' : 'they stay'}{' '}
-            counted as missing.
+            {rungs.length === 1 ? 'Volume' : 'Volumes'} {andList(rungs.map((r) => String(r.index)))} may
+            be <strong>“{audiobookSeries}”</strong> on audio.
           </p>
           {canEdit && (
             <div className="row-tight">
@@ -510,7 +476,7 @@ function AudioLink({
                 disabled={busy}
                 onClick={() => run(() => api.confirmAudioSeries(series, { audiobookSeries }))}
               >
-                {busy ? '…' : 'Same series — I own these'}
+                {busy ? '…' : 'Same series'}
               </button>
             </div>
           )}
@@ -520,28 +486,8 @@ function AudioLink({
       {link && (
         <div className="stack">
           <p className="muted small">
-            You confirmed that <strong>“{link.audiobookSeries}”</strong> there is this series
-            {link.confirmedAt && ` on ${link.confirmedAt.slice(0, 10)}`}
-            {upheld > 0 && (
-              <>
-                {' '}
-                — {upheld} {upheld === 1 ? 'rung is' : 'rungs are'} no longer counted as missing
-                because of it
-              </>
-            )}
-            .{link.note && ` ${link.note}`}
-            {/* ⚠️ Said out loud when the confirmation has stopped applying. It is
-                not a fault: the read path only upgrades a rung while this
-                spelling still matches the live row, so a rename in that catalog
-                correctly reverts the rungs and asks again. Silence here would
-                leave a confirmation that visibly does nothing. */}
-            {upheld === 0 && (
-              <>
-                {' '}
-                ⚠️ It is holding nothing up at present — either those volumes are now catalogued
-                here, or that catalog has refiled them under another name.
-              </>
-            )}
+            Matched to <strong>“{link.audiobookSeries}”</strong> on audio.
+            {link.note && ` ${link.note}`}
           </p>
           {canEdit && (
             <div className="row-tight">
@@ -561,7 +507,14 @@ function AudioLink({
 /* -- finding what is missing, by name --------------------------------------- */
 
 /**
- * "Scan for missing books" — a Claude web-search pass over this one series,
+ * What one scan costs, on the button that spends it (owner order 2026-12-31).
+ * The same figure the Worker's spending gate states: `SERIES_SCAN_CENTS_ESTIMATE`
+ * in `@lc/research`, which this app cannot import. A test holds the two together.
+ */
+const SCAN_PRICE = '8¢';
+
+/**
+ * "Find missing books" — a Claude web-search pass over this one series,
  * written down as `series_volume`/`series_check` rows the ladder above already
  * knows how to render. See `apps/worker/src/lib/series-scan.ts` for the whole
  * argument; the short version is that this writes exactly the kind of row the
@@ -576,14 +529,11 @@ function AudioLink({
  */
 function ScanControl({
   series,
-  checked,
   configured,
   canScan,
   onScanned,
 }: {
   series: string;
-  /** Whether this series has ever been checked against anything — decides "Scan" vs "Re-scan". */
-  checked: boolean;
   /** `false` means the Worker has no `ANTHROPIC_API_KEY` — told up front, not discovered by a failed click. */
   configured: boolean;
   canScan: boolean;
@@ -614,20 +564,19 @@ function ScanControl({
       {configured ? (
         <div className="row-tight">
           <button disabled={busy} onClick={scan}>
-            {busy ? 'Scanning…' : checked ? 'Re-scan for missing books' : 'Scan for missing books'}
+            {busy ? 'Looking…' : `Find missing books · ${SCAN_PRICE}`}
           </button>
         </div>
       ) : (
         <p className="muted small">
-          No Anthropic API key is configured, so a scan cannot run. Put <code>ANTHROPIC_API_KEY</code>{' '}
-          in <code>apps/worker/.dev.vars</code> and run <code>npm run secrets:push</code>.
+          Scanning isn't set up. An admin must add the AI key.
         </p>
       )}
       {result && (
         <p className="muted small">
           {result.identified
-            ? `Found ${result.volumesWritten} ${result.volumesWritten === 1 ? 'volume' : 'volumes'} on this series.`
-            : 'Could not confidently identify this series.'}
+            ? `Found ${result.volumesWritten} ${result.volumesWritten === 1 ? 'volume' : 'volumes'}.`
+            : NOT_IDENTIFIED}
           {result.note && ` ${result.note}`}
         </p>
       )}
@@ -681,18 +630,9 @@ function Holdings({
   holdings: h,
   uniform,
   heldCount,
-  audioGaps,
 }: {
   holdings: SeriesHoldings;
   uniform: string | null;
-  /**
-   * ⚠️ Rungs held on audio that are NOT works here — migration 0090.
-   *
-   * `SeriesHoldings` counts works in this catalog and cannot see them, which is
-   * the whole bug. Without this the line below said "None of them are in the
-   * audiobook catalog" over a ladder whose every gap rung said the opposite.
-   */
-  audioGaps: number;
   /**
    * ⚠️ How many works the `uniform` signature actually speaks for.
    *
@@ -714,34 +654,16 @@ function Holdings({
     h.audio > 0 && `${h.audio} on audio`,
   ].filter((p): p is string => Boolean(p));
 
+  const everyRung = uniform && h.works > 1 && heldCount === h.works;
+  if (!everyRung && parts.length === 0) return null;
+
   return (
     <p className="muted small">
       {/* When every rung is the same, this sentence is the only place the answer
           appears, so it has to be unambiguous rather than merely short. */}
-      {uniform && h.works > 1 && heldCount === h.works
+      {everyRung
         ? `All ${h.works} held ${andList(uniform.split('+').map(mediumPhrase))}.`
-        : parts.length > 0
-          ? `Held: ${parts.join(' · ')}.`
-          : null}
-      {audioGaps > 0 && (
-        <>
-          {' '}
-          {/* The books that are in the house but not in this catalog. Said here
-              as well as on the rungs, because the summary is the only line
-              somebody scanning the series list will read. */}
-          {audioGaps} more of this series {audioGaps === 1 ? 'is' : 'are'} on audio only.
-        </>
-      )}
-      {h.audio === 0 && audioGaps === 0 && h.works > 0 && (
-        <>
-          {' '}
-          {/* Said out loud, because a silent absence and "we never asked" look
-              identical — the same distinction `series_check` exists to draw.
-              ⚠️ Suppressed once any rung is held on audio: it was flatly
-              contradicting the ladder underneath it. */}
-          None of them are in the audiobook catalog.
-        </>
-      )}
+        : `Held: ${parts.join(' · ')}.`}
     </p>
   );
 }
@@ -803,14 +725,14 @@ function OwnedTwiceRow({ row, onOpen }: { row: OwnedTwice; onOpen: (workId: numb
  *
  * ⚠️ `edition_name` first and unabbreviated. It is the whole reason these two
  * rows are not one row — "Target exclusive" against "Barnes & Noble edition" —
- * and a printing with nothing to distinguish it says so rather than rendering as
- * a blank, which reads as a bug.
+ * and a printing with nothing to distinguish it shows its format chip alone.
  */
 function EditionFacts({ edition: e }: { edition: EditionRef }) {
   const facts = [e.editionName, e.publisher, e.publishedYear, e.isbn13].filter(Boolean);
+  if (facts.length === 0) return null;
   return (
     <span className="muted small">
-      {facts.length > 0 ? facts.join(' · ') : 'nothing recorded to tell it apart'}
+      {facts.join(' · ')}
     </span>
   );
 }
@@ -870,7 +792,7 @@ function MissingRung({
       await api.createCopy({
         workId,
         status: 'wanted',
-        notes: `Missing from ${series} — ${gapEvidenceLabel(gap)}`,
+        notes: [`Missing from ${series}`, gapEvidenceLabel(gap)].filter(Boolean).join(' — '),
       });
       setNote(work ? 'Already catalogued; added to the wishlist.' : 'Added to the wishlist.');
       onChanged();
@@ -892,7 +814,15 @@ function MissingRung({
   }
 
   const audioNote = gapAudioLabel(gap);
-  const skipNote = gapSkipLabel(gap);
+  const source = gapEvidenceLabel(gap.wanted ? { ...gap, evidence: 'attested' } : gap);
+  // Still missing either way: a wish is not a book, so both facts are shown.
+  const why = [
+    gapSkipLabel(gap) ?? (gap.wanted ? 'on the wishlist' : null),
+    gap.skipped || (gap.wanted && !gap.source) ? null : source,
+    gap.staleAt ? 'no longer listed' : null,
+    gap.note,
+    gap.skipped?.note,
+  ].filter(Boolean);
 
   return (
     <div className="ladder__missing">
@@ -904,15 +834,13 @@ function MissingRung({
           </button>
         ) : (
           <>
-            <strong>{gap.title ?? 'Not known by name'}</strong>
+            <strong>{gap.title ?? 'Title unknown'}</strong>
             {gap.year && <span className="muted small"> ({gap.year})</span>}
           </>
         )}
         {/* The same `.fmt` badge an owned rung wears, so the strip reads the
             same way down the whole ladder — a gap rung just has nothing filled
-            in beside it. `audioNote` below still carries the sentence, for
-            whose word it is and (on a hedge) what was actually compared; the
-            badge is only the at-a-glance answer. */}
+            in beside it. */}
         <GapMedia gap={gap} />
         {/* Peer library badges — "In the Padhard Library" etc. */}
         {peerHoldings && peerHoldings.length > 0 && peerHoldings.map((ph) => (
@@ -926,27 +854,11 @@ function MissingRung({
             )}
           </span>
         ))}
-        {/* ⚠️ The audio answer comes FIRST, before the evidence for the gap.
-            "you own this on audio" is the fact that changes what somebody does
-            next; "earlier than the lowest you own" is why the rung is drawn at
-            all, and reading it first is what made the page feel like a
-            reproach for books already in the house. */}
-        {audioNote && (
-          // Muted only while it is still a guess — the same "not the hedge" test
-          // as the rung's colour and as `held()` in `@lc/core`.
-          <span className={gap.audio?.matchedVia !== 'fold' ? 'small' : 'muted small'}>
-            {audioNote}
-          </span>
-        )}
-        <span className="muted small">
-          {/* Still missing, and the evidence for that has not changed — a wish
-              is not a book. Both facts are shown because both are true. */}
-          {skipNote ?? (gap.wanted ? 'on the wishlist' : gapEvidenceLabel(gap))}
-          {gap.wanted && gap.source ? ` · ${gapEvidenceLabel({ ...gap, evidence: 'attested' })}` : ''}
-          {gap.staleAt && ' · the source has stopped listing it'}
-          {gap.note && ` · ${gap.note}`}
-          {gap.skipped?.note && ` · ${gap.skipped.note}`}
-        </span>
+        {/* ⚠️ The audio answer comes FIRST, before the evidence for the gap: it is
+            the fact that changes what somebody does next. A confirmed one is the
+            chip alone; only the guess needs words. */}
+        {audioNote && <span className="muted small">{audioNote}</span>}
+        {why.length > 0 && <span className="muted small">{why.join(' · ')}</span>}
       </div>
       {/* ⚠️ No "Want it" on a skipped rung, and no "Want it" on one we already
           own on audio without the reason being visible first — the button is
@@ -1034,7 +946,7 @@ function SkipReason({
       <input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Why not — “Patreon-only short, never sold”"
+        placeholder="Why not?"
         aria-label="Why you are not buying it"
         autoFocus
       />
@@ -1103,7 +1015,7 @@ function AddVolume({
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Title, if you know it"
+          placeholder="Title (optional)"
           aria-label="Title"
         />
       </div>
@@ -1116,13 +1028,13 @@ function AddVolume({
       <input
         value={sourceUrl}
         onChange={(e) => setSourceUrl(e.target.value)}
-        placeholder="Link to where it is listed"
+        placeholder="Link"
         aria-label="Source link"
       />
       <input
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="or say how you know"
+        placeholder="or a note"
         aria-label="How you know"
       />
       {/* CUT 2026-09-07 (grey-paragraph audit item 94): the field labels and
@@ -1175,11 +1087,6 @@ function DeclareTotal({
 
   return (
     <div className="stack">
-      <p className="muted small">
-        With no length recorded the app says <em>“of at least N”</em>, which is all the
-        evidence supports. Saying the number here lets it say the series is finished — so it
-        needs a source, and the server will refuse it without one.
-      </p>
       <div className="row">
         <input
           value={total}
@@ -1191,7 +1098,7 @@ function DeclareTotal({
         <input
           value={source}
           onChange={(e) => setSource(e.target.value)}
-          placeholder="Where that comes from"
+          placeholder="Source"
           aria-label="Source"
         />
       </div>

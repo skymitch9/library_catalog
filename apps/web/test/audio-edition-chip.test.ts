@@ -94,7 +94,7 @@ function chipText(el: unknown): string[] {
   return out;
 }
 
-/** The `title=` of the audio chip, which is where the sentence lives. */
+/** The `title=` of the audio chip, or null. */
 function audioTooltip(el: unknown): string | null {
   let found: string | null = null;
   const walk = (node: any): void => {
@@ -117,7 +117,7 @@ describe('audioToken — the count belongs in the signature', () => {
     // ⚠️ **The hedge left the TOKEN on 2026-09-03** — owner ask, approved 15:03
     // (*"make all of those question ones show the audio even if not sure and
     // then we can confirm if it's right in the edit menu later"*). It did not
-    // disappear: it is in the chip's tooltip, in the work page's provenance
+    // disappear: it is in the work page's provenance
     // sentence, and settled for good in the edit box's Audio tab (0450). A
     // containment rung now signs exactly as an exact one does.
     assert.equal(audioToken(audiobook({ matchedVia: 'containment' })), 'audio');
@@ -200,42 +200,17 @@ describe('Media — the chip itself', () => {
   });
 
   /*
-   * ⚠️ **The chip no longer wears a `?`, and the tooltip is where the doubt
-   * went** — owner ask 2026-09-03, approved 15:03. The number must survive that
-   * change untouched, which is the half this file has always been about.
-   *
-   * ⚠️ The hedge is still SAID (migration 0010: shown, never hidden) — it is in
-   * the `title` asserted below, and it now names the control that settles it.
+   * ⚠️ **The chip wears no `?` and no tooltip.** The `?` went on 2026-09-03
+   * (owner ask), the tooltip on 2026-12-31 (owner's text cut). The doubt is said
+   * once, on the book page, where it can be settled.
    */
-  it('shows NO hedge mark, keeps the number, and moves the doubt to the tooltip', () => {
+  it('shows NO hedge mark, keeps the number, and has no tooltip', () => {
     const entry = rung({
       audiobook: audiobook({ editionCount: 2, matchedVia: 'containment' }),
     });
     const text = chipText(Media({ entry }));
     assert.ok(!text.includes('?'), 'the `?` came off the chip on 2026-09-03');
     assert.ok(text.some((t) => t.trim() === '2'), 'the count is untouched by that change');
-
-    const tip = audioTooltip(Media({ entry }));
-    assert.ok(tip?.includes('partial title'), tip ?? 'no tooltip');
-    assert.ok(tip?.includes('Edit this book'), tip ?? 'no tooltip');
-  });
-
-  it('an EXACT match says nothing about partial titles', () => {
-    const tip = audioTooltip(Media({ entry: rung() }));
-    assert.ok(!tip?.includes('partial title'), tip ?? 'no tooltip');
-  });
-
-  it('the tooltip says how many, and where to see WHICH', () => {
-    // ⚠️ It cannot name them: the ladder loads one row per work (the
-    // `audiobook_holding` view) and the narrators live in `audioEditions`,
-    // which only the work page asks for.
-    const tip = audioTooltip(Media({ entry: rung({ audiobook: audiobook({ editionCount: 2 }) }) }));
-    assert.ok(tip?.includes('2 recordings'), tip ?? 'no tooltip');
-    assert.ok(tip?.includes('open the book'), tip ?? 'no tooltip');
-  });
-
-  it('the one-recording tooltip is unchanged', () => {
-    const tip = audioTooltip(Media({ entry: rung() }));
-    assert.equal(tip, 'In the audiobook catalog as "Elantris"');
+    assert.equal(audioTooltip(Media({ entry })), null);
   });
 });

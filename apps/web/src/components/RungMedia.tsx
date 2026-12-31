@@ -89,7 +89,7 @@ export function audioToken(audiobook: AudiobookRef): string {
    *
    * ⚠️ **The hedge did not disappear, it MOVED**, and migration 0010's rule
    * ("shown, never hidden") is what makes that distinction load-bearing. It now
-   * lives in the chip's tooltip, in the work page's provenance sentence, and —
+   * lives in the work page's provenance sentence, and —
    * the part that makes the change honest — in a place where it can be SETTLED:
    * the edit box's Audio tab writes a verdict to `audiobook_match_review`
    * (migration 0450). A hedge nobody can act on is a question the app asks
@@ -142,34 +142,12 @@ export function Media({ entry }: { entry: SeriesLadderEntry }) {
       {audio && (
         <span
           className="fmt fmt--audio"
-          title={
-            `In the audiobook catalog as "${audio.title}"` +
-            (audio.viaAlias ? `, matched through the alias "${audio.viaAlias}"` : '') +
-            // ⚠️ The hedge, in the ONE place it still lives on a ladder — and it
-            // now names the way out. Owner 2026-09-03: the chip shows the audio
-            // flatly, and the doubt is settled in the edit box (migration 0450)
-            // rather than printed on every rung for ever.
-            (audio.matchedVia === 'containment'
-              ? ' — matched on a partial title; confirm it in ✎ Edit this book'
-              : '') +
-            // ⚠️ The tooltip cannot name the recordings: the ladder loads one
-            // row per work (the `audiobook_holding` view), and the titles and
-            // narrators live in `audioEditions`, which only the WORK PAGE asks
-            // for. Saying how many, and where to see which, beats either
-            // guessing or making every series page N queries deeper.
-            (audio.editionCount > 1
-              ? ` — the household owns ${audio.editionCount} recordings of this; open the book to see which`
-              : '')
-          }
         >
           {mediumLabel('audio')}
-          {/* ⚠️ No `?` since 2026-09-03. A containment match IS a weaker claim
-              than an exact one — `matching.ts` opens with three wrong matches
-              the sibling project shipped, and containment is the rung that
-              produced them — but the owner asked for the recording to be shown
-              anyway and the doubt to be settled once, in the edit box
-              (migration 0450), rather than re-asked on every rung for ever.
-              The weakness is still SAID: it is in this chip's `title` above. */}
+          {/* ⚠️ No `?` since 2026-09-03: the owner asked for the recording to be
+              shown flatly and the doubt settled once, in the edit box (migration
+              0450). The book page still says "Possible match"; this chip has no
+              tooltip since the 2026-12-31 text cut. */}
           {/* The owner's ask, 2026-08-23: the NUMBER, not a bare mark. Silent at
               one, which is every book in the catalog today — a "1" on every
               chip is the label nobody reads. ⚠️ It reads as a count of
@@ -195,26 +173,17 @@ export function Media({ entry }: { entry: SeriesLadderEntry }) {
  * 0090/0110's series-level match — a rung with no work at all, hedged as
  * `'fold'`. `gapAudioLabel` is where the two are told apart in words.
  *
- * ⚠️ **Neither renders a `?` any more** (owner, 2026-09-03). The tooltip still
- * says what connects the two catalogs, and the caption under the rung still
- * hedges in words — but a `fold` rung's doubt is settled on the SERIES page
- * (migration 0110's "Same series — I own these"), not here and not in the book's
+ * ⚠️ **Neither renders a `?` any more** (owner, 2026-09-03). The caption under
+ * the rung still hedges in words — but a `fold` rung's doubt is settled on the SERIES page
+ * (migration 0110's "Same series"), not here and not in the book's
  * edit box, because a gap rung has no work to hang a per-recording verdict on.
  * That is why this half of the change touches display only.
  */
 export function GapMedia({ gap }: { gap: SeriesGap }) {
   if (!gap.audio) return null;
-  const hedged = gap.audio.matchedVia === 'fold';
   return (
     <span className="fmts">
-      <span
-        className="fmt fmt--audio"
-        title={
-          hedged
-            ? `Filed under "${gap.audio.audiobookSeries}" in the audiobook catalog — only the series name connects the two catalogs; confirm it on this series' page`
-            : `You own this on audio, as "${gap.audio.title}"`
-        }
-      >
+      <span className="fmt fmt--audio">
         {mediumLabel('audio')}
       </span>
     </span>
@@ -243,7 +212,7 @@ export function mediumPhrase(medium: string): string {
   // is exported and takes a plain string, so a caller holding an old token must
   // get the current words rather than falling through to `mediumLabel` and
   // printing "audio?" in the middle of a sentence. The hedge did not vanish —
-  // it moved to the chip tooltip and to the edit box's Audio tab, where it can
+  // it moved to the edit box's Audio tab, where it can
   // actually be settled (migration 0450).
   if (medium === 'audio' || medium === 'audio?') return 'on audio';
   /*

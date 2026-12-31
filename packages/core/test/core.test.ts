@@ -770,7 +770,8 @@ describe('series completeness — what we may and may not claim', () => {
     assert.deepEqual(c.gaps, []);
     assert.equal(c.highestKnown, 12);
     assert.equal(c.openEnded, true);
-    assert.match(completenessSentence(c), /Nothing says whether the series goes further/);
+    // "At least" is the whole claim: nobody has said there is no 13.
+    assert.match(completenessSentence(c), /^12 books of at least 12\.$/);
   });
 
   it('infers the volumes below the lowest we own, because a book 7 implies a book 1', () => {
@@ -798,7 +799,10 @@ describe('series completeness — what we may and may not claim', () => {
     assert.equal(c.attestedGaps, 3);
     assert.equal(c.highestKnown, 16);
     assert.match(completenessSentence(c), /at least 16/);
-    assert.equal(gapEvidenceLabel(c.gaps[3]!), 'listed in the audiobook catalog');
+    // The ordinary source is not worth a word on the rung; a hand entry is.
+    assert.equal(gapEvidenceLabel(c.gaps[3]!), null);
+    assert.equal(gapEvidenceLabel({ ...c.gaps[3]!, source: 'manual' }), 'recorded by hand');
+    assert.equal(gapEvidenceLabel(c.gaps[0]!), null);
   });
 
   it('fills the run up to an attested volume, and says which step is which', () => {
@@ -1064,8 +1068,8 @@ describe('series completeness — a rung we own, but not in this catalog', () =>
 
     const sentence = completenessSentence(c);
     assert.match(sentence, /nothing here is missing/);
-    assert.match(sentence, /6 more you own on audio/);
-    assert.doesNotMatch(sentence, /missing from the run itself/);
+    assert.match(sentence, /6 more on audio/);
+    assert.doesNotMatch(sentence, /[1-9]\d* missing/);
   });
 
   it('⚠️ a match on the folded series name alone stays counted as missing', () => {
@@ -1084,8 +1088,8 @@ describe('series completeness — a rung we own, but not in this catalog', () =>
     assert.equal(c.maybeOnAudio, 2);
     // Both are still on the missing side of the ledger.
     assert.equal(c.certainGaps + c.attestedGaps, 2);
-    assert.match(completenessSentence(c), /2 possibly on audio/);
-    assert.doesNotMatch(completenessSentence(c), /you own on audio/);
+    assert.match(completenessSentence(c), /2 maybe on audio/);
+    assert.doesNotMatch(completenessSentence(c), /more on audio/);
   });
 
   it('says which claim it is making, on the rung itself', () => {
@@ -1095,11 +1099,9 @@ describe('series completeness — a rung we own, but not in this catalog', () =>
       {},
       { audio: [onAudio(1), onAudio(3, { matchedVia: 'fold' })] },
     );
-    assert.match(gapAudioLabel(c.gaps[0]!)!, /^you own this on audio/);
-    assert.match(gapAudioLabel(c.gaps[1]!)!, /^possibly on audio/);
-    // ⚠️ Names what was actually compared. A hedge that does not say what is
-    // uncertain is a certainty in a quieter font.
-    assert.match(gapAudioLabel(c.gaps[1]!)!, /only the series name connects/);
+    // The confirmed one is the Audio chip alone; only the guess needs words.
+    assert.equal(gapAudioLabel(c.gaps[0]!), null);
+    assert.equal(gapAudioLabel(c.gaps[1]!), 'maybe on audio');
   });
 
   /**
@@ -1134,24 +1136,21 @@ describe('series completeness — a rung we own, but not in this catalog', () =>
     assert.equal(c.certainGaps + c.attestedGaps, 1);
 
     const sentence = completenessSentence(c);
-    assert.match(sentence, /1 more you own on audio/);
-    assert.doesNotMatch(sentence, /possibly on audio/);
+    assert.match(sentence, /1 more on audio/);
+    assert.doesNotMatch(sentence, /maybe on audio/);
   });
 
-  it('⚠️ says the owner is what settled it, and does not claim a book proved it', () => {
-    // The rail, restated for the third value. Both rungs read as owned; only one
-    // of them rests on something re-checkable, and the page must not launder the
-    // owner's word into evidence — migration 0110.
+  it('⚠️ a match the owner settled stops hedging, exactly as a proved one does', () => {
+    // Who settled it is said once, in the page's "Matched to …" line with its
+    // undo — migration 0110 — and not on every rung.
     const c = seriesCompleteness(
       'Arcane Pathfinder',
       [own(5), said(1, { title: 'Arcane Pathfinder' }), said(2, { title: 'The Beastlands' })],
       {},
       { audio: [onAudio(1, { matchedVia: 'owner' }), onAudio(2)] },
     );
-    assert.match(gapAudioLabel(c.gaps[0]!)!, /^you own this on audio/);
-    assert.match(gapAudioLabel(c.gaps[0]!)!, /you confirmed the series match/);
-    // The corroborated one says nothing about anybody confirming anything.
-    assert.match(gapAudioLabel(c.gaps[1]!)!, /^you own this on audio, as “Volume 2”$/);
+    assert.equal(gapAudioLabel(c.gaps[0]!), null);
+    assert.equal(gapAudioLabel(c.gaps[1]!), null);
     assert.equal(c.onAudio, 2);
   });
 
@@ -1238,8 +1237,7 @@ describe('series completeness — “I am never buying that one”', () => {
     });
 
     const sentence = completenessSentence(c);
-    assert.match(sentence, /All 15 accounted for/);
-    assert.match(sentence, /12 here/);
+    assert.match(sentence, /^12 of 15, per the author's site\./);
     assert.match(sentence, /3 deliberately skipped/);
     // ⚠️ The total is untouched. "12 of 12" would be this app inventing a
     // shorter series, which is the one thing the whole feature refuses.
@@ -1266,9 +1264,8 @@ describe('series completeness — “I am never buying that one”', () => {
     assert.deepEqual(c.gaps, []);
     const sentence = completenessSentence(c);
     assert.doesNotMatch(sentence, /unbroken/);
-    assert.match(sentence, /nothing else is missing/);
+    assert.match(sentence, /of at least 4/);
     assert.match(sentence, /1 deliberately skipped/);
-    assert.match(sentence, /Nothing says whether the series goes further/);
   });
 
   it('skips a rung that no source ever attested, because arithmetic made it', () => {
