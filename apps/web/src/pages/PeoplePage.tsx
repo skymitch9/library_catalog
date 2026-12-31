@@ -1,25 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Role } from '@lc/core';
 import { api, type Me, type Person } from '../api.js';
 import { describeError } from '../lib/errors.js';
-
-/**
- * The 2026-08-16 ladder, cumulative low to high: guest < member < contributor
- * < moderator < admin < owner. Kept as the role badge's tooltip — informational,
- * not a control, so it survived the read-only rewrite below.
- */
-const ROLE_BLURB: Record<Role, string> = {
-  owner: 'Everything an admin can do, plus granting the admin role itself.',
-  admin:
-    'Everything a moderator can do, plus approving people and changing roles — except granting admin or owner; only an owner can do that.',
-  moderator:
-    'Add and edit books, curate the wishlist, scan a barcode or a photo, run research, review its findings. Cannot change anyone’s role.',
-  contributor:
-    'Add and edit books, curate the wishlist, scan a barcode (free). Cannot photograph a shelf/cover or run research — those cost money.',
-  member: 'Ask for a book ("want this"), track their own reading, and leave reviews. Cannot edit the catalog.',
-  guest: 'Browse the shelf. Nothing else.',
-  pending: 'Signed in, and sees a holding screen until an owner or admin lets them in.',
-};
 
 /**
  * Who is in, and what they may do — READ-ONLY.
@@ -69,7 +50,7 @@ export function PeoplePage({ me }: { me: Me }) {
 
   useEffect(load, [load]);
 
-  if (error && !people) return <main className="centre">Could not load the people: {error}</main>;
+  if (error && !people) return <main className="centre">Couldn’t load: {error}</main>;
   if (!people) return <main className="muted">Loading…</main>;
 
   // ⚠️ A lend placeholder (migration 0490) is `pending` too, but nobody is
@@ -80,30 +61,20 @@ export function PeoplePage({ me }: { me: Me }) {
   return (
     <main>
       <h2>People</h2>
-      {/* CUT 2026-09-07 (grey-paragraph audit item 105): the roles table below
-          states each role, and the Pending section demonstrates the gate. */}
-
-      {/* The one write path left. Prominent on purpose: this used to be a
-          page full of buttons, and it is now a page with none — the reason
-          has to be right where the buttons used to be, not buried below the
-          list. */}
+      {/* The one write path left, where the role buttons used to be. */}
       <p className="notice">
         <strong>
           <a href="https://heygabi.ai/admin" target="_blank" rel="noreferrer">
             Manage roles at heygabi.ai/admin →
           </a>
-        </strong>{' '}
-        This page is read-only. Approving people, changing a role, or revoking one all happen
-        there now.
+        </strong>
       </p>
 
       {pending.length > 0 && (
         <p className="notice">
           <strong>
-            {pending.length} {pending.length === 1 ? 'person is' : 'people are'} waiting.
-          </strong>{' '}
-          They have signed in and are looking at a holding screen until an owner or admin lets
-          them in — at heygabi.ai/admin.
+            {pending.length} waiting for approval
+          </strong>
         </p>
       )}
 
@@ -120,7 +91,7 @@ export function PeoplePage({ me }: { me: Me }) {
                   <strong>{p.displayName || p.email}</strong>
                   {p.displayName && <span className="muted small">{p.email}</span>}
                   {p.placeholder ? (
-                    <span className="muted small">Never signed in — recorded as a borrower</span>
+                    <span className="muted small">Never signed in</span>
                   ) : (
                     <span className="muted small">
                       first seen {p.firstSeenAt.replace('T', ' ').slice(0, 16)}
@@ -140,12 +111,12 @@ export function PeoplePage({ me }: { me: Me }) {
                 {p.placeholder ? (
                   <span className="mark">borrower</span>
                 ) : (
-                  <span className={`mark mark--role mark--role-${p.role}`} title={ROLE_BLURB[p.role]}>
+                  <span className={`mark mark--role mark--role-${p.role}`}>
                     {p.role}
                   </span>
                 )}
 
-                {isMe && <span className="muted small">that&apos;s you</span>}
+                {isMe && <span className="muted small">you</span>}
               </div>
             </li>
           );

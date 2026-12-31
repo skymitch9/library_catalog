@@ -77,10 +77,10 @@ export function ExportPage({ canBackup }: { canBackup: boolean }) {
       <h2>Export</h2>
       <p className="muted">
         {stats == null
-          ? 'Counting what there is to take…'
+          ? 'Counting…'
           : empty
-            ? 'Nothing in the catalog yet, so there is nothing to take away.'
-            : `Everything, in one file — ${stats.works} books, ${stats.editions} editions and ${stats.copies} copies on the shelf, as of the moment you press the button.`}
+            ? 'Nothing to export yet.'
+            : `${stats.works} books, ${stats.editions} editions, ${stats.copies} copies`}
       </p>
 
       {error && <p className="notice notice--bad small">{error}</p>}
@@ -94,13 +94,6 @@ export function ExportPage({ canBackup }: { canBackup: boolean }) {
           {canBackup && (
           <section className="panel">
             <h3>Backup</h3>
-            {/* CUT 2026-09-07 (grey-paragraph audit item 102): the audit kept
-                exactly ONE of this page's two panel notes — the CSV one below,
-                which is the genuine trap. This panel is headed "Backup" and its
-                button says "Download JSON"; the sentence added nothing that was
-                not already on the screen. (It had already been trimmed once, on
-                2026-08-17; the table inventory's home of record is
-                migrations/0001_init.sql.) */}
             <button className="primary" disabled={busy != null} onClick={() => void download('json')}>
               {busy === 'json' ? 'Building…' : 'Download JSON'}
             </button>
@@ -108,26 +101,14 @@ export function ExportPage({ canBackup }: { canBackup: boolean }) {
           )}
 
           <section className="panel">
-            <h3>Spreadsheet</h3>
-            {/* "flattened view, not the database" is an HONESTY MARKER and
-                stays: it is the only thing stopping this file being used as a
-                backup. Trimmed 2026-08-17 (owner's estate-wide trim) — the
-                Excel/Numbers/Sheets line went, since a .csv download needs no
-                introduction. */}
-            <p className="muted small">
-              One row per book — formats, ISBNs, copies and read-state flattened beside it. A{' '}
-              <strong>flattened view, not the database</strong>: several editions collapse into
-              one cell, so it is for sorting, not for rebuilding from.
-            </p>
+            {/* "not a backup" is in the heading because several editions collapse
+                into one cell here, so the catalog cannot be rebuilt from it
+                (owner order 2026-12-31). */}
+            <h3>Spreadsheet (not a backup)</h3>
             <button disabled={busy != null} onClick={() => void download('csv')}>
               {busy === 'csv' ? 'Building…' : 'Download CSV'}
             </button>
           </section>
-
-          {/* CUT 2026-09-07 (grey-paragraph audit item 104): privacy
-              reassurance nobody asked for. The BEHAVIOUR is unchanged — the
-              file is still built on the press and streamed straight to the
-              device, with nothing stored server-side. */}
         </>
       )}
     </main>

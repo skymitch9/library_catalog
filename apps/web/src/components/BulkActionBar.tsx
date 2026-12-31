@@ -31,7 +31,7 @@ export function BulkActionBar({ selected, onClear, onDone }: BulkActionBarProps)
     let failed = 0;
 
     for (const id of ids) {
-      setProgress(`Marking as read: ${done + 1} of ${ids.length}…`);
+      setProgress(`Marking ${done + 1} of ${ids.length}…`);
       try {
         await api.setReading(id, { readState: 'read' });
       } catch {
@@ -59,7 +59,7 @@ export function BulkActionBar({ selected, onClear, onDone }: BulkActionBarProps)
     let skipped = 0;
 
     for (const id of ids) {
-      setProgress(`Adding to TBR: ${done + 1} of ${ids.length}…`);
+      setProgress(`Adding ${done + 1} of ${ids.length}…`);
       try {
         const keys = await api.tbrKeys(id);
         if (!keys.docId || !keys.doc || keys.held) {

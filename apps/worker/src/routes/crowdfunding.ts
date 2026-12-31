@@ -143,7 +143,7 @@ export const crowdfundingRoutes = new Hono<AppBindings>()
     const raw = body?.editionId;
     const editionId = raw == null ? null : Number(raw);
     if (editionId != null && (!Number.isInteger(editionId) || editionId <= 0)) {
-      return c.json({ error: 'bad_request', detail: 'editionId must be a positive integer or null' }, 400);
+      return c.json({ error: 'bad_request', detail: 'That printing isn’t valid.' }, 400);
     }
 
     try {
