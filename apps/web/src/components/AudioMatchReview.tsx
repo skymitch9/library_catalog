@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { api, type AudioMatchVerdict, type WorkAudioEdition, type WorkAudiobookHolding } from '../api.js';
 import { describeError } from '../lib/errors.js';
 import { audiobookDetailUrl, resolveAudiobookCover } from '../lib/audiobook-site.js';
-import { REJECTION_COST, matchProvenance } from '../lib/shelf-view.js';
+import { MATCH_STALE, matchProvenance } from '../lib/shelf-view.js';
 import { Link, seriesPath } from '../router.js';
 
 /**
@@ -28,16 +28,12 @@ import { Link, seriesPath } from '../router.js';
  *
  * | | effect |
  * |---|---|
- * | **Yes, this is it** | words only — the provenance sentence becomes "Confirmed by you as the right recording." Nothing is counted or uncounted. |
+ * | **Yes, this is it** | words only — the row reads "You confirmed this." Nothing is counted or uncounted. |
  * | **Not this one** | the recording leaves the shelf's Audio section, the series ladder's chip, the recording count, the audiobook filter, the machine export, and — since 2026-09-07 — the review and to-be-read bridges. The row itself is kept, and stays listed here so this is reversible. |
  *
- * ## ⚠️ `REJECTION_COST` — the line that had to ship WITH the bridge filter
- *
- * Shipped 2026-09-07 beside the filter that reached `reviews.ts`'s
- * `/bookid-index` and `@lc/db`'s TBR `BRIDGE_SELECT` the same day. The whole
- * argument — what was measured, why the sentence promises no retraction, and
- * why the string lives in `lib/shelf-view.ts` rather than here — is on
- * `REJECTION_COST` itself. **One fact, one home; do not restate it here.**
+ * A paragraph above the buttons used to spell out the rejection's reach. Cut
+ * 2026-12-31 (owner order): the press is reversible with the other button, which
+ * the message after it says.
  *
  * ## ⚠️ The two grains, and why this tab does NOT confirm a series
  *
@@ -128,8 +124,8 @@ export function AudioMatchReview({
       setLocal((prev) => ({ ...prev, [row.audioKey]: verdict }));
       setMsg(
         verdict === 'confirmed'
-          ? `Confirmed “${row.title}” as the right recording. It stops being described as a partial match.`
-          : `“${row.title}” is no longer shown as this book’s audiobook, and no longer links a review or to-be-read entry to it. Anything already recorded on this book stays. Nothing was deleted — say “Yes, this is it” here to put it back.`,
+          ? 'Confirmed.'
+          : 'Hidden. Press “Yes, this is it” to undo.',
       );
       onChanged();
     } catch (err) {
@@ -151,27 +147,12 @@ export function AudioMatchReview({
       */}
       {!canEdit && (
         <p className="muted small">
-          You can see which recording is matched here, but confirming or rejecting it needs the{' '}
-          <b>editor</b> role (the same one the rest of this box needs). Ask the library’s owner to
-          raise your role if you need it.
+          Changing this needs the contributor role. Ask an owner.
         </p>
       )}
 
       {rows.length === 0 && (
-        <p className="muted small">
-          No recording matched. A series match can be confirmed on the series page.
-        </p>
-      )}
-
-      {/*
-        ⚠️ BEFORE the buttons, not after them. This is the one sentence that
-        makes the press an informed one — see `REJECTION_COST` and this file's
-        header. Shown only where the buttons are: a reader who cannot press
-        them already has the worded refusal above, and a book whose only
-        recording came from the series link has nothing here to reject.
-      */}
-      {canEdit && rows.some((r) => r.matchedVia !== 'series_link') && (
-        <p className="muted small">{REJECTION_COST}</p>
+        <p className="muted small">No recording matched.</p>
       )}
 
       {rows.map((row) => {
@@ -180,6 +161,7 @@ export function AudioMatchReview({
         // on (`@lc/db`'s `deriveAudiobookHoldingFromSeriesLink`: "rawTitle is
         // null here"). Saying so beats offering buttons that would 404.
         const reviewable = row.matchedVia !== 'series_link';
+        const provenance = matchProvenance({ ...row, review: verdict }, { inEditor: true });
         return (
           <div key={row.audioKey} className="audio-review__row">
             {resolveAudiobookCover(row.coverHref) && (
@@ -198,23 +180,11 @@ export function AudioMatchReview({
                 {row.indexDisplay ? <span className="muted"> ({row.indexDisplay})</span> : null}
               </p>
               {row.narrator && <p className="muted small">Read by {row.narrator}</p>}
-              {/* ⚠️ The SAME sentence the shelf prints — `matchProvenance` is
-                  imported rather than restated, so the two surfaces cannot come
-                  to describe one match in two ways. Migration 0010: shown,
-                  never hidden. */}
-              <p className="muted small">{matchProvenance({ ...row, review: verdict })}</p>
-              {row.staleAt && (
-                <p className="muted small">
-                  May be out of date — the audiobook catalog no longer confirms this match.
-                </p>
-              )}
+              {/* ⚠️ From the SAME function the shelf uses, so the two surfaces
+                  cannot come to describe one match in two ways. */}
+              {provenance && <p className="muted small">{provenance}</p>}
+              {row.staleAt && <p className="muted small">{MATCH_STALE}</p>}
 
-              {/* ⚠️ Two paragraphs were CUT here 2026-09-07 (grey-paragraph
-                  audit items 20 and 22): the post-rejection restatement of
-                  REJECTION_COST — which is still printed ABOVE the buttons,
-                  where it can inform the press rather than explain it
-                  afterwards — and the "comes from the series match" note, whose
-                  fact the row's own `matchProvenance` line already carries. */}
               {canEdit && reviewable && (
                 <div className="row-tight">
                   <button
@@ -243,8 +213,7 @@ export function AudioMatchReview({
       {/* The other grain — see the header. One question, one home. */}
       {series && (
         <p className="muted small">
-          Series-level matches are confirmed on the series page:{' '}
-          <Link to={seriesPath(series)}>{series}</Link>.
+          See series: <Link to={seriesPath(series)}>{series}</Link>
         </p>
       )}
     </section>

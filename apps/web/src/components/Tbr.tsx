@@ -170,7 +170,7 @@ export function Tbr({
           because the audit chose ONE home for it — `/tbr`'s own header
           (`pages/TbrPage.tsx`, audit item 82) — and this was one of the three
           copies. */}
-      {error && <p className="muted small">Could not reach your reading list: {error}</p>}
+      {error && <p className="muted small">Couldn&rsquo;t load your list: {error}</p>}
     </div>
   );
 }

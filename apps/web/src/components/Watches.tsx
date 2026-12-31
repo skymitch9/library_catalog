@@ -64,7 +64,7 @@ export function Watches({
   const add = () => {
     const trimmed = note.trim();
     if (!trimmed) {
-      setSaid('Say what needs checking — a mark with no reason is one you cannot act on later.');
+      setSaid('Say what to check.');
       return;
     }
     return run(async () => {
@@ -99,7 +99,6 @@ export function Watches({
               value={note}
               rows={3}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. series contradicts #215 — both cite a real source"
               disabled={busy}
             />
           </label>
@@ -150,7 +149,6 @@ export function Watches({
                     className="chip danger"
                     disabled={busy}
                     onClick={() => run(() => api.deleteWatch(workId, w.id))}
-                    title="Raised by mistake — removes it without recording that anybody looked"
                   >
                     Delete
                   </button>

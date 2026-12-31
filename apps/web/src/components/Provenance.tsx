@@ -156,16 +156,14 @@ export function Provenance({ workId, canEdit }: { workId: number; canEdit: boole
                 {/* ⚠️ Three different states, and only one of them is a job.
                     An audiobook reward carries `editionVerdict: 'none'` — no
                     printing CAN exist for it, because `EDITION_FORMATS` has no
-                    audiobook value and never will. Rendering that as "not
-                    matched yet" would put a permanent item on a to-do list. */}
-                {r.editionId == null && r.editionVerdict === 'none' && (
-                  <span className="muted small">no printing to match — nothing to do</span>
-                )}
+                    audiobook value and never will. It says nothing at all;
+                    "No printing yet" would put a permanent item on a to-do
+                    list. */}
                 {r.editionId == null && r.editionVerdict === 'unknown' && (
-                  <span className="muted small">printing unknown — looked, and could not tell</span>
+                  <span className="muted small">Printing unknown</span>
                 )}
                 {r.editionId == null && r.editionVerdict == null && (
-                  <span className="muted small">no printing matched yet</span>
+                  <span className="muted small">No printing yet</span>
                 )}
                 {/* Signed and numbered are never a field on a campaign page —
                     they are prose in the reward title. Surfaced as a prompt, not
@@ -173,7 +171,7 @@ export function Provenance({ workId, canEdit }: { workId: number; canEdit: boole
                     person ticks it. */}
                 {flags.signed && (
                   <span className="muted small">
-                    reward says signed{flags.numbered ? ' and numbered' : ''} — record it on the copy
+                    Reward says signed{flags.numbered ? ' and numbered' : ''}
                   </span>
                 )}
                 {r.notes && <span className="muted small">{r.notes}</span>}

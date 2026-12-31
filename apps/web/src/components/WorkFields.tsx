@@ -133,12 +133,12 @@ export function WorkFields({
       // server's schema, which would report success and change nothing.
       const y = year.trim() === '' ? null : Number(year.trim());
       if (y != null && (!Number.isInteger(y) || y < 1000 || y > 2200)) {
-        setSaid('That is not a four-digit year.');
+        setSaid('Use a four-digit year.');
         return;
       }
       const i = index.trim() === '' ? null : Number(index.trim());
       if (i != null && !Number.isFinite(i)) {
-        setSaid('That is not a volume number. 1, 2, 2.5 — the position, not "Book 2".');
+        setSaid('Use a number, like 2 or 2.5.');
         return;
       }
 
@@ -185,12 +185,6 @@ export function WorkFields({
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="Ambulance Rescue"
             />
-            {/* ⚠️ Said here because the restriction looks arbitrary on screen,
-                and somebody will otherwise try to fix the title from this panel
-                and conclude the app is broken. */}
-            <span className="muted small">
-              The title is not editable — it joins your audiobook reviews.
-            </span>
           </label>
 
           {/* Here and not in the title/author panel, because it is a FREE
@@ -212,7 +206,6 @@ export function WorkFields({
               rows={6}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What the book is about."
             />
           </label>
 
@@ -220,9 +213,6 @@ export function WorkFields({
             <label className="field">
               <span className="field__label">Series</span>
               <SeriesAutocomplete value={series} onChange={setSeries} placeholder="Cradle" />
-              <span className="muted small">
-                An <em>audio</em> tag means the audiobook catalog knows this series.
-              </span>
             </label>
             <label className="field">
               <span className="field__label">Volume</span>
@@ -261,7 +251,7 @@ export function WorkFields({
               onChange={(e) => setMultiVolume(e.target.checked)}
             />
             <span className="field__label">
-              This book is the same spot in the series but has multiple volumes
+              Printed as several volumes
             </span>
           </label>
 
@@ -401,9 +391,7 @@ function SeriesAutocomplete({
             >
               <span className="series-ac__name">{s.name}</span>
               {s.sources.includes('audiobook') && (
-                <span className="series-ac__tag" title="The audiobook catalog knows this series">
-                  audio
-                </span>
+                <span className="series-ac__tag">audio</span>
               )}
             </li>
           ))}

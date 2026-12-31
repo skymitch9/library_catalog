@@ -213,7 +213,7 @@ export function OnYourShelf({
       <ShelfTabs tabs={tabs} audioCountLine={audioCountLine} />
 
       {/* ⚠️ The rows that belong under NO format — the formatless "any format"
-          want and the never-empty "not on your shelf" slot. They sit beside the
+          want and the never-empty "Not owned" slot. They sit beside the
           tabs rather than inside one, because they name themselves and a tab
           called "Other" would be a category invented to hold two edge cases.
           When there are no tabs at all, this is the whole shelf. */}
@@ -446,11 +446,11 @@ function ShelfCard({ card }: { card: ShelfCardView }) {
           {row.count != null && row.count > 1 && (
             <span className="shelf-row__count"> ×{row.count}</span>
           )}
-          {/* ⚠️ The word and its tooltip are BOTH composed in `deriveShelfView`
+          {/* ⚠️ The word is composed in `deriveShelfView`
               — including the "Available" vs "May be yours" choice, which is a
               claim about ownership and therefore belongs where the evidence is,
               not in a component. */}
-          <span className={`bd-hold__own bd-own--${row.state}`} title={row.stateTitle}>
+          <span className={`bd-hold__own bd-own--${row.state}`}>
             {row.stateLabel}
           </span>
           {/* The kind pill, unless the kind IS the headline — a printing nobody
@@ -492,8 +492,8 @@ function ShelfCard({ card }: { card: ShelfCardView }) {
         {row.meta && <p className="bd-hold__meta">{row.meta}</p>}
 
         {/* ⚠️ The sentences that came across in the "Other versions available"
-            merge — narrator, the series-spelling disagreement, the PROVENANCE
-            (migration 0010: shown, never hidden), the staleness caveat. Muted
+            merge — narrator, the series-spelling disagreement, any doubt about
+            the match (migration 0010: shown, never hidden), staleness. Muted
             but full size: a hedge in smaller print pretending to be a footnote
             is a hedge nobody reads. */}
         {row.notes.map((note) => (
@@ -542,11 +542,6 @@ function ShelfCard({ card }: { card: ShelfCardView }) {
       href={row.href}
       target="_blank"
       rel="noopener noreferrer"
-      title={
-        row.medium === 'audio'
-          ? 'Open this book on the audiobook catalog (new tab)'
-          : 'Open this book on the ebook shelf (new tab)'
-      }
     >
       {cardInner}
     </a>
@@ -622,7 +617,7 @@ function CopyFacts({
       {showBadges && (
         <span className="shelf-row__copy-badges">
           {copy.badges.map((b) => (
-            <span key={b.key} className="special-badge" title={b.title}>
+            <span key={b.key} className="special-badge">
               {b.label}
             </span>
           ))}

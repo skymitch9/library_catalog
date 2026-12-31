@@ -78,21 +78,18 @@ export interface CopyView {
  * Mirrors `PERSON_STATUSES` in `packages/db/src/editions.ts`, which is the
  * enforcing copy — this one only decides wording.
  */
-const PERSON_PHRASE: Record<string, { said: string; asks: string; hint: string }> = {
+const PERSON_PHRASE: Record<string, { said: string; asks: string }> = {
   lent: {
     said: 'Lent to',
     asks: 'Who has it?',
-    hint: 'The person it went to',
   },
   borrowed: {
     said: 'Borrowed from',
     asks: 'Whose is it?',
-    hint: 'The person it belongs to',
   },
   sold: {
     said: 'Sold to',
     asks: 'Who bought it?',
-    hint: 'The person it went to',
   },
 };
 
@@ -210,8 +207,7 @@ export function Copies({
       })
       .catch(() => {
         // ⚠️ Not surfaced as an error banner: the box still works, it just
-        // cannot suggest. `membersFailed` makes the field say that in words
-        // rather than sitting there looking like an empty roster.
+        // cannot suggest. `membersFailed` only stops it asking again.
         if (live) setMembersFailed(true);
       });
     return () => {
@@ -236,7 +232,7 @@ export function Copies({
       // either links it or refuses in words, and a 200 without the link would
       // be a plain-text save wearing a link's clothes (KI-10's failure).
       if (body.personEstateId !== undefined && copy.person_user_id == null) {
-        setError('Saved as typed, but not linked to that estate member. Try picking the name again.');
+        setError('Saved, but not linked. Pick the name again.');
         return false;
       }
       return true;
@@ -341,7 +337,7 @@ export function Copies({
                         // The one visible difference between a linked person
                         // and a typed one. It matters because a linked name
                         // follows their account and a typed one does not.
-                        <span title="Linked to their account here"> · linked</span>
+                        <span> · linked</span>
                       )}
                     </span>
                   )}
@@ -456,8 +452,6 @@ export function Copies({
                   personName={c.person_name}
                   personUserId={c.person_user_id}
                   members={canListMembers ? members : null}
-                  membersUnavailable={!canListMembers}
-                  membersFailed={canListMembers && membersFailed}
                   estateUnavailable={estateState === 'unavailable'}
                   busy={busy === c.id}
                   onSave={(patch) => {
@@ -574,8 +568,6 @@ function PersonField({
   personName,
   personUserId,
   members,
-  membersUnavailable,
-  membersFailed,
   estateUnavailable,
   busy,
   onSave,
@@ -587,10 +579,6 @@ function PersonField({
   personUserId: number | null;
   /** Null when they have not loaded, or when this person may not list them. */
   members: Member[] | null;
-  /** True when this person may not list members — say so, do not show an empty list. */
-  membersUnavailable: boolean;
-  /** The roster request FAILED — an outage, worded as one, never as a permission. */
-  membersFailed: boolean;
   /** The estate half could not be fetched; local names and typing still work. */
   estateUnavailable: boolean;
   busy: boolean;
@@ -641,7 +629,6 @@ function PersonField({
           value={typed}
           list={named.length > 0 ? listId : undefined}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder={phrase?.hint ?? 'Their name'}
           aria-label={phrase?.asks ?? 'Who has it?'}
           disabled={busy}
         />
@@ -662,20 +649,8 @@ function PersonField({
           does something other than what you would expect. */}
       {ambiguous && (
         <p className="notice notice--bad small">
-          Two members share that name — saved as typed, not linked.
+          Two people have that name. Not linked.
         </p>
-      )}
-      {membersUnavailable && (
-        <p className="muted small">
-          {/* ⚠️ A capability said in words, never a silently missing feature.
-              The name box works for everyone who may edit the catalog; only
-              the suggestions need the Members permission. */}
-          Names of estate members are not suggested here — that needs the Members
-          permission. Typing the name still records it in full.
-        </p>
-      )}
-      {membersFailed && (
-        <p className="muted small">Member list unavailable — typing the name still records it.</p>
       )}
       {estateUnavailable && <p className="muted small">Estate list unavailable.</p>}
 
@@ -870,7 +845,7 @@ export function AddCopy({
           <input
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            placeholder="Where it lives — “living room shelf 3”"
+            placeholder="Where it lives"
             aria-label="Location"
           />
           <label className="field">

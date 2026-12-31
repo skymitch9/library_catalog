@@ -197,7 +197,7 @@
  *   | `owned` | you hold a copy, or it is a file/recording you have | Owned |
  *   | `wanted` | a wishlist copy wants it | Wanted |
  *   | `available` | this version exists; nothing of yours is it | Available / May be yours |
- *   | `neutral` | the never-empty placeholder | Not on your shelf |
+ *   | `neutral` | the never-empty placeholder | Not owned |
  *
  * ⚠️ **"Available" is a claim, and where it cannot be made honestly it is not
  * made.** An unlinked owned copy of format F could BE any unclaimed printing of
@@ -261,7 +261,6 @@ const UNSPEC_PHYSICAL = '__physical__';
 export interface SpecialEditionBadge {
   key: string;
   label: string;
-  title: string;
 }
 
 /**
@@ -274,7 +273,6 @@ export interface SpecialEditionBadge {
 const SIGNED_BADGE: SpecialEditionBadge = {
   key: 'signed',
   label: 'Signed',
-  title: 'A signed copy',
 };
 
 /** One held (or wanted) copy, nested under the edition/format it is a copy of. */
@@ -351,13 +349,12 @@ export interface ShelfRow {
    */
   state: 'owned' | 'wanted' | 'available' | 'neutral';
   /**
-   * The pill's word and its tooltip — composed HERE, like `label`/`meta`, so the
+   * The pill's word — composed HERE, like `label`/`meta`, so the
    * component chooses none of its own and a test pins what a row claims. ⚠️ The
    * `available` case has TWO wordings and the difference is not cosmetic: see
    * the "Available is a claim" note in the file header.
    */
   stateLabel: string;
-  stateTitle: string;
   /**
    * Where the row opens, when it is a version living in a sibling catalog — the
    * audiobook site's title search, or the ebook shelf's. Null for everything the
@@ -468,8 +465,8 @@ export interface ShelfChip {
   key: string;
   /** The word on the chip — "Sprayed edges", "Lent out to Sam", "Shelf A". */
   label: string;
-  /** The hover, which may say more than the chip does. */
-  title: string;
+  /** The hover, only where it says more than the chip does. */
+  title?: string;
   /**
    * What KIND of fact it is, so the component can colour it without reading the
    * words. `badge` is a special-edition attribute (the 0430 columns and the
@@ -523,7 +520,7 @@ export interface ShelfCardView {
    * The headline, composed HERE so the component chooses no words: the row's
    * `label` — `edition_name` → the canonical kind → the imprint → the format
    * word — and, where the row names nothing at all, the two words the component
-   * used to supply itself (*"Not on your shelf"* for the neutral slot, *"Any
+   * used to supply itself (*"Not owned"* for the neutral slot, *"Any
    * format"* for a formatless want).
    *
    * ⚠️ A copy nobody has linked to a printing therefore reads *"Hardcover"*
@@ -636,13 +633,13 @@ export function specialEditionBadges(
     badges.push(SIGNED_BADGE);
   }
   if (copy?.sprayed_edges || prose.sprayedEdges) {
-    badges.push({ key: 'sprayed', label: 'Sprayed edges', title: 'Coloured/sprayed page edges' });
+    badges.push({ key: 'sprayed', label: 'Sprayed edges' });
   }
   if (copy?.leatherbound || prose.leatherbound) {
-    badges.push({ key: 'leather', label: 'Leatherbound', title: 'A leatherbound hardcover' });
+    badges.push({ key: 'leather', label: 'Leatherbound' });
   }
   if (copy?.slipcase || prose.slipcase) {
-    badges.push({ key: 'slipcase', label: 'Slipcase', title: 'Comes in a slipcase' });
+    badges.push({ key: 'slipcase', label: 'Slipcase' });
   }
   return badges;
 }
@@ -784,48 +781,29 @@ function joinMeta(parts: (string | null)[]): string | null {
 }
 
 /**
- * The pill's word and its tooltip for each state — the words the component used
- * to hold, moved here so one test pins what a row CLAIMS.
+ * The pill's word for each state — the words the component used to hold, moved
+ * here so one test pins what a row CLAIMS. (Each word also had a tooltip until
+ * 2026-12-31; owner order: the word is enough.)
  *
  * ⚠️ `available` has two wordings and choosing between them is the whole
  * anti-fabrication rule of the 2026-09-02 merge. *"Available"* asserts you do
  * not own this printing. That assertion is only safe when nothing on your shelf
- * could BE it; where an unlinked copy could, the row says *"May be yours"* and
- * points at the one action that settles it. See the file header.
+ * could BE it; where an unlinked copy could, the row says *"May be yours"*. See
+ * the file header.
  */
 function stateWords(
   state: ShelfRow['state'],
   couldBeYours = false,
-): { stateLabel: string; stateTitle: string } {
+): { stateLabel: string } {
   switch (state) {
     case 'owned':
-      return {
-        stateLabel: 'Owned',
-        stateTitle: 'A copy is on your shelf, or it is a file you hold',
-      };
+      return { stateLabel: 'Owned' };
     case 'wanted':
-      return {
-        stateLabel: 'Wanted',
-        stateTitle: 'A wishlist copy wants this; you have no copy of it yet',
-      };
+      return { stateLabel: 'Wanted' };
     case 'available':
-      return couldBeYours
-        ? {
-            stateLabel: 'May be yours',
-            stateTitle:
-              'This printing exists and nothing on your shelf is linked to it — but you hold an ' +
-              'unlinked copy it could be, so the catalog will not claim either way. Say which ' +
-              'printing you own under Editions & copies and this row answers properly.',
-          }
-        : {
-            stateLabel: 'Available',
-            stateTitle: 'This version of the book exists — you have no copy of it',
-          };
+      return { stateLabel: couldBeYours ? 'May be yours' : 'Available' };
     case 'neutral':
-      return {
-        stateLabel: 'Not on your shelf',
-        stateTitle: 'You do not own or want this yet — nothing is recorded on your shelf',
-      };
+      return { stateLabel: 'Not owned' };
   }
 }
 
@@ -1142,17 +1120,14 @@ function buildRows(
     // Only worth a line when the two catalogs actually disagree — saying it
     // unconditionally would turn the ordinary case into noise.
     if (rec.series && rec.series !== ourSeries) {
-      notes.push(
-        `Filed there under “${rec.series}”${ourSeries ? `, not “${ourSeries}”` : ''} — the two catalogs spell this series differently.`,
-      );
+      notes.push(`Filed there as “${rec.series}”.`);
     }
     if (rec.authors) notes.push(rec.authors);
-    // ⚠️ Provenance, in words, never hidden — migration 0010's rule, carried
-    // through the merge that deleted the panel it used to live on.
-    notes.push(matchProvenance(rec));
-    if (!live) {
-      notes.push('May be out of date — the audiobook catalog no longer confirms this match.');
-    }
+    // ⚠️ Any DOUBT is said in words, never hidden — migration 0010's rule. An
+    // exact title match is not a doubt and says nothing.
+    const provenance = matchProvenance(rec);
+    if (provenance) notes.push(provenance);
+    if (!live) notes.push(MATCH_STALE);
     return {
       key,
       format: 'Audiobook',
@@ -1520,7 +1495,7 @@ function conditionLabel(condition: string): string {
  * component used to supply for a row that names nothing at all.
  */
 function cardLabel(row: ShelfRow): string {
-  return row.label ?? (row.neutral ? 'Not on your shelf' : 'Any format');
+  return row.label ?? (row.neutral ? 'Not owned' : 'Any format');
 }
 
 /**
@@ -1547,7 +1522,7 @@ function copyCard(
 ): ShelfCardView {
   const chips: ShelfChip[] = badges
     .filter((b) => !shared.has(b.key))
-    .map((b) => ({ key: `badge-${b.key}`, label: b.label, title: b.title, kind: 'badge' as const }));
+    .map((b) => ({ key: `badge-${b.key}`, label: b.label, kind: 'badge' as const }));
 
   if (copy.status !== 'owned') {
     const phrase = statusPhrase(copy);
@@ -1611,14 +1586,12 @@ function rowCard(row: ShelfRow): ShelfCardView {
   const chips: ShelfChip[] = row.badges.map((b) => ({
     key: `badge-${b.key}`,
     label: b.label,
-    title: b.title,
     kind: 'badge' as const,
   }));
   if (row.signed === true && !chips.some((c) => c.key === `badge-${SIGNED_BADGE.key}`)) {
     chips.push({
       key: `badge-${SIGNED_BADGE.key}`,
       label: SIGNED_BADGE.label,
-      title: SIGNED_BADGE.title,
       kind: 'badge',
     });
   }
@@ -1744,27 +1717,25 @@ function buildTabs(rows: ShelfRow[]): { tabs: ShelfTab[]; looseCards: ShelfCardV
   return { tabs, looseCards: looseRows.map(rowCard) };
 }
 
+/** The sibling catalog stopped confirming this recording. Shown, never hidden. */
+export const MATCH_STALE = 'Match may be out of date.';
+
 /**
- * The match's provenance as a sentence, honest about how sure it is.
+ * How sure the match is, in a few words, or null when there is no doubt to say.
  *
- * ⚠️ Moved here from `OtherVersions.tsx` when that panel was merged into the
- * shelf (owner 2026-09-02). It is the sentence migration 0010 requires be shown
- * and never hidden — 'containment' in particular is a partial-title guess and
- * says so in words, muted but not in smaller print pretending to be a footnote.
+ * ⚠️ Migration 0010's rule is that a GUESS is shown and never hidden:
+ * 'containment' is a partial-title guess and says so. An exact title match needs
+ * no words (owner order 2026-12-31) and answers null.
  *
- * Exported so `apps/web/test/shelf-view.test.ts` can pin the four wordings
- * directly, which is what `other-versions.test.ts` used to do.
+ * `inEditor` drops the pointer to the Edit box on the one surface that IS the
+ * Edit box.
  */
 export function matchProvenance(holding: {
   matchedVia: string;
   titleSimilarity: number | null;
   /** The owner's standing verdict on this recording — migration 0450. */
   review?: 'confirmed' | 'rejected' | null;
-}): string {
-  const pct =
-    holding.titleSimilarity != null
-      ? ` (${Math.round(holding.titleSimilarity * 100)}% title match)`
-      : '';
+}, opts: { inEditor?: boolean } = {}): string | null {
   /*
    * ⚠️ A settled match says who settled it, and it is checked FIRST because the
    * answer supersedes the guess that prompted it. Migration 0450, and the rule
@@ -1774,74 +1745,17 @@ export function matchProvenance(holding: {
    *
    * There is deliberately no `'rejected'` branch. A rejected recording is not
    * rendered on the shelf at all (see `buildRows`); the edit box, the one
-   * surface that still lists it, prints its own words for the verdict.
+   * surface that still lists it, shows the verdict on its buttons.
    */
-  if (holding.review === 'confirmed') return 'Confirmed by you as the right recording.';
-  if (holding.matchedVia === 'exact') return `Matched by exact title${pct}.`;
-  if (holding.matchedVia === 'alias') return `Matched by alternate title${pct}.`;
-  if (holding.matchedVia === 'containment') {
-    /*
-     * ⚠️ **A pointer, not a question** — owner ask 2026-09-03, approved 15:03.
-     * It used to end *"worth a second look"*, which asked something of the
-     * reader and gave them nowhere to answer it. Same doubt, same rung, but the
-     * sentence now names the control that settles it once and for all.
-     *
-     * ⚠️ Migration 0010's rule is intact: the provenance is still SHOWN, and it
-     * still says the match was partial. Rewording is allowed; removing is not.
-     */
-    return `Matched on a partial title${pct} — confirm it in ✎ Edit this book.`;
-  }
+  if (holding.review === 'confirmed') return 'You confirmed this.';
+  if (holding.matchedVia === 'exact') return null;
+  if (holding.matchedVia === 'alias') return 'Matched by another title.';
   // Reached from `audiobook_series_link` — the owner confirmed these two series
   // are the same, and this rung matched on series + volume number, not on title.
-  if (holding.matchedVia === 'series_link') {
-    return 'Matched to the audiobook series you confirmed — by series and volume number.';
-  }
-  return `Matched via ${holding.matchedVia}${pct}.`;
+  if (holding.matchedVia === 'series_link') return 'Matched by series.';
+  // 'containment', and any rung this build has never heard of: not certain.
+  return opts.inEditor ? 'Possible match.' : 'Possible match. Confirm under Edit.';
 }
-
-/**
- * **What *"Not this one"* costs**, said before the button is pressed — the edit
- * box's Audio tab prints this above the two verdict buttons.
- *
- * ## Why it exists, and why it shipped on 2026-09-07 and not before
- *
- * The `rejected` filter reached the last two readers that had never had it that
- * day — `reviews.ts`'s `/bookid-index` and `@lc/db`'s TBR `BRIDGE_SELECT`. Both
- * are identity bridges into ANOTHER catalog's documents, and they were held
- * back for exactly one stated reason: *"filtering them would silently move
- * existing reviews / TBR entries and nobody had measured what that touches."*
- *
- * Measured 2026-09-06 against both production databases: `audiobook_match_review`
- * holds **0 rows on `library-catalog` and 0 on `library-catalog-2nd`**, so the
- * filter moved nothing the day it shipped. But it GOVERNS the 8 live
- * `containment` recordings on the main instance, and every one of those works
- * carries a `read_state` and a cached rating that could only have arrived
- * **through** the review bridge — their `work_key`s do not match the recordings'
- * titles, so no other path exists.
- *
- * 🔴 **That is the cost of a mis-press, and the reason for this sentence.** A
- * stray rejection on a *Harry Potter … (Full-Cast Edition)* rung stops a real
- * 4.5-star read state ever being re-derived, and the old wording — *"hidden from
- * the shelf, the series ladder and the audiobook filter"* — gave the person
- * pressing it no way to know.
- *
- * ⚠️ **It deliberately promises NO retraction.** `applyObservedRatings` only
- * ever writes: it never clears a read state and refuses any row a person
- * stamped. So a rating already on the book stays on the book after a rejection.
- * "This removes the rating" would be the comfortable wording and a false one —
- * `apps/web/test/audio-match-review.test.ts` fails on it.
- *
- * ⚠️ **It lives HERE, beside `matchProvenance`, and not in the component** — the
- * component imports `../api.js`, which loads Firebase at module scope and cannot
- * be imported by this no-DOM harness. One string, one home, and it is the home
- * a test can reach.
- */
-export const REJECTION_COST =
-  '“Not this one” hides the recording from this book everywhere it is claimed: the shelf, the ' +
-  'series ladder, the audiobook filter, and the bridges that turn a review or a to-be-read entry ' +
-  'on the audiobook site into this book. A rating or read state already recorded here stays — ' +
-  'rejecting stops it being re-derived, it does not undo it. Nothing is deleted, and you can say ' +
-  '“Yes, this is it” later to put the recording back.';
 
 /**
  * *"You own 2 audiobooks of this book."* — or nothing at all.

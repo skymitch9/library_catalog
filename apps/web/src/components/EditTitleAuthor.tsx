@@ -46,6 +46,8 @@ import { countReviewDocs, restampReviews } from '../lib/reviews.js';
  * design getting its own review.
  */
 
+const CHECKING = 'Checking for reviews…';
+
 type Check =
   | { state: 'pending' }
   | { state: 'failed' }
@@ -126,7 +128,7 @@ export function EditTitleAuthor({
         await api.updateWork(workId, patch);
       } else {
         if (check.state !== 'done') {
-          setSaid('The review check has not finished — save stays off until it has.');
+          setSaid(CHECKING);
           return;
         }
         // ⚠️ Firestore first, then the PATCH. See restampReviews for why a
@@ -153,15 +155,16 @@ export function EditTitleAuthor({
     }
   };
 
-  const checkLine = provisional
-    ? null
-    : check.state === 'pending'
-      ? 'Checking whether reviews follow this book…'
-      : check.state === 'failed'
-        ? 'Could not check the review link — close and try again. Saving stays off: a failed check is not a zero.'
-        : check.ids.length === 0
-          ? 'No reviews follow this book — safe to edit.'
-          : `${check.ids.length} review${check.ids.length === 1 ? '' : 's'} follow this book — they will be carried to the new name.`;
+  // ⚠️ A failed check is not a zero: it says so, and Save stays off. A clean
+  // zero says nothing.
+  const checkLine =
+    provisional || (check.state === 'done' && check.ids.length === 0)
+      ? null
+      : check.state === 'pending'
+        ? CHECKING
+        : check.state === 'failed'
+          ? "Couldn't check for reviews. Close and try again."
+          : `${check.ids.length} review${check.ids.length === 1 ? '' : 's'} will move too.`;
 
   // The folded key only moves when title/author change enough to matter; a
   // pure spelling fix needs no resolved check either.
@@ -180,18 +183,13 @@ export function EditTitleAuthor({
           {/* The provisional paragraph was CUT 2026-09-07 (grey-paragraph audit
               item 32 — the field is visibly blank and required), along with its
               nine-lines-later duplicate (item 33). */}
-          {!provisional && <p className="muted small">{checkLine}</p>}
+          {checkLine && <p className="muted small">{checkLine}</p>}
 
           {/* Author first on a provisional book — it is the one ask. */}
           {provisional && (
             <label className="field">
               <span className="field__label">Author</span>
-              <input
-                value={authors}
-                onChange={(e) => setAuthors(e.target.value)}
-                placeholder="As printed on the book"
-                autoFocus
-              />
+              <input value={authors} onChange={(e) => setAuthors(e.target.value)} autoFocus />
             </label>
           )}
 
@@ -203,14 +201,7 @@ export function EditTitleAuthor({
           {!provisional && (
             <label className="field">
               <span className="field__label">Author</span>
-              <input
-                value={authors}
-                onChange={(e) => setAuthors(e.target.value)}
-                placeholder="As printed, in the order printed"
-              />
-              <span className="muted small">
-                Clearing this marks the book as author-unknown — refused if reviews follow it.
-              </span>
+              <input value={authors} onChange={(e) => setAuthors(e.target.value)} />
             </label>
           )}
 

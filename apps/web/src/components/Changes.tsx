@@ -75,7 +75,7 @@ export function Changes({ workId }: { workId: number }) {
         </button>
       </div>
 
-      {open && error && <p className="muted small">Could not load the history: {error}</p>}
+      {open && error && <p className="muted small">Couldn&rsquo;t load history: {error}</p>}
       {open && !error && changes === null && <p className="muted small">Loading…</p>}
       {open && changes !== null && changes.length === 0 && (
         <p className="muted small">No changes recorded.</p>

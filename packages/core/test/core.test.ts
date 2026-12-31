@@ -2927,7 +2927,7 @@ describe('covers — what a file actually is', () => {
     // from our own origin under a name ending in .jpg.
     const html = new TextEncoder().encode('<!doctype html><html><body>404 Not Found</body></html>');
     assert.equal(sniffImageType(html), null);
-    const check = checkCoverUpload(html, 'image/jpeg');
+    const check = checkCoverUpload(html);
     assert.equal(check.ok, false);
     assert.equal(check.contentType, null);
 
@@ -2952,7 +2952,7 @@ describe('covers — what a file actually is', () => {
   });
 
   it('accepts a plausible cover, and reports the type it read', () => {
-    const check = checkCoverUpload(fileOf(PNG, 40_000), 'image/jpeg');
+    const check = checkCoverUpload(fileOf(PNG, 40_000));
     assert.equal(check.ok, true);
     // ⚠️ The BYTES win over the declaration. Browsers get the type wrong on
     // drag-and-drop, and the file itself is the authority.

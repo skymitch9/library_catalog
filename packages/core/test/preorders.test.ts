@@ -87,31 +87,19 @@ describe('pre-orders — the words the prompt uses', () => {
     // Two different rows meaning two different things about a wallet. Blurring
     // them in the prompt teaches the wrong distinction at the one moment
     // somebody is acting on it.
-    const said = preorderSentence(1, 'Tamer: King of Dinosaurs 11');
+    const said = preorderSentence('Tamer: King of Dinosaurs 11');
     assert.match(said, /pre-order/);
     assert.doesNotMatch(said, /wanted/i);
     assert.match(said, /Tamer: King of Dinosaurs 11/);
   });
 
-  it('counts, so three variant covers do not read as one', () => {
-    assert.match(preorderSentence(3, 'The Wizard, The Witch, The Wild One'), /3 copies/);
-    assert.match(preorderSentence(1, 'x'), /a copy/);
-  });
-
   it('still forms a sentence when the title is unknown', () => {
     // A spine read can name a work id with no title on the line. "“” already
     // has…" would be worse than a pronoun.
-    assert.equal(preorderSentence(1, null), 'This book already has a copy on pre-order.');
+    assert.equal(preorderSentence(null), 'This book is on pre-order.');
   });
 
-  it('⚠️ the question offers exactly two readings and no default', () => {
-    for (const count of [1, 3]) {
-      const asked = preorderQuestionText(count);
-      assert.match(asked, /different copy/);
-      assert.match(asked, /\?$/);
-    }
-    // Singular names the pre-order; plural cannot, because there are several.
-    assert.match(preorderQuestionText(1), /that pre-order/);
-    assert.match(preorderQuestionText(2), /one of those/);
+  it('⚠️ asks, and never decides — the buttons carry the two answers', () => {
+    assert.match(preorderQuestionText(), /\?$/);
   });
 });

@@ -77,6 +77,7 @@ import type { EditionView } from '../src/components/Editions.ts';
 import {
   audioCountLine,
   deriveShelfView,
+  MATCH_STALE,
   matchProvenance,
   specialEditionBadges,
   type ShelfCardView,
@@ -323,7 +324,6 @@ describe('deriveShelfView — copy-driven: the shelf is what you have', () => {
     const available = v.rows.filter((r) => r.state === 'available');
     assert.equal(available.length, 2, 'both printings show — this is the "2 under physical" ask');
     assert.ok(available.every((r) => r.stateLabel === 'May be yours'));
-    assert.ok(available.every((r) => r.stateTitle.includes('Editions & copies')));
   });
 
   it('an owned file + an un-owned physical printing → the file is Owned and the printing is Available', () => {
@@ -907,7 +907,7 @@ describe('deriveShelfView — availability (peers only) and audio count', () => 
     assert.equal(row.owned, false, '⚠️ never claimed as a holding');
     assert.equal(row.state, 'available');
     assert.ok(
-      row.notes.includes('May be out of date — the audiobook catalog no longer confirms this match.'),
+      row.notes.includes(MATCH_STALE),
       'the caveat sentence survived the merge',
     );
     // ⚠️ And it still LINKS: a withdrawn match is worth following to see what
@@ -1014,25 +1014,21 @@ describe('the audiobook cross-link renders ONCE, in the Audio section (the doubl
     // names the control that settles it (migration 0450's Audio tab).
     assert.ok(
       audio.notes.includes(
-        'Matched on a partial title (87% title match) — confirm it in ✎ Edit this book.',
+        'Possible match. Confirm under Edit.',
       ),
     );
   });
 
-  it('every provenance wording, unchanged from the retired panel', () => {
-    assert.equal(
-      matchProvenance({ matchedVia: 'exact', titleSimilarity: 1 }),
-      'Matched by exact title (100% title match).',
-    );
+  it('every provenance wording', () => {
+    assert.equal(matchProvenance({ matchedVia: 'exact', titleSimilarity: 1 }), null);
     assert.equal(
       matchProvenance({ matchedVia: 'alias', titleSimilarity: null }),
-      'Matched by alternate title.',
+      'Matched by another title.',
     );
     assert.equal(
       matchProvenance({ matchedVia: 'series_link', titleSimilarity: null }),
-      'Matched to the audiobook series you confirmed — by series and volume number.',
+      'Matched by series.',
     );
-    assert.equal(matchProvenance({ matchedVia: 'wat', titleSimilarity: null }), 'Matched via wat.');
   });
 
   it('the format label is ALWAYS present (owner 2026-08-14: "always say the form the media is in")', () => {
@@ -1300,7 +1296,7 @@ describe('tabs — one per format, "the editions owned of each under" (owner 202
     assert.equal(v.looseCards[0]!.row.neutral, true);
     // ⚠️ The two words the component used to compose for a row that names
     // nothing are the derivation's since round 3 — one place chooses the words.
-    assert.equal(v.looseCards[0]!.label, 'Not on your shelf');
+    assert.equal(v.looseCards[0]!.label, 'Not owned');
   });
 
   it('a formatless "any format" want is loose too, beside the tabs', () => {
@@ -1556,7 +1552,7 @@ describe('one card per owned copy — the owner example, word for word', () => {
     assert.ok(tab.cards[0]!.row.coverUrl, 'its jacket survived');
     assert.ok(
       tab.cards[0]!.row.notes.includes(
-        'Matched on a partial title (87% title match) — confirm it in ✎ Edit this book.',
+        'Possible match. Confirm under Edit.',
       ),
       '⚠️ migration 0010: the provenance is shown, never hidden',
     );

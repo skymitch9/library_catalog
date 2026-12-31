@@ -92,7 +92,7 @@ export const tbrRoutes = new Hono<AppBindings>()
         collection: tbrCollection(c.env),
         docId: null,
         doc: null,
-        held: 'A book with no author cannot go on your list yet — it would come loose when the author arrives.',
+        held: 'Add the author first to put this on your list.',
       });
     }
 
@@ -116,7 +116,7 @@ export const tbrRoutes = new Hono<AppBindings>()
         collection: tbrCollection(c.env),
         docId: null,
         doc: null,
-        held: 'Your to-read list needs a signed-in account. Sign out and back in with Google, and this will work.',
+        held: 'Sign out and back in to use your list.',
       });
     }
 

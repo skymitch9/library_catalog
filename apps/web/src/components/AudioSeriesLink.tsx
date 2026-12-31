@@ -85,7 +85,7 @@ export function AudioSeriesLink({
     setMsg(null);
     try {
       await api.confirmAudioSeries(series, { audiobookSeries });
-      setMsg(`Linked. Every book in “${series}” now reads as owned on audio where the catalog has it.`);
+      setMsg('Linked.');
       load();
       onChanged();
     } catch (err) {
@@ -100,7 +100,7 @@ export function AudioSeriesLink({
     setMsg(null);
     try {
       await api.unconfirmAudioSeries(series);
-      setMsg('Unlinked. The audio match is withdrawn from every book in this series.');
+      setMsg('Unlinked.');
       load();
       onChanged();
     } catch (err) {
@@ -114,12 +114,12 @@ export function AudioSeriesLink({
     <section className="panel audio-link">
       <h3>On audio</h3>
 
-      {loading && !data && <p className="muted small">Checking the audiobook catalog…</p>}
+      {loading && !data && <p className="muted small">Checking…</p>}
 
       {data?.linked && (
         <div className="stack">
           <p className="audio-link__linked">
-            Linked to the audiobook catalog’s <b>“{data.linked.audiobookSeries}”</b>.
+            Linked to <b>“{data.linked.audiobookSeries}”</b>
           </p>
           {/* The prose was CUT 2026-09-07 (grey-paragraph audit item 25 — it
               restated item 24 after the fact). The DATE is data, not helper
@@ -135,17 +135,14 @@ export function AudioSeriesLink({
 
       {data && !data.linked && data.candidates.length > 0 && (
         <div className="stack">
-          <p className="muted small">
-            Confirming marks every volume the catalog holds as owned on audio.
-          </p>
           {data.candidates.map((cand) => (
             <div key={cand.audiobookSeries} className="audio-link__cand">
               <div className="audio-link__cand-text">
                 <span className="audio-link__eq">
-                  “{series}” <span className="muted">=</span> audiobook “{cand.audiobookSeries}”
+                  “{cand.audiobookSeries}”
                 </span>
                 <span className="muted small">
-                  {cand.rungs} {cand.rungs === 1 ? 'recording' : 'recordings'} in the catalog
+                  {cand.rungs} {cand.rungs === 1 ? 'recording' : 'recordings'}
                 </span>
               </div>
               <button
@@ -161,9 +158,7 @@ export function AudioSeriesLink({
       )}
 
       {data && !data.linked && data.candidates.length === 0 && !loading && (
-        <p className="muted small">
-          No audiobook series in the catalog matches “{series}”.
-        </p>
+        <p className="muted small">No match.</p>
       )}
 
       {msg && <p className="muted small">{msg}</p>}

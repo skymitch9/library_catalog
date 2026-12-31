@@ -12,7 +12,7 @@
  * endpoint return 500, and typecheck does not catch it.
  */
 
-import { COVER_IMAGE_TYPES, type CoverImageType, type CoverStatus } from './constants.js';
+import { type CoverImageType, type CoverStatus } from './constants.js';
 
 /**
  * The size floor, shared by the fetch check and the upload check.
@@ -200,11 +200,11 @@ export interface UploadCheck {
  * declared) and **how big it is** (a floor that catches placeholders and
  * truncation, a ceiling that catches a raw camera roll).
  *
- * `declaredType` is used only to fail fast with a clearer message; it never
- * decides. A file whose bytes say PNG while the browser said JPEG is accepted as
- * a PNG — browsers get this wrong on drag-and-drop and the bytes are right.
+ * The browser's declared type is not consulted at all. A file whose bytes say
+ * PNG while the browser said JPEG is accepted as a PNG — browsers get this wrong
+ * on drag-and-drop and the bytes are right.
  */
-export function checkCoverUpload(bytes: Uint8Array, declaredType?: string | null): UploadCheck {
+export function checkCoverUpload(bytes: Uint8Array): UploadCheck {
   const size = bytes.byteLength;
 
   if (size === 0) {
@@ -216,18 +216,17 @@ export function checkCoverUpload(bytes: Uint8Array, declaredType?: string | null
       ok: false,
       contentType: null,
       bytes: size,
-      reason: `${mb}MB is larger than the ${MAX_COVER_BYTES / (1024 * 1024)}MB limit. Covers are a few tens of KB — this looks like a full-size photograph. Crop or shrink it first.`,
+      reason: `${mb}MB is over the ${MAX_COVER_BYTES / (1024 * 1024)}MB limit.`,
     };
   }
 
   const contentType = sniffImageType(bytes);
   if (!contentType) {
-    const said = declaredType && declaredType.trim() !== '' ? ` It claimed to be ${declaredType}.` : '';
     return {
       ok: false,
       contentType: null,
       bytes: size,
-      reason: `That is not an image this app can serve — the file's own bytes are not ${COVER_IMAGE_TYPES.map((t) => t.slice(6).toUpperCase()).join(', ')}.${said}`,
+      reason: 'Not an image we can show.',
     };
   }
 
@@ -239,7 +238,7 @@ export function checkCoverUpload(bytes: Uint8Array, declaredType?: string | null
       ok: false,
       contentType,
       bytes: size,
-      reason: `${size} bytes is a placeholder, not a cover.`,
+      reason: "That's a placeholder, not a cover.",
     };
   }
 
@@ -456,7 +455,7 @@ export function assembleCoverCandidates(inputs: CoverCandidateInputs): CoverCand
     add({
       url: `${OL_COVERS}/olid/${olid}-L.jpg?default=false`,
       label: 'Open Library',
-      caption: 'their cover for this work',
+      caption: null,
       source: 'guess',
       selected: false,
       derived: true,

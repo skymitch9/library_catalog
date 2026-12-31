@@ -39,7 +39,7 @@ describe('who is offered a Remove control', () => {
     assert.equal(rows[0].asModerator, false);
     // ⚠️ Never a bare absence: the refusal is a sentence, ready for the moment
     // somebody asks why.
-    assert.match(rows[1].refusal ?? '', /only remove notes you added/i);
+    assert.match(rows[1].refusal ?? '', /only remove your own/i);
   });
 
   it('offers it on everyone’s to a moderator, and says which power was used', () => {
@@ -60,7 +60,7 @@ describe('who is offered a Remove control', () => {
   /**
    * ⚠️ A note with my NAME but no `authorUid` is not mine to delete —
    * `firestore.rules` binds on the uid, so offering the control here would draw
-   * a button the store refuses. The sentence says how to make it deletable.
+   * a button the store refuses. The sentence names who can remove it.
    */
   it('withholds it on an unstamped note, and explains rather than dead-ends', () => {
     const [row] = buildNoteRows({
@@ -70,7 +70,7 @@ describe('who is offered a Remove control', () => {
       canModerate: false,
     });
     assert.equal(row.canDelete, false);
-    assert.match(row.refusal ?? '', /add it again/i);
+    assert.match(row.refusal ?? '', /moderator/i);
   });
 
   it('never renders a blank credit', () => {
@@ -93,10 +93,10 @@ describe('who is offered a Remove control', () => {
 describe('a Firestore failure is never shown raw', () => {
   it('a permission refusal names what would help', () => {
     const denied = { code: 'permission-denied', message: 'Missing or insufficient permissions.' };
-    assert.match(describeStoreError(denied), /not allowed|refused/i);
+    assert.doesNotMatch(describeStoreError(denied), /insufficient permissions/i);
     assert.match(
-      describeStoreError(denied, { need: 'the estate-wide moderator role' }),
-      /estate-wide moderator role/,
+      describeStoreError(denied, { need: 'site-wide moderator' }),
+      /site-wide moderator role\. Ask an owner or admin/,
     );
   });
 

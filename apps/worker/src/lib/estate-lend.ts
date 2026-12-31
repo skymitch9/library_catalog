@@ -117,14 +117,10 @@ export async function resolveEstateLink<
     };
   }
   if (rest.personUserId !== undefined && rest.personUserId !== null) {
-    return refuse(400, 'Pick one person — that save named both a member here and an estate member.');
+    return refuse(400, 'Pick one person.');
   }
   if (!statusCanCarryPerson(nextStatus)) {
-    return refuse(
-      400,
-      `a copy can only record who has it when it is lent out, borrowed or sold — this one is "${nextStatus}". ` +
-        'Change the status first, then say who has it.',
-    );
+    return refuse(400, 'Set it to lent, borrowed or sold first.');
   }
 
   const roster = await fetchEstateMembers(env, opts);
@@ -134,19 +130,13 @@ export async function resolveEstateLink<
       status: 503,
       body: {
         error: 'estate_roster_unavailable',
-        detail:
-          'The estate member list could not be reached, so that name was not linked and nothing was saved. ' +
-          'Try again, or type the name to record it as plain text.',
+        detail: "Couldn't check members. Nothing saved. Try again.",
       },
     };
   }
   const member = roster.find((m) => m.estateId === personEstateId);
   if (!member || member.displayName === null) {
-    return refuse(
-      400,
-      'That estate member was not found among approved members — nothing was saved. ' +
-        'Pick the name again, or type it to record it as plain text.',
-    );
+    return refuse(400, 'Not an approved member. Pick again, or type the name.');
   }
 
   try {

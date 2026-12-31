@@ -58,11 +58,6 @@ export function BooksWithYou() {
   return (
     <section className="panel">
       <h3>Books with you</h3>
-      <p className="muted small">
-        Copies from this catalog that are recorded against your account. If one of
-        these is wrong, whoever looks after the catalog can change it on the
-        book&rsquo;s own page.
-      </p>
       <ul className="works">
         {rows.map((row) => (
           <li key={row.copyId}>
@@ -105,9 +100,9 @@ function saidFor(row: LinkedCopy): string {
   const since = row.acquiredOn ? ` · ${row.acquiredOn}` : '';
   switch (row.status) {
     case 'lent':
-      return `You have this copy${since}`;
+      return `With you${since}`;
     case 'borrowed':
-      return `This is your copy — the catalog has it${since}`;
+      return `Yours, on loan here${since}`;
     case 'sold':
       return `Sold to you${since}`;
     default:

@@ -39,19 +39,6 @@ const KIND_LABEL: Record<WorkAliasKind, string> = {
   author: 'Another author',
 };
 
-const KIND_BLURB: Record<WorkAliasKind, string> = {
-  title:
-    'A name this book is printed under somewhere else. “Northern Lights” and “The Golden Compass” are one novel.',
-  author:
-    'A name its author is filed under somewhere else — a pen name, or a credit this catalog spells differently.',
-};
-
-/** What a saved alias is doing, phrased as an effect rather than a category. */
-const KIND_EFFECT: Record<WorkAliasKind, string> = {
-  title: 'searched for as a title',
-  author: 'accepted as this book’s author',
-};
-
 export function Aliases({ workId, canEdit }: { workId: number; canEdit: boolean }) {
   const [aliases, setAliases] = useState<WorkAlias[] | null>(null);
   const [adding, setAdding] = useState(false);
@@ -119,10 +106,9 @@ export function Aliases({ workId, canEdit }: { workId: number; canEdit: boolean 
                   {a.kind === 'title' ? 'Title' : 'Author'}
                 </span>
                 <strong>{a.alias}</strong>
-                <span className="muted small">
-                  {KIND_EFFECT[a.kind]}
-                  {a.source === 'openlibrary' ? ' · from Open Library' : ''}
-                </span>
+                {a.source === 'openlibrary' && (
+                  <span className="muted small">from Open Library</span>
+                )}
                 {canEdit && (
                   <button
                     className="chip"
@@ -138,9 +124,7 @@ export function Aliases({ workId, canEdit }: { workId: number; canEdit: boolean 
           ))}
         </ul>
       ) : (
-        <p className="muted small">
-          No other names recorded. For a second title or a pen name.
-        </p>
+        <p className="muted small">None recorded.</p>
       )}
 
       {error && <p className="notice notice--bad small">{error}</p>}
@@ -155,7 +139,7 @@ export function Aliases({ workId, canEdit }: { workId: number; canEdit: boolean 
                   schema refuses a request with no `kind` for the same reason, so
                   the form must not quietly supply one either. */}
               <fieldset className="kind-choice">
-                <legend className="field__label">What kind of name</legend>
+                <legend className="field__label">Kind</legend>
                 {WORK_ALIAS_KINDS.map((k) => (
                   <label key={k} className="kind-choice__option">
                     <input
@@ -165,10 +149,7 @@ export function Aliases({ workId, canEdit }: { workId: number; canEdit: boolean 
                       checked={kind === k}
                       onChange={() => setKind(k)}
                     />
-                    <span>
-                      <strong>{KIND_LABEL[k]}</strong>
-                      <span className="muted small"> {KIND_BLURB[k]}</span>
-                    </span>
+                    <strong>{KIND_LABEL[k]}</strong>
                   </label>
                 ))}
               </fieldset>
@@ -188,10 +169,6 @@ export function Aliases({ workId, canEdit }: { workId: number; canEdit: boolean 
                   if (e.key === 'Enter') void save();
                 }}
               />
-              <p className="muted small">
-                The book keeps the title and author it has here. This adds a name lookups may
-                use — it never rewrites the ones the reviews are filed under.
-              </p>
               <button
                 className="primary"
                 disabled={busy === 'new' || kind == null || alias.trim().length < 2}

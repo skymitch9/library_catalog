@@ -44,8 +44,8 @@ export function PreorderPrompt({
           already on pre-order
         </span>
       </div>
-      <strong>{preorderSentence(question.options.length, question.title)}</strong>
-      <div className="muted small">{preorderQuestionText(question.options.length)}</div>
+      <strong>{preorderSentence(question.title)}</strong>
+      <div className="muted small">{preorderQuestionText()}</div>
 
       <div className="stack" style={{ gap: '0.3rem' }}>
         {question.options.map((option) => (
@@ -61,14 +61,11 @@ export function PreorderPrompt({
                 the duplicate row. With several pre-orders the label has to say
                 WHICH one, or the three variant covers are three identical
                 buttons. */}
-            {many ? `This one arrived — ${option.label}` : 'This is the pre-order arriving'}
+            {many ? `This one: ${option.label}` : 'This is the pre-order'}
           </button>
         ))}
         <button disabled={busy} onClick={() => onAnswer({ kind: 'another' })}>
-          {/* Says what it leaves alone as well as what it does. Without the second
-              half this reads as "replace the pre-order", which is the other
-              outcome. */}
-          A different copy — leave the pre-order on the way
+          Different copy
         </button>
       </div>
 

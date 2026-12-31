@@ -73,7 +73,7 @@ export const warningRoutes = new Hono<AppBindings>()
         collection: warningCollection(c.env),
         bookIds: [],
         publishedTitle: null,
-        held: 'Content notes are held until the author is known.',
+        held: 'No author yet.',
       });
     }
 
@@ -139,7 +139,7 @@ export const warningRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'author_required',
-          detail: 'Add the author first — a note written now would come loose when it arrives.',
+          detail: 'Add the author first.',
         },
         409,
       );

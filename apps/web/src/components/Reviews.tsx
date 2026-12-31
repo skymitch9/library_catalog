@@ -88,7 +88,7 @@ export function Reviews({
        * "held"; render that and ask nothing.
        */
       if (keys.workKey === null || keys.legacyBookId === null) {
-        setHeld(keys.held ?? 'Reviews are held until the author is known.');
+        setHeld(keys.held ?? 'Add the author to see reviews.');
         setReviews([]);
         return;
       }
@@ -198,14 +198,11 @@ export function Reviews({
       <h3>Ratings &amp; reviews</h3>
 
       {held !== null ? (
-        <p className="muted small">
-          {held} Add it from the <em>Title &amp; author</em> panel in the editor — always safe on
-          this book.
-        </p>
+        <p className="muted small">{held}</p>
       ) : reviews === null ? (
         <p className="muted small">Loading…</p>
       ) : reviews.length === 0 ? (
-        <p className="muted small">No reviews yet — on either site.</p>
+        <p className="muted small">No reviews yet.</p>
       ) : (
         <>
           {/* The hoisted rating header — the big Fraunces average, brass stars,
@@ -278,7 +275,7 @@ export function Reviews({
         </>
       )}
 
-      {error && <p className="muted small">Could not reach the review store: {error}</p>}
+      {error && <p className="muted small">Couldn&rsquo;t load reviews: {error}</p>}
     </section>
   );
 }

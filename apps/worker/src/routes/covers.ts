@@ -60,13 +60,12 @@ function storage(env: Env): { bucket: R2Bucket; baseUrl: string } | null {
 }
 
 /**
- * ⚠️ The one sentence a person sees when the binding is missing, and it is
- * written for the owner rather than for a log. It has to say what is absent and
- * what still works, because the alternative — an upload button that returns
- * "internal error" — is indistinguishable from a broken app.
+ * What a person sees when the bucket binding is missing: what is off and what
+ * still works. The fix (the `COVERS` binding and `COVERS_BASE_URL`) is in
+ * docs/access/cloudflare.md §7, not on their screen.
  */
 const NO_STORAGE =
-  'Uploading is not switched on: this Worker has no R2 bucket bound. Add the `COVERS` binding and `COVERS_BASE_URL` (see docs/access/cloudflare.md §7). Pasting a link to an image hosted elsewhere works without it.';
+  'Uploads are off. Paste a link.';
 
 export const coverRoutes = new Hono<AppBindings>()
   /**
@@ -143,8 +142,7 @@ export const coverRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'not_configured',
-          detail:
-            "The cover search isn't set up on this catalog yet — ask the owner to configure the AI key.",
+          detail: 'Not set up here. An admin must add the AI key.',
         },
         503,
       );
@@ -170,21 +168,14 @@ export const coverRoutes = new Hono<AppBindings>()
       // Control only reaches here after `findCover` was CALLED, so the search
       // may well have run and been billed before it died — and the client's
       // generic 5xx wording ("try again in a moment") invites exactly the retry
-      // that bills a second time. Nothing was stored either way, which is the
-      // other half a person needs to know before deciding.
-      //
-      // The cause is appended rather than shown alone: an upstream message is
-      // not a sentence, and `error-wording.ts` renders this `detail` verbatim.
+      // that bills a second time. Owner decision 14 (2026-12-31) fixed the
+      // words. The cause goes to the log, not to the person.
       const cause = err instanceof Error ? err.message : String(err);
       console.warn('cover search failed for work', id, '—', cause);
       return c.json(
         {
           error: 'search_failed',
-          detail:
-            'The cover search failed before it could answer. Nothing was saved, but the ' +
-            'search may already have been charged — check the spend before running it again' +
-            (cause ? ` (${cause})` : '') +
-            '.',
+          detail: `Search failed. It may still have cost ${COVER_CENTS_EACH}¢.`,
         },
         502,
       );
@@ -283,7 +274,7 @@ export const coverRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'not_an_image',
-          detail: `That link did not give back a usable image — ${check.reason}. Nothing was saved.`,
+          detail: "That link isn't a usable image. Nothing saved.",
         },
         422,
       );
@@ -386,14 +377,14 @@ export const coverRoutes = new Hono<AppBindings>()
       const form = await c.req.formData();
       file = form.get('file');
     } catch {
-      return c.json({ error: 'bad_request', detail: 'Expected a multipart form with a `file` part.' }, 400);
+      return c.json({ error: 'bad_request', detail: 'Upload failed. Try again.' }, 400);
     }
     if (!(file instanceof File)) {
       return c.json({ error: 'bad_request', detail: 'No file was attached.' }, 400);
     }
 
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const check = checkCoverUpload(bytes, file.type);
+    const check = checkCoverUpload(bytes);
     if (!check.ok || !check.contentType) {
       return c.json({ error: 'not_an_image', detail: check.reason }, 422);
     }
@@ -492,7 +483,7 @@ export const coverRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'not_an_image',
-          detail: `That link did not give back a usable image — ${check.reason}. Nothing was saved.`,
+          detail: "That link isn't a usable image. Nothing saved.",
         },
         422,
       );
@@ -542,14 +533,14 @@ export const coverRoutes = new Hono<AppBindings>()
       const form = await c.req.formData();
       file = form.get('file');
     } catch {
-      return c.json({ error: 'bad_request', detail: 'Expected a multipart form with a `file` part.' }, 400);
+      return c.json({ error: 'bad_request', detail: 'Upload failed. Try again.' }, 400);
     }
     if (!(file instanceof File)) {
       return c.json({ error: 'bad_request', detail: 'No file was attached.' }, 400);
     }
 
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const check = checkCoverUpload(bytes, file.type);
+    const check = checkCoverUpload(bytes);
     if (!check.ok || !check.contentType) {
       return c.json({ error: 'not_an_image', detail: check.reason }, 422);
     }

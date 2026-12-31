@@ -90,16 +90,12 @@ export type PreorderAnswer =
  * meaning different things about a wallet, and a prompt that blurred them would
  * teach the wrong distinction at the one moment somebody is acting on it.
  */
-export function preorderSentence(count: number, title: string | null): string {
+export function preorderSentence(title: string | null): string {
   const book = title ? `“${title}”` : 'This book';
-  return count === 1
-    ? `${book} already has a copy on pre-order.`
-    : `${book} already has ${count} copies on pre-order.`;
+  return `${book} is on pre-order.`;
 }
 
 /** The question itself, so both add paths ask it in the same words. */
-export function preorderQuestionText(count: number): string {
-  return count === 1
-    ? 'Is this that pre-order arriving, or a different copy?'
-    : 'Is this one of those arriving, or a different copy?';
+export function preorderQuestionText(): string {
+  return 'Is this it?';
 }

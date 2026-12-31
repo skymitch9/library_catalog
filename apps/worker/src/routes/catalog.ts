@@ -72,6 +72,12 @@ import { shadowStrictCreate } from '../lib/strict-shadow.js';
 import { universeFacet, universeIdsFor } from '../lib/universes.js';
 import { capabilityDenied, requireCapability } from '../middleware/auth.js';
 
+/**
+ * Every "the title or author key no longer lines up" refusal. The causes differ
+ * (`error` carries which) and the way out does not: reload and try again.
+ */
+const BOOK_CHANGED = 'This book changed. Reload and try again.';
+
 /** `copy.status` narrowed to "this is a wishlist row, not a held one." */
 function isWishlistStatus(status: string): boolean {
   return (WISHLIST_STATUSES as readonly string[]).includes(status);
@@ -251,12 +257,9 @@ async function isbnTakenBody(
   const holder = await findEditionByIsbn13(db, isbn13);
   if (!holder || holder.id === selfId) return null;
   const work = await getWork(db, holder.work_id);
-  const name = holder.edition_name ?? holder.format;
   return {
     error: 'isbn_taken',
-    detail:
-      `That ISBN is already recorded on ` +
-      `${work ? `“${work.title}”` : 'another book'} (${name}).`,
+    detail: `That ISBN is already on ${work ? `“${work.title}”` : 'another book'}.`,
     holder: {
       editionId: holder.id,
       workId: holder.work_id,
@@ -415,7 +418,7 @@ export const catalogRoutes = new Hono<AppBindings>()
     const asked = c.req.query('status');
     if (asked && !(WISHLIST_STATUSES as readonly string[]).includes(asked)) {
       return c.json(
-        { error: 'bad_request', detail: `status must be one of ${WISHLIST_STATUSES.join(', ')}` },
+        { error: 'bad_request', detail: "That status isn't valid." },
         400,
       );
     }
@@ -716,9 +719,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'key_move_requires_check',
-          detail:
-            'This edit moves the review join. Run the live review check and resend with keyMove — ' +
-            'the server cannot see Firestore and never moves a real key on faith.',
+          detail: BOOK_CHANGED,
           oldKey,
           newKey,
           evidence,
@@ -730,9 +731,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'stale_key',
-          detail:
-            'The work’s key changed since you looked — someone else edited this book. ' +
-            'Reload and start the edit again.',
+          detail: BOOK_CHANGED,
           oldKey,
         },
         409,
@@ -742,9 +741,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'bad_request',
-          detail:
-            `keyMove is inconsistent: reviewsFound ${keyMove.reviewsFound} but restamped ` +
-            `${keyMove.restamped}. Reviews move with the key, or the key does not move.`,
+          detail: BOOK_CHANGED,
         },
         400,
       );
@@ -753,10 +750,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'evidence_mismatch',
-          detail:
-            'The check counted zero reviews, but this database holds evidence some exist — ' +
-            'a stale page, a failed read miscoded as zero, or a browser on the wrong lane. ' +
-            'Reload the book page and try again.',
+          detail: BOOK_CHANGED,
           evidence,
         },
         409,
@@ -769,10 +763,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'reviews_would_detach',
-          detail:
-            'This book has reviews, and a book with no author cannot hold them — ' +
-            'the provisional key is never written onto review documents. Fix the author ' +
-            'instead of clearing it.',
+          detail: 'It has reviews, so it needs an author.',
           evidence,
         },
         409,
@@ -848,7 +839,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'not_found',
-          detail: 'no audiobook recording on this book with that title',
+          detail: 'That recording is gone. Reload.',
         },
         404,
       );
@@ -915,12 +906,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'copies_block_deletion',
-          detail:
-            `${n === 1 ? 'A copy' : `${n} copies`} of this book record${n === 1 ? 's' : ''} real ` +
-            'property (owned, lent, pre-ordered, borrowed, sold, or signed). Deleting the record ' +
-            'would destroy that. If this book is a duplicate, its copies belong on the right ' +
-            'record; otherwise remove each copy from the Copies panel first — every removal is ' +
-            'logged whole-row.',
+          detail: `Can't delete: ${n} real ${n === 1 ? 'copy' : 'copies'}. Remove ${n === 1 ? 'it' : 'them'} first.`,
           report,
         },
         409,
@@ -965,11 +951,7 @@ export const catalogRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'indistinguishable_printing',
-          detail:
-            `A ${twin.format} of this book is already on file` +
-            `${twin.edition_name ? ` (“${twin.edition_name}”)` : ''}, and this new one carries ` +
-            'nothing to tell it apart. Give it an edition name — or an identifier, publisher ' +
-            'or year — that says what makes it different.',
+          detail: `Already have that ${twin.format.replace(/_/g, ' ')}. Give this one a name.`,
           holder: {
             editionId: twin.id,
             format: twin.format,

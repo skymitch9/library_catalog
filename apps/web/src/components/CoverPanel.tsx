@@ -81,9 +81,7 @@ export function CoverPanel({
   // `notice--warn` would be a third tone for the two this app has.
   if (!canEdit) {
     return work.coverStatus === 'standin' ? (
-      <p className="notice notice--bad">
-        The image above is a <b>stand-in</b>, not this book&rsquo;s own cover.
-      </p>
+      <p className="notice notice--bad">Stand-in cover</p>
     ) : null;
   }
 
@@ -104,7 +102,7 @@ export function CoverPanel({
   const link = () => {
     const trimmed = url.trim();
     if (!trimmed) {
-      setSaid('Paste a link to the image file itself — not to the page it is on.');
+      setSaid('Paste a link to the image itself.');
       return;
     }
     return run(async () => {
@@ -119,7 +117,7 @@ export function CoverPanel({
     // not asked to send six megabytes before being told no.
     if (file.size > MAX_COVER_BYTES) {
       setSaid(
-        `${(file.size / (1024 * 1024)).toFixed(1)}MB is over the ${MAX_COVER_BYTES / (1024 * 1024)}MB limit. Crop or shrink it first.`,
+        `${(file.size / (1024 * 1024)).toFixed(1)}MB is over the ${MAX_COVER_BYTES / (1024 * 1024)}MB limit.`,
       );
       return;
     }
@@ -143,7 +141,7 @@ export function CoverPanel({
       {/* The stand-in paragraph was CUT 2026-09-07 (grey-paragraph audit item
           35 — the "stand-in" badge above already says it). */}
       {!work.coverUrl && (
-        <p className="muted small">No cover found — every automatic source was asked.</p>
+        <p className="muted small">No cover found.</p>
       )}
 
       <div className="row-tight">
@@ -155,28 +153,28 @@ export function CoverPanel({
             catalog can see: another printing's, a previous one, an Open
             Library guess. Lazy: nothing is fetched until this is opened. */}
         <button onClick={() => setSwapping(!swapping)} aria-expanded={swapping} disabled={busy}>
-          {swapping ? 'Close covers' : 'Choose from known covers'}
+          {swapping ? 'Close covers' : 'Known covers'}
         </button>
 
         {/* ⚠️ The toggle, both ways. Marking a good cover as a stand-in is the
             rarer press and the one nobody would guess exists, so it is a plain
-            button with the whole sentence on it rather than a checkbox. */}
+            button rather than a checkbox. */}
         {work.coverUrl &&
           (work.coverStatus === 'standin' ? (
             <button
               disabled={busy}
-              onClick={() => run(() => api.setCoverStatus(workId, 'ok'), 'Marked as the real cover.')}
+              onClick={() => run(() => api.setCoverStatus(workId, 'ok'), 'Saved.')}
             >
-              This is the real cover
+              Real cover
             </button>
           ) : (
             <button
               disabled={busy}
               onClick={() =>
-                run(() => api.setCoverStatus(workId, 'standin'), 'Marked as a stand-in.')
+                run(() => api.setCoverStatus(workId, 'standin'), 'Saved.')
               }
             >
-              Not the right cover
+              Wrong cover
             </button>
           ))}
 
@@ -241,8 +239,7 @@ export function CoverPanel({
           ) : (
             storage && (
               <p className="muted small">
-                {storage.reason ??
-                  'Uploading a file is not switched on for this deployment. A link works.'}
+                {storage.reason ?? 'Uploads are off. Paste a link.'}
               </p>
             )
           )}

@@ -141,14 +141,14 @@ export type RescanAnswer =
  * verdict, no default — the standing rule (`preorderSentence`, `overlapSentence`):
  * *tell me, then let me decide.*
  */
-export function rescanSentence(title: string | null, isbn13: string): string {
+export function rescanSentence(title: string | null): string {
   const book = title ? `“${title}”` : 'This book';
-  return `${book} is already in the catalog, but the barcode you scanned (${isbn13}) is not on any of its printings.`;
+  return `${book} is here, but not this barcode.`;
 }
 
 /** The question itself, so every caller asks it in the same words. */
 export function rescanQuestionText(): string {
-  return 'Which is it — the book already on the shelf, or something new?';
+  return 'Which is it?';
 }
 
 /**
@@ -288,7 +288,7 @@ export function blankSiblingOf<E extends { id: number; format: string }>(
 
 /** The picker's question, one spelling — the rescan rule (`rescanQuestionText`). */
 export function printingQuestionText(): string {
-  return 'Which printing is this — one already on file, or a different one?';
+  return 'Which is it?';
 }
 
 /**

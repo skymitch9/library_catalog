@@ -374,7 +374,7 @@ export async function ensureLendPlaceholder(
   const email = params.email.trim().toLowerCase();
   const displayName = params.displayName.trim();
   if (!email || !displayName) {
-    throw new PlaceholderRefusedError('That estate member has no usable name to record.');
+    throw new PlaceholderRefusedError("Couldn't link that person. Nothing saved.");
   }
   const existing = await findUserByEmail(db, email);
   if (existing) return { user: existing, created: false };
@@ -408,9 +408,8 @@ export async function ensureLendPlaceholder(
 
   const row = await findUserByEmail(db, email);
   if (!row) {
-    throw new PlaceholderRefusedError(
-      'This catalog has no owner yet, so nobody can be recorded as a borrower.',
-    );
+    // The INSERT above refuses on a catalog with no owner row.
+    throw new PlaceholderRefusedError("Couldn't link that person. Nothing saved.");
   }
   return { user: row, created: inserted };
 }

@@ -174,9 +174,7 @@ export function Accessories({
           )}
         </ul>
       ) : (
-        <p className="muted small">
-          Nothing recorded. Extras that arrived with the book; never counted on the collection.
-        </p>
+        <p className="muted small">No extras.</p>
       )}
 
       {error && <p className="notice notice--bad small">{error}</p>}
@@ -350,7 +348,7 @@ function AccessoryForm({
       <input
         value={form.name}
         onChange={(e) => set('name', e.target.value)}
-        placeholder="What is it — “Princess Donut enamel pin”"
+        placeholder="Enamel pin, bookplate…"
         aria-label="What it is"
         autoFocus
         onKeyDown={(e) => {
@@ -390,12 +388,12 @@ function AccessoryForm({
           checked={form.isDigital}
           onChange={(e) => set('isDigital', e.target.checked)}
         />
-        <span>Digital — a file or a licence, not a thing on a shelf</span>
+        <span>Digital</span>
       </label>
 
       {copies.length > 0 && (
         <label className="field">
-          <span className="field__label">Which copy it came with</span>
+          <span className="field__label">Came with</span>
           <select value={form.copyId} onChange={(e) => set('copyId', e.target.value)}>
             <option value="">Not recorded</option>
             {copies.map((c) => (
@@ -409,7 +407,7 @@ function AccessoryForm({
 
       {pledges.length > 0 && (
         <label className="field">
-          <span className="field__label">Which pledge delivered it</span>
+          <span className="field__label">From pledge</span>
           <select value={form.pledgeId} onChange={(e) => set('pledgeId', e.target.value)}>
             <option value="">Not from a campaign</option>
             {pledges.map((p) => (
@@ -425,7 +423,7 @@ function AccessoryForm({
         <input
           value={form.location}
           onChange={(e) => set('location', e.target.value)}
-          placeholder="Where it lives — “desk shelf”"
+          placeholder="Where it lives"
           aria-label="Location"
         />
       )}

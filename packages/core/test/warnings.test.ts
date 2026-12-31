@@ -444,14 +444,13 @@ describe('who may take a note down', () => {
   it('everybody else is refused in words, and told what would help', () => {
     const other = warningDeleteVerdict(theirs, { uid: 'uid-1', displayName: 'Skylar' });
     assert.equal(other.allowed, false);
-    assert.match(other.allowed === false ? other.reason : '', /only remove notes you added/i);
+    assert.match(other.allowed === false ? other.reason : '', /only remove your own/i);
 
     // The pre-binding case: their name, no authorUid. Not a dead end — the
-    // sentence says how to make it theirs again.
+    // sentence names who can remove it.
     const legacy = warningDeleteVerdict(unstamped, { uid: 'uid-1', displayName: 'Skylar' });
     assert.equal(legacy.allowed, false);
     assert.match(legacy.allowed === false ? legacy.reason : '', /moderator/i);
-    assert.match(legacy.allowed === false ? legacy.reason : '', /add it again/i);
 
     // No live uid at all: never silently refused, always told to sign in.
     const signedOut = warningDeleteVerdict(mine, { uid: null, displayName: 'Skylar' });

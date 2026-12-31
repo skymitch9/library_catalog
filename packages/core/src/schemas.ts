@@ -80,12 +80,12 @@ const optionalText = z
 export const isbn13Schema = z
   .string()
   .trim()
-  .regex(/^97[89]\d{10}$/, 'must be a 13-digit ISBN beginning 978 or 979');
+  .regex(/^97[89]\d{10}$/, 'must be 13 digits, starting 978 or 979');
 
 export const asinSchema = z
   .string()
   .trim()
-  .regex(/^B[0-9A-Z]{9}$/, 'must be a 10-character ASIN beginning with B');
+  .regex(/^B[0-9A-Z]{9}$/, 'must be 10 characters, starting with B');
 
 export const createWorkSchema = z.object({
   title: z.string().trim().min(1),
@@ -106,7 +106,7 @@ export const createWorkSchema = z.object({
     .trim()
     .min(1)
     .refine((a) => a !== UNKNOWN_AUTHOR, {
-      message: 'send null for a book with no recorded author — the sentinel is not API vocabulary',
+      message: "isn't valid",
     })
     .nullable(),
   /**
@@ -176,7 +176,7 @@ export const keyMoveSchema = z
   .object({
     /** Optimistic concurrency: 409 if the work's key changed since the client looked. */
     expectedOldKey: z.string().min(3).refine((k) => k.includes('|'), {
-      message: 'a workKey is title|author',
+      message: "isn't valid",
     }),
     /** What the live Firestore check counted (workKey + legacy bookId queries, deduplicated). */
     reviewsFound: z.number().int().nonnegative(),
@@ -271,7 +271,7 @@ export type ReviewsSeen = z.infer<typeof reviewsSeenSchema>;
  * first and fail the second.
  */
 export const setCoverSchema = z.object({
-  url: z.string().trim().url('that is not a URL'),
+  url: z.string().trim().url("isn't a link"),
   status: coverStatusSchema.nullable().optional(),
 });
 export type SetCover = z.infer<typeof setCoverSchema>;
@@ -292,7 +292,7 @@ export type SetCoverStatus = z.infer<typeof setCoverStatusSchema>;
  * scratch.
  */
 export const createWatchSchema = z.object({
-  note: z.string().trim().min(1, 'say what needs checking — the note is the whole point'),
+  note: z.string().trim().min(1, 'say what to check'),
 });
 export type CreateWatch = z.infer<typeof createWatchSchema>;
 
@@ -356,7 +356,7 @@ export const createEditionSchema = z.object({
   note: z
     .string()
     .trim()
-    .max(500, 'a note about a printing is a sentence or two, not an essay')
+    .max(500, 'is too long')
     .transform((s) => (s === '' ? null : s))
     .nullable()
     .optional(),
@@ -478,11 +478,11 @@ export const createCopySchema = z.object({
    */
   personEstateId: z
     .string({
-      invalid_type_error: 'the estate member link was not recognised — pick the name again',
+      invalid_type_error: 'pick the name again',
     })
     .trim()
-    .min(1, 'the estate member link was empty — pick the name again')
-    .max(200, 'the estate member link was not recognised — pick the name again')
+    .min(1, 'pick the name again')
+    .max(200, 'pick the name again')
     .optional(),
   notes: optionalText,
 });
@@ -546,7 +546,7 @@ export const submitReviewSchema = z.object({
     .number()
     .min(RATING_MIN)
     .max(RATING_MAX)
-    .refine((r) => (r * 2) % 1 === 0, 'ratings are in half-star steps'),
+    .refine((r) => (r * 2) % 1 === 0, 'use half stars'),
   text: z.string().max(1000).default(''),
   editionLabel: optionalText,
 });
@@ -584,7 +584,7 @@ export const observedRatingSchema = z
       .number()
       .min(RATING_MIN)
       .max(RATING_MAX)
-      .refine((r) => (r * 2) % 1 === 0, 'ratings are in half-star steps'),
+      .refine((r) => (r * 2) % 1 === 0, 'use half stars'),
     /**
      * Which catalog the review was written from. ⚠️ Load-bearing rather than
      * decorative: the owner reads far more audiobooks than physical books, so
@@ -628,13 +628,13 @@ export const observedRatingsSchema = z
              * exists to prevent (two different books called "Gold").
              */
             workKey: z.string().min(3).max(300).refine((k) => k.includes('|'), {
-              message: 'a workKey is title|author',
+              message: "isn't valid",
             }),
             rating: z
               .number()
               .min(RATING_MIN)
               .max(RATING_MAX)
-              .refine((r) => (r * 2) % 1 === 0, 'ratings are in half-star steps'),
+              .refine((r) => (r * 2) % 1 === 0, 'use half stars'),
             source: z.enum(REVIEW_SOURCES).nullable().optional(),
           })
           .strict(),
@@ -680,7 +680,7 @@ export const tbrResolveSchema = z
               .string()
               .min(3)
               .max(300)
-              .refine((k) => k.includes('|'), { message: 'a workKey is title|author' })
+              .refine((k) => k.includes('|'), { message: "isn't valid" })
               .nullable()
               .optional(),
           })
@@ -809,7 +809,7 @@ export const setSeriesTotalSchema = z
     note: optionalText,
   })
   .refine((v) => v.knownTotal == null || Boolean(v.knownTotalSource), {
-    message: 'a series length needs a source — where does the number come from?',
+    message: 'needs a source',
     path: ['knownTotalSource'],
   });
 export type SetSeriesTotal = z.infer<typeof setSeriesTotalSchema>;
@@ -912,7 +912,7 @@ export type ReviewFinding = z.infer<typeof reviewFindingSchema>;
 export const setGapVerdictSchema = z.object({
   field: detailFieldSchema,
   verdict: gapVerdictSchema,
-  source: z.string().trim().min(1, 'a verdict needs a source — how do you know?'),
+  source: z.string().trim().min(1, 'needs a source'),
   note: optionalText,
 });
 export type SetGapVerdict = z.infer<typeof setGapVerdictSchema>;
@@ -999,7 +999,7 @@ export const updateCampaignSchema = createCampaignSchema.partial();
 export const createPledgeSchema = z.object({
   campaignId: z.number().int().positive(),
   platform: crowdfundingPlatformSchema,
-  account: z.string().trim().min(1, 'which account backed this? there are two BackerKit logins'),
+  account: z.string().trim().min(1, 'pick an account'),
   tier: optionalText,
   pledgedOn: optionalText,
   amountCents: z.number().int().nonnegative().nullable().optional(),

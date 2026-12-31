@@ -451,7 +451,7 @@ export function statusCanCarryPerson(status: string): boolean {
 function assertEstateLinkResolved(input: { personEstateId?: string | null | undefined }): void {
   if (input.personEstateId !== undefined && input.personEstateId !== null) {
     throw new CopyLinkError(
-      'An estate member link has to be resolved before it is saved — nothing was changed.',
+      "Couldn't link that person. Nothing saved.",
       400,
     );
   }
@@ -526,11 +526,7 @@ async function assertPersonAllowed(
     (patch.personName != null && patch.personName !== '');
 
   if (namesSomebody && !statusCanCarryPerson(nextStatus)) {
-    throw new CopyLinkError(
-      `a copy can only record who has it when it is lent out, borrowed or sold — ` +
-        `this one is "${nextStatus}". Change the status first, then say who has it.`,
-      400,
-    );
+    throw new CopyLinkError('Set it to lent, borrowed or sold first.', 400);
   }
 
   if (patch.personUserId != null) {

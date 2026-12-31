@@ -59,8 +59,8 @@ export function CoverSwap({
     };
   }, [workId]);
 
-  if (error) return <p className="muted small">Could not load the known covers: {error}</p>;
-  if (!candidates) return <p className="muted small">Looking for covers this book could wear…</p>;
+  if (error) return <p className="muted small">Couldn&rsquo;t load covers: {error}</p>;
+  if (!candidates) return <p className="muted small">Looking…</p>;
 
   // ⚠️ A guess whose image failed is hidden — it was never a fact, and a grid
   // of broken guesses would read as a broken app. A RECORDED candidate that
@@ -104,7 +104,7 @@ export function CoverSwap({
   }
 
   if (visible.length === 0) {
-    return <p className="muted small">No covers known. Paste a link or upload a file.</p>;
+    return <p className="muted small">No other covers.</p>;
   }
 
   return (
@@ -126,7 +126,7 @@ export function CoverSwap({
               >
                 <span className="cover-swap__frame">
                   {dead ? (
-                    <span className="cover-swap__dead">Image no longer loads</span>
+                    <span className="cover-swap__dead">Won&rsquo;t load</span>
                   ) : (
                     <img
                       src={c.url}

@@ -94,16 +94,11 @@ export function DeleteWork({
       </div>
 
       {!open && (
-        <>
-          <p className="muted small">
-            For a record that should never have existed. A duplicate is a different problem.
-          </p>
-          <div className="row-tight">
-            <button className="chip danger" disabled={busy} onClick={() => void preview()}>
-              {busy ? 'Checking what this would destroy…' : 'Delete this record…'}
-            </button>
-          </div>
-        </>
+        <div className="row-tight">
+          <button className="chip danger" disabled={busy} onClick={() => void preview()}>
+            {busy ? 'Checking…' : 'Delete this record…'}
+          </button>
+        </div>
       )}
 
       {open && report && (
@@ -111,12 +106,11 @@ export function DeleteWork({
           {/* What dies, before anything can. The database cascades, so this
               is one stroke — the dialog must not imply the printings survive. */}
           <p>
-            Deleting <b>{report.title}</b> removes, in one stroke:
+            Deleting <b>{report.title}</b> also deletes:
           </p>
           <ul>
             <li>
-              <b>{report.editions}</b> printing{report.editions === 1 ? '' : 's'} (the database
-              deletes them with the work — <code>ON DELETE CASCADE</code>)
+              <b>{report.editions}</b> printing{report.editions === 1 ? '' : 's'}
             </li>
             <li>
               <b>{report.copies.length}</b> cop{report.copies.length === 1 ? 'y' : 'ies'}
@@ -150,28 +144,12 @@ export function DeleteWork({
             ))}
           </ul>
 
-          {report.reviewEvidence && (
-            <p className="muted small">
-              This book appears to have reviews. They live in the shared review store keyed by
-              title and author, so deleting the record here does <b>not</b> delete them — but this
-              catalog forgets the book they attach to. Re-adding it under the same title and
-              author reattaches them.
-            </p>
-          )}
-
           {blocked ? (
             <>
               <p className="notice notice--bad">
-                <b>Deletion is blocked.</b>{' '}
                 {report.blockers.length === 1
-                  ? 'A copy of this book records'
-                  : `${report.blockers.length} copies of this book record`}{' '}
-                real property — owned, lent, pre-ordered, borrowed, sold, or signed. A duplicate
-                <i> edition</i> and a duplicate <i>copy</i> are different bugs: if this record is
-                a duplicate of another book, its copies describe real objects that belong on the
-                right record. Remove or re-home each copy from the Copies panel above (every
-                removal is logged whole-row); only a record whose copies are plain wishes can be
-                deleted directly.
+                  ? "Can't delete: 1 real copy. Remove it under Copies first."
+                  : `Can't delete: ${report.blockers.length} real copies. Remove them under Copies first.`}
               </p>
               <div className="row-tight">
                 <button disabled={busy} onClick={() => setOpen(false)}>
@@ -181,17 +159,9 @@ export function DeleteWork({
             </>
           ) : (
             <>
-              {/* CUT 2026-09-07 (grey-paragraph audit item 65): four lines of
-                  implementation detail about the change-log undo material. The
-                  half that mattered — "not reversible" — moved ONTO the button,
-                  which is where the audit said it belongs. The behaviour is
-                  unchanged: the full record is still written to the change log
-                  before anything is destroyed. */}
               <div className="row-tight">
                 <button className="chip danger" disabled={busy} onClick={() => void destroy()}>
-                  {busy
-                    ? 'Deleting…'
-                    : `Delete this record${report.editions > 0 ? ` and its ${report.editions} printing${report.editions === 1 ? '' : 's'}` : ''} — cannot be undone`}
+                  {busy ? 'Deleting…' : 'Delete forever'}
                 </button>
                 <button disabled={busy} onClick={() => setOpen(false)}>
                   Cancel

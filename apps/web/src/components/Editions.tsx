@@ -197,7 +197,7 @@ function EditionCover({
   const link = () => {
     const trimmed = url.trim();
     if (!trimmed) {
-      setSaid('Paste a link to the image file itself — not to the page it is on.');
+      setSaid('Paste a link to the image itself.');
       return;
     }
     return run(async () => {
@@ -212,7 +212,7 @@ function EditionCover({
     // not asked to send six megabytes before being told no.
     if (file.size > MAX_COVER_BYTES) {
       setSaid(
-        `${(file.size / (1024 * 1024)).toFixed(1)}MB is over the ${MAX_COVER_BYTES / (1024 * 1024)}MB limit. Crop or shrink it first.`,
+        `${(file.size / (1024 * 1024)).toFixed(1)}MB is over the ${MAX_COVER_BYTES / (1024 * 1024)}MB limit.`,
       );
       return;
     }
@@ -224,11 +224,6 @@ function EditionCover({
 
   return (
     <div className="stack edition-cover">
-      <p className="muted small">
-        {edition.cover_url
-          ? 'This printing has its own cover. Replacing it changes only this printing.'
-          : 'This printing has no cover of its own, so it shows the book’s cover. Set one to tell it apart.'}
-      </p>
       <label className="field">
         <span className="field__label">Link to an image</span>
         <input
@@ -277,7 +272,7 @@ function EditionCover({
       ) : (
         storage && (
           <p className="muted small">
-            {storage.reason ?? 'Uploading a file is not switched on for this deployment. A link works.'}
+            {storage.reason ?? 'Uploads are off. Paste a link.'}
           </p>
         )
       )}
@@ -545,7 +540,7 @@ function EditionForm({
 
   async function save() {
     if (edition === null && form.format === '') {
-      setError('Say what kind of object it is — the format is the one required fact.');
+      setError('Pick a format.');
       return;
     }
     setBusy(true);
@@ -639,7 +634,7 @@ function EditionForm({
         <input
           value={form.editionName}
           onChange={(e) => set('editionName', e.target.value)}
-          placeholder="“BN Exclusive”, “Deluxe”, “Signed and numbered”, “Slipcased”"
+          placeholder="“Deluxe”, “BN Exclusive”"
         />
       </label>
 
@@ -693,7 +688,7 @@ function EditionForm({
         <input
           value={form.collects}
           onChange={(e) => set('collects', e.target.value)}
-          placeholder="“Volumes 1-3”, “Books 1-3 and two short stories”"
+          placeholder="“Books 1-3”"
         />
       </label>
 
@@ -764,7 +759,7 @@ function EditionForm({
           rows={2}
           value={form.note}
           onChange={(e) => set('note', e.target.value)}
-          placeholder="“No barcode printed on this copy (owner-verified)”, “spine slightly faded”"
+          placeholder="“spine slightly faded”"
         />
       </label>
 
@@ -805,12 +800,7 @@ function EditionForm({
                 )
               }
             />
-            {/* ⚠️ Shortened 2026-09-07 (grey-paragraph audit item 54), NOT
-                cut: this is a checkbox LABEL, and a checkbox whose label does
-                not say what ticking it does is worse than a grey paragraph. */}
-            <span>
-              No barcode printed — records the blank ISBN as a checked fact, not a gap.
-            </span>
+            <span>No barcode on this book</span>
           </label>
         )}
 

@@ -190,7 +190,7 @@ describe('PATCH /api/copies/:id with personEstateId', () => {
     const r = await patch('owner', lentCopyId, { personName: 'Samantha', personEstateId: '999' });
     assert.equal(r.status, 400);
     assert.equal(typeof r.json.detail, 'string');
-    assert.match(r.json.detail, /not found among approved members/);
+    assert.match(r.json.detail, /Not an approved member/);
     assert.deepEqual(copyRow(lentCopyId), { status: 'lent', person_user_id: null, person_name: null });
     assert.equal(userCount(), before);
   });
@@ -214,7 +214,7 @@ describe('PATCH /api/copies/:id with personEstateId', () => {
     const r = await patch('owner', lentCopyId, { personName: 'Samantha', personEstateId: '101' });
     assert.equal(r.status, 503);
     assert.equal(r.json.error, 'estate_roster_unavailable');
-    assert.match(r.json.detail, /could not be reached/);
+    assert.match(r.json.detail, /Couldn't check members\. Nothing saved/);
     assert.equal(copyRow(lentCopyId).person_name, null);
     assert.equal(userCount(), before);
   });
@@ -235,7 +235,7 @@ describe('PATCH /api/copies/:id with personEstateId', () => {
     const before = userCount();
     const r = await patch('owner', ownedCopyId, { personName: 'Samantha', personEstateId: '101' });
     assert.equal(r.status, 400);
-    assert.match(r.json.detail, /lent out, borrowed or sold/);
+    assert.match(r.json.detail, /lent, borrowed or sold/);
     assert.equal(rosterCalls, 0);
     assert.equal(userCount(), before);
   });

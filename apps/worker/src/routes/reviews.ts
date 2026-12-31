@@ -122,7 +122,7 @@ export const reviewRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'author_required',
-          detail: 'Add the author first — a review written now would come loose when it arrives.',
+          detail: 'Add the author first.',
         },
         409,
       );
@@ -198,7 +198,7 @@ export const reviewRoutes = new Hono<AppBindings>()
         collection: reviewCollection(c.env),
         workKey: null,
         legacyBookId: null,
-        held: 'Reviews are held until the author is known.',
+        held: 'Add the author to see reviews.',
       });
     }
 
@@ -286,9 +286,7 @@ export const reviewRoutes = new Hono<AppBindings>()
       return c.json(
         {
           error: 'author_required',
-          detail:
-            'This book has no author recorded, so a rating cannot be safely matched to it — ' +
-            'a title-only match may be someone else’s book. Add the author first.',
+          detail: 'Add the author first.',
         },
         409,
       );

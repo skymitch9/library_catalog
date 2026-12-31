@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import type { CoverFindResult, Me } from '../api.js';
-import type { WorkEbookHolding } from '../api.js';
 import { describeError } from '../lib/errors.js';
 import type { WorkDetail } from '../lib/work-view.js';
 import type { WorkAudioEdition, WorkAudiobookHolding } from '../api.js';
@@ -11,7 +10,6 @@ import { AudioMatchReview } from './AudioMatchReview.js';
 import { AudioSeriesLink } from './AudioSeriesLink.js';
 import { Copies } from './Copies.js';
 import { CoverPanel } from './CoverPanel.js';
-import { EbookShadow } from './EbookShadow.js';
 import { Editions, type EditionView } from './Editions.js';
 import { EditTitleAuthor } from './EditTitleAuthor.js';
 import { Enrich } from './Enrich.js';
@@ -66,7 +64,6 @@ export function EditBox({
   me,
   editions,
   copies,
-  ebookHolding,
   audiobookHolding,
   audioEditions,
   onChanged,
@@ -78,7 +75,6 @@ export function EditBox({
   me: Me;
   editions: EditionView[];
   copies: CopyView[];
-  ebookHolding: WorkEbookHolding | null;
   /** The recording the `audiobook_holding` view picked, or the series-link
    *  fallback, or null. Optional so a caller that predates the Audio tab
    *  compiles; the work page always passes both. */
@@ -149,14 +145,12 @@ export function EditBox({
             copies you hold are the nested instances INSIDE it, so editing them
             side by side in one place matches the shelf's copy-driven model rather
             than pretending they are two separate lists. Editions render first
-            (the printings, plus the ebook-pool shadow that reads against them),
-            then the copies you hold of them — the same order Overview shows. The
+            (the printings), then the copies you hold of them — the same order Overview shows. The
             wish guard is untouched: recording a want still mints NO edition
             (`Copies` `reportFor`, `copy.edition_id` nullable). */}
         {show('Editions & copies') && (
           <div className="edit-box__section">
             <Editions workId={workId} editions={editions} canEdit={canEdit} onChanged={onChanged} />
-            <EbookShadow editions={editions} holding={ebookHolding} />
             <Copies
               workId={workId}
               copies={copies}
@@ -230,7 +224,7 @@ function CameWith({ children }: { children: React.ReactNode }) {
     <div className="stack">
       <label className="row-tight">
         <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
-        <span>This book came with extra items (plushies, pins, cards, a map…)</span>
+        <span>Came with extras</span>
       </label>
       {open && children}
     </div>
@@ -239,7 +233,7 @@ function CameWith({ children }: { children: React.ReactNode }) {
 
 /**
  * Ask for MORE covers than the catalog already knows — the known-covers grid
- * (CoverSwap) is reachable from CoverPanel's "Choose from known covers"; this is
+ * (CoverSwap) is reachable from CoverPanel's "Known covers"; this is
  * the entry point for the paid web search (`findCover`) when the free rungs have
  * nothing.
  *
@@ -273,13 +267,7 @@ function RequestCovers({
   async function find() {
     // The confirm IS the money gate — each search costs ~6¢ and the owner asked
     // for the spend to be a deliberate act, not a stray click.
-    if (
-      !window.confirm(
-        'Run a paid web search for a new cover? This asks Claude to search the web ' +
-          '(about 6¢ per book) and can take up to a minute and a half. Nothing is saved ' +
-          'until you pick the result.',
-      )
-    ) {
+    if (!window.confirm('Search the web for a cover? Costs about 6¢.')) {
       return;
     }
     setBusy(true);
@@ -313,30 +301,18 @@ function RequestCovers({
   return (
     <div className="stack request-scaffold">
       <div className="row-tight">
-        <button onClick={() => onRequestCovers?.()}>Choose from known covers</button>
+        <button onClick={() => onRequestCovers?.()}>Known covers</button>
         {canFind && (
           <button className="primary" onClick={find} disabled={busy}>
-            {busy ? 'Searching…' : 'Search the web for a cover'}
+            {busy ? 'Searching…' : 'Search the web · 6¢'}
           </button>
         )}
       </div>
 
-      {/* The "use the button above" note was CUT 2026-09-07 (grey-paragraph
-          audit item 43 — it pointed at a button two rows up), and the `noted`
-          state that existed only to show it went with it. */}
-      {canFind && !busy && !result && !error && (
-        <p className="muted small">
-          The web search is the last resort for books the free cover sources cannot supply — it
-          spends money (~6¢) and asks before each run.
-        </p>
-      )}
-
-      {error && <p className="notice notice--bad">Cover search failed: {error}</p>}
+      {error && <p className="notice notice--bad">{error}</p>}
 
       {result && !result.proposal.found && (
-        <p className="muted small">
-          No cover found — a normal answer here.
-        </p>
+        <p className="muted small">No cover found.</p>
       )}
 
       {result && result.proposal.found && result.proposal.url && (
@@ -360,18 +336,15 @@ function RequestCovers({
                 {result.verified ? (
                   <b>Found a cover.</b>
                 ) : (
-                  <b>Found a candidate, but its link would not load.</b>
+                  <b>Found one, but it won&rsquo;t load.</b>
                 )}{' '}
                 {result.proposal.confidence === 'low' && (
-                  <span className="muted">The search is unsure this is the right book. </span>
+                  <span className="muted">Might be the wrong book. </span>
                 )}
                 {result.proposal.note}
               </p>
               {imageBroken && (
-                <p className="notice notice--bad small">
-                  The image did not load in your browser, even though the server could fetch it —
-                  usually a site that blocks hotlinking. Saving it would leave a blank tile.
-                </p>
+                <p className="notice notice--bad small">Won&rsquo;t load here. Don&rsquo;t use it.</p>
               )}
               {result.proposal.source && (
                 <p className="muted small">Source: {result.proposal.source}</p>
@@ -387,14 +360,11 @@ function RequestCovers({
               {result.bytes !== undefined && (
                 <p className="muted small">
                   Image size: {Math.round(result.bytes / 1024)} KB
-                  {result.bytes < 8000 && ' — small for a cover; check it is not a placeholder card'}
+                  {result.bytes < 8000 && '. Tiny image. Check it’s a real cover.'}
                 </p>
               )}
-              {!result.verified && result.verifyReason && (
-                <p className="muted small">Why it can’t be used: {result.verifyReason}</p>
-              )}
               {applied ? (
-                <p className="small">Saved as this book’s cover.</p>
+                <p className="small">Saved.</p>
               ) : (
                 result.verified && (
                   <div className="row-tight">

@@ -403,8 +403,8 @@ export interface WarningLike {
  * The refusal wording is ported from `deleteUserWarning` in
  * `site/user-warnings.js`, including the distinction that matters most: a note
  * with a matching NAME but no `authorUid` predates the binding and is not
- * self-deletable, and saying so ("add it again and it becomes yours") is the
- * difference between a dead end and an instruction.
+ * self-deletable, and naming who can remove it is the difference between a dead
+ * end and an instruction.
  */
 export type WarningDeleteVerdict =
   | { allowed: true; via: 'author' | 'moderator' }
@@ -422,22 +422,12 @@ export function warningDeleteVerdict(
   const mine = (me.displayName ?? '').trim().toLowerCase();
   const theirs = (warning.displayName ?? '').trim().toLowerCase();
   if (!mine || mine !== theirs) {
-    return { allowed: false, reason: 'You can only remove notes you added.' };
+    return { allowed: false, reason: 'You can only remove your own.' };
   }
   if (!uid) {
-    return {
-      allowed: false,
-      reason:
-        'Sign in with Google again to remove this — this session cannot prove the note is yours. ' +
-        'A site moderator can take it down for you.',
-    };
+    return { allowed: false, reason: 'Sign in again to remove this.' };
   }
-  return {
-    allowed: false,
-    reason:
-      'This note was added before removals were tied to your account, so only a site moderator can ' +
-      'take it down. Add it again and it becomes yours to remove.',
-  };
+  return { allowed: false, reason: 'Only a moderator can remove this one.' };
 }
 
 /** One published warning, as `content_warnings.json` carries it. */

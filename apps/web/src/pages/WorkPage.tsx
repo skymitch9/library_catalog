@@ -86,7 +86,6 @@ function WorkIdTag({ id }: { id: number }) {
         className="work-id"
         role="button"
         tabIndex={0}
-        title="Book number — click to copy"
         aria-label={`Book number ${id} — click to copy`}
         onClick={() => void copy()}
         onKeyDown={(e) => {
@@ -167,7 +166,7 @@ export function WorkPage({
     load();
   }
 
-  if (error) return <main>Could not load that book: {error}</main>;
+  if (error) return <main>Couldn&rsquo;t load: {error}</main>;
   if (!detail) return <main className="muted">Loading…</main>;
 
   // ⚠️ Every field the page renders is read out of the response HERE, in one
@@ -249,7 +248,7 @@ export function WorkPage({
                   by <b>{work.authors}</b>
                 </>
               ) : (
-                <span className="muted">Author not recorded yet</span>
+                <span className="muted">No author yet</span>
               )}
             </p>
             {work.illustrator && (
@@ -265,7 +264,6 @@ export function WorkPage({
                   <Link
                     to={universePath(universe)}
                     className="bd-chip bd-chip--uni"
-                    title={`Everything this catalog holds from ${universe}`}
                   >
                     ✦ {universe}
                   </Link>
@@ -335,7 +333,6 @@ export function WorkPage({
             me={me}
             editions={editions}
             copies={copies}
-            ebookHolding={ebookHolding}
             // ⚠️ The FULL lists — stale AND rejected rows included. The Audio
             // tab (migration 0450) is the one surface that must show a rejected
             // recording, because it is where the verdict is taken back; the
@@ -409,8 +406,7 @@ export function WorkPage({
           )}
           {reading?.read_state_how === 'rating' && (
             <p className="muted small">
-              From your {reading.read_format === 'audio' ? 'audiobook rating' : 'rating'} —
-              change it above.
+              From your {reading.read_format === 'audio' ? 'audiobook rating' : 'rating'}.
             </p>
           )}
           <Tbr workId={workId} readState={reading?.read_state ?? null} />
@@ -524,12 +520,9 @@ function WantThis({
     <section className="panel">
       <div className="row-tight">
         <button className={wanted ? '' : 'primary'} onClick={() => setOpen((v) => !v)}>
-          {open ? 'Cancel' : 'Want this'}
+          {open ? 'Cancel' : wanted ? 'Want another format' : 'Want this'}
         </button>
       </div>
-      {!open && wanted && (
-        <p className="muted small">Already wanted. Ask again for another format.</p>
-      )}
       {open && (
         <AddCopy
           workId={workId}
@@ -563,7 +556,7 @@ function RequestContentWarnings({ canEdit }: { canEdit: boolean }) {
           15 — it belongs in `docs/info/content-warnings.md`, not the UI). The
           one-word acknowledgement STAYS: a button that does nothing visible is
           a dead control, which is the one thing the rule does not licence. */}
-      {asked && <p className="muted small">Noted — add them by hand above for now.</p>}
+      {asked && <p className="muted small">Not automatic yet. Add them above.</p>}
     </div>
   );
 }

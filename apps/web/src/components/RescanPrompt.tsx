@@ -31,10 +31,10 @@ import type { IsbnConflict, RescanQuestion } from '../lib/rescans.js';
  *
  * | Button | Writes |
  * |---|---|
- * | This is [printing] — record the ISBN | `edition.isbn13`, link the copy. **No new rows.** |
- * | I have two of it | the ISBN + one new `copy` |
- * | A different printing I own | new `edition` + new `copy` |
- * | A different book | a new work — the match was a name collision |
+ * | Same book: save barcode | `edition.isbn13`, link the copy. **No new rows.** |
+ * | Second copy | the ISBN + one new `copy` |
+ * | Different printing | new `edition` + new `copy` |
+ * | Different book | a new work — the match was a name collision |
  *
  * The first is the owner's case (the deliberately ISBN-less slipcase volumes)
  * and renders first, primary, one per candidate row.
@@ -51,6 +51,8 @@ export function RescanPrompt({
   onDismiss: () => void;
 }) {
   const q = question;
+  // Two candidate rows would be two identical buttons, so then each names its own.
+  const which = (label: string) => (q.fillTargets.length > 1 ? ` (${label})` : '');
   return (
     <div className="stack notice" style={{ gap: '0.3rem' }}>
       <div>
@@ -58,7 +60,7 @@ export function RescanPrompt({
           new barcode, known book
         </span>
       </div>
-      <strong>{rescanSentence(q.title, q.isbn13)}</strong>
+      <strong>{rescanSentence(q.title)}</strong>
       <div className="muted small">{rescanQuestionText()}</div>
 
       <div className="stack" style={{ gap: '0.3rem' }}>
@@ -74,7 +76,7 @@ export function RescanPrompt({
               onAnswer({ kind: 'fill', editionId: t.editionId, linkCopyId: q.linkCopyId })
             }
           >
-            This is the {t.label} already on the shelf — record this ISBN on it
+            Same book: save barcode{which(t.label)}
           </button>
         ))}
 
@@ -87,7 +89,7 @@ export function RescanPrompt({
             disabled={busy}
             onClick={() => onAnswer({ kind: 'fill', editionId: null, linkCopyId: q.linkCopyId })}
           >
-            This is my copy — record this as its printing
+            Same book: save barcode
           </button>
         )}
 
@@ -99,7 +101,7 @@ export function RescanPrompt({
               onAnswer({ kind: 'extra-copy', editionId: t.editionId, alsoFillIsbn: true })
             }
           >
-            I have two of the {t.label} — record the ISBN and a second copy
+            Second copy{which(t.label)}
           </button>
         ))}
         {q.bareCopy && (
@@ -107,7 +109,7 @@ export function RescanPrompt({
             disabled={busy}
             onClick={() => onAnswer({ kind: 'extra-copy', editionId: null, alsoFillIsbn: false })}
           >
-            A second copy — add it with this printing
+            Second copy
           </button>
         )}
 
@@ -116,17 +118,17 @@ export function RescanPrompt({
             when a printing row exists to be different FROM. */}
         {!q.bareCopy && (
           <button disabled={busy} onClick={() => onAnswer({ kind: 'new-printing' })}>
-            A different printing I own — add it as a new edition and copy
+            Different printing
           </button>
         )}
 
         <button disabled={busy} onClick={() => onAnswer({ kind: 'different-book' })}>
-          A different book that happens to match by name — add it separately
+          Different book
         </button>
 
         {/* The way out the pre-order prompt deliberately lacks — see the header. */}
         <button disabled={busy} onClick={onDismiss}>
-          Never mind — write nothing
+          Cancel
         </button>
       </div>
     </div>
@@ -153,7 +155,7 @@ export function IsbnTakenPrompt({
 }) {
   const holderName = conflict.holder?.title
     ? `“${conflict.holder.title}”${conflict.holder.editionName ? ` (${conflict.holder.editionName})` : ''}`
-    : 'another printing in the catalog';
+    : 'another printing';
 
   return (
     <div className="stack notice" style={{ gap: '0.3rem' }}>
@@ -163,12 +165,8 @@ export function IsbnTakenPrompt({
         </span>
       </div>
       <strong>
-        Barcode {conflict.isbn13} is already recorded on {holderName}.
+        That barcode is on {holderName}.
       </strong>
-      <div className="muted small">
-        One physical volume can be two catalog rows — an omnibus holding two books carries one
-        barcode. The ISBN stays where it is; this row can carry the fact in its edition name.
-      </div>
 
       <div className="stack" style={{ gap: '0.3rem' }}>
         {conflict.editionId !== null && (
@@ -183,11 +181,11 @@ export function IsbnTakenPrompt({
               })
             }
           >
-            Note the shared ISBN on this printing’s name
+            Note it here too
           </button>
         )}
         <button disabled={busy} onClick={onDismiss}>
-          Leave it — write nothing
+          Leave it
         </button>
       </div>
     </div>
@@ -236,7 +234,7 @@ export interface NewPrintingDetails {
  * | Button | The caller then writes |
  * |---|---|
  * | It’s the [printing] | `copy.edition_id` — no new rows |
- * | A different printing — describe it | a new `edition` (named — see `newPrintingNeedsName`) + the link |
+ * | Different printing | a new `edition` (named — see `newPrintingNeedsName`) + the link |
  * | Not sure (`allowUnlinked`) | the copy with `edition_id` null — honest, and repairable later |
  */
 export function EditionPickerPrompt({
@@ -288,17 +286,17 @@ export function EditionPickerPrompt({
           ))}
 
           <button disabled={busy} onClick={() => setDescribing(true)}>
-            A different printing{candidates.length ? ' — none of these' : ''} — describe it
+            Different printing
           </button>
 
           {allowUnlinked && (
             <button disabled={busy} onClick={onUnlinked}>
-              Not sure — record the copy without naming its printing
+              Not sure
             </button>
           )}
 
           <button disabled={busy} onClick={onDismiss}>
-            Never mind — write nothing
+            Cancel
           </button>
         </div>
       ) : (
@@ -354,22 +352,18 @@ function NewPrintingForm({
 
   function submit() {
     if (!format) {
-      setError('Say what kind of object it is — the format is the one required fact.');
+      setError('Pick a format.');
       return;
     }
     if (needsName && name.trim() === '') {
-      setError(
-        `A ${formatLabel(format).toLowerCase()} is already on file — name what makes this one ` +
-          'different (“Kickstarter Grimoire Edition”, “Target exclusive”), or two rows will be ' +
-          'indistinguishable forever.',
-      );
+      setError(`Already have a ${formatLabel(format).toLowerCase()}. Name this one.`);
       return;
     }
     // Refused here rather than silently dropped: JSON turns NaN into null on
     // the wire, so a mistyped year would otherwise vanish with a 200 — the
     // strip-lie this codebase keeps finding.
     if (year.trim() !== '' && !Number.isInteger(Number(year))) {
-      setError('The year needs to be a number, or left blank.');
+      setError('Year must be a number.');
       return;
     }
     setError(null);
@@ -412,7 +406,7 @@ function NewPrintingForm({
           </select>
         </label>
       ) : (
-        <p className="muted small">A new, different {formatLabel(fixedFormat).toLowerCase()}.</p>
+        <p className="muted small">New {formatLabel(fixedFormat).toLowerCase()}</p>
       )}
 
       <label className="field">
@@ -420,7 +414,7 @@ function NewPrintingForm({
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="“Kickstarter Grimoire Edition”, “Target exclusive — foil case”"
+          placeholder="“Target exclusive”"
         />
       </label>
 
@@ -448,11 +442,8 @@ function NewPrintingForm({
             checked={noBarcode}
             onChange={(e) => setNoBarcode(e.target.checked)}
           />
-          {/* ⚠️ Shortened 2026-09-07 (grey-paragraph audit item 54) to the same
-              words `Editions.tsx` now uses — one fact, one wording. */}
-          <span>
-            No barcode printed — records the blank ISBN as a checked fact, not a gap.
-          </span>
+          {/* The same words `Editions.tsx` uses — one fact, one wording. */}
+          <span>No barcode on this book</span>
         </label>
       )}
 

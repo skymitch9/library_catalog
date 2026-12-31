@@ -110,16 +110,16 @@ describe('rescan — what there is to offer', () => {
 });
 
 describe('rescan — the words the prompt uses', () => {
-  it('names the book, names the barcode, and passes no verdict', () => {
-    const said = rescanSentence('The Grey King', '9780020425809');
+  it('names the book, says the barcode is new, and passes no verdict', () => {
+    const said = rescanSentence('The Grey King');
     assert.match(said, /The Grey King/);
-    assert.match(said, /9780020425809/);
+    assert.match(said, /not this barcode/);
     assert.doesNotMatch(said, /duplicate|error|wrong/i);
     assert.match(rescanQuestionText(), /\?$/);
   });
 
   it('still forms a sentence when the title is unknown', () => {
-    assert.match(rescanSentence(null, '9780020425809'), /^This book /);
+    assert.match(rescanSentence(null), /^This book /);
   });
 });
 

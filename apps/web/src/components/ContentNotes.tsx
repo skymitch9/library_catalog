@@ -156,7 +156,7 @@ export function ContentNotes({ workId, me }: { workId: number; me: Me }) {
       // offered the control. Saying which role is missing is the difference
       // between an actionable ask and a button that appears broken.
       setError(
-        describeStoreError(err, row.asModerator ? { need: 'the estate-wide moderator role' } : undefined),
+        describeStoreError(err, row.asModerator ? { need: 'site-wide moderator' } : undefined),
       );
     } finally {
       setBusy(false);
@@ -188,18 +188,11 @@ export function ContentNotes({ workId, me }: { workId: number; me: Me }) {
         <p className="muted small">Loading…</p>
       ) : (
         <>
-          {/* ⚠️ Published first, and labelled with WHOSE list it is and which
-              title it was found under. Provenance shown, never hidden — the
-              rule migration 0010 states and `shelf-view.ts` now carries (it came
-              across when "Other versions available" merged into the shelf,
-              2026-09-02) — and it matters more here, because
-              the audiobook catalog matches some books by containment and the
-              entry may be the series' base volume rather than this one. */}
+          {/* ⚠️ Published first, and labelled as not a person's own note. */}
           {published?.warnings.length ? (
             <>
               <p className="muted small">
-                From published sources for &ldquo;{keys?.publishedTitle}&rdquo; on the audiobook
-                catalog:
+                From published sources:
               </p>
               <ul className="reviews">
                 {published.warnings.map((w, i) => (
@@ -239,7 +232,6 @@ export function ContentNotes({ workId, me }: { workId: number; me: Me }) {
                         className="chip"
                         disabled={busy}
                         onClick={() => void remove(row)}
-                        title={row.asModerator ? 'Remove as a moderator' : 'Remove your note'}
                       >
                         Remove
                       </button>
@@ -251,10 +243,7 @@ export function ContentNotes({ workId, me }: { workId: number; me: Me }) {
           )}
 
           {nothingAtAll && (
-            <p className="muted small">
-              No content notes yet — on either site.
-              {keys?.publishedTitle ? '' : ' Nobody has checked published sources for this book.'}
-            </p>
+            <p className="muted small">No content notes yet.</p>
           )}
         </>
       )}
@@ -277,13 +266,6 @@ export function ContentNotes({ workId, me }: { workId: number; me: Me }) {
               {busy ? 'Saving…' : 'Add note'}
             </button>
           </div>
-          <p className="muted small">
-            {/* Said out loud for the same reason the review panel says it: this
-                writes to the audiobook catalog's own record for this book, and
-                a person should know where their words are going. */}
-            Shown on the audiobook site too
-            {keys?.audiobookTitle ? `, under “${keys.audiobookTitle}”` : ''}. One note per topic.
-          </p>
         </>
       )}
 
