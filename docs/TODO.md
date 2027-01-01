@@ -211,7 +211,7 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
   (`Carl Character Sheet Fillable-V2_082026.pdf` = `Carl_Character_Sheet_Fillable.pdf`) → recycled, then only those two purged from the bin.
 - ✅ Pledges + all 32 surveys read; per-campaign Digital Downloads pages (Starlight, DCC RPG, Hoid's, Cosmere preorder,
   Ascend, $1 One Shot, Super Boss Monster, Ryoko's) all match the 88. **Listed but NOT delivered anywhere yet:** Worlds Beyond
-  Number *Book One Digital PDF*; DCC *Crocodile (digital edition)* + *Art of the Crawl* PDF; Primal Hunter *Danger Noodle
+  Number *Book One Digital PDF*; DCC *Crocodile (digital edition)* (backer preview arrived and filed 2027-01-01; final edition still to come) + *Art of the Crawl* PDF; Primal Hunter *Danger Noodle
   Statue STL*; DRG Rival Incursion *STLs: New Expansions*; DRG Space Rig *STL files*.
 - ✅ Folders settled by the owner (one at a time): Ryoko's Guide → **DnD Shorts**; Starlight Arcana → **Constantine Christakis**;
   $1 One Shot → **One Dollar One Shots**; Worldsinger Symposium 2026 (EPUB credits "Dragonsteel, LLC") → **Brandon Sanderson**;
