@@ -292,13 +292,13 @@ describe('renderEnvBlock — the [env.<i>] block', () => {
     assert.match(block, /pattern = "amber\.heygabi\.ai"\ncustom_domain = true/);
   });
 
-  it('⚠️ BOTH cron STRINGS are byte-identical to the other instances', () => {
+  it('⚠️ ALL THREE cron STRINGS are byte-identical to the other instances', () => {
     // scheduled() dispatches on DETAILS_SWEEP_CRON and AUDIOBOOK_SWEEP_CRON;
     // "roughly the same" is a sweep that never runs. ⚠️ The second string
     // joined 2026-09-05: a new instance given the audiobook MODE without the
     // audiobook TRIGGER would sit in shadow and never tick, which from the
     // outside reads exactly like a sweep that is working and finding nothing.
-    assert.match(block, /crons = \["7 \* \* \* \*", "23 \*\/4 \* \* \*"\]/);
+    assert.match(block, /crons = \["7 \* \* \* \*", "23 \*\/4 \* \* \*", "47 9 \* \* \*"\]/);
   });
 
   it('the audiobook sweep ships SHADOW on a new instance, never enforce', () => {

@@ -7,11 +7,13 @@
  * and silent, and the only thing that catches it is a test that READS the toml
  * rather than trusting it.
  *
- * ⚠️ **There are TWO `[triggers]` blocks**, three hundred lines apart, only one
+ * ⚠️ **There is one `[triggers]` block per instance**, hundreds of lines apart, only one
  * of which is ever open when somebody edits a cron. `audiobook-cron.test.ts`
  * already asserts the pair for the first two strings; this file adds the third
- * and — more usefully — asserts that the two blocks carry the SAME SET, so
- * nothing can be added to one and forgotten in the other.
+ * and — more usefully — asserts that every block carries the SAME SET, so
+ * nothing can be added to one and forgotten in another. The blocks are READ from
+ * the toml, not listed here: the list named two, and the third library ran
+ * without the audits from 2026-12-08 to 2026-12-31 with this file green.
  *
  * ⚠️ padhard is the instance this matters most on. Her covers are the ones that
  * have actually gone missing (40 blanks, measured 2026-08-23) and the ones the
@@ -45,9 +47,15 @@ function cronsIn(block: string): string {
   return line[1] as string;
 }
 
-const BLOCKS = ['triggers', 'env.friend.triggers'];
+const BLOCKS = [...toml.matchAll(/^\[((?:env\.[\w-]+\.)?triggers)\]/gm)].map((m) => m[1] as string);
 
-describe('the audits cron is scheduled on BOTH instances', () => {
+describe('the audits cron is scheduled on EVERY instance', () => {
+  it('every [env.X] block has a [env.X.triggers] block, and they were all found', () => {
+    const envs = [...toml.matchAll(/^\[env\.([\w-]+)\]/gm)].map((m) => `env.${m[1]}.triggers`);
+    assert.ok(envs.length >= 2, 'found fewer instances than exist');
+    assert.deepEqual([...BLOCKS].sort(), ['triggers', ...envs].sort());
+  });
+
   for (const block of BLOCKS) {
     it(`[${block}] carries "${AUDITS_CRON}"`, () => {
       assert.ok(
@@ -80,18 +88,20 @@ describe('the audits cron is scheduled on BOTH instances', () => {
     });
   }
 
-  it('🔴 the two blocks carry the SAME set of strings', () => {
+  it('🔴 every block carries the SAME set of strings', () => {
     const normalise = (s: string) =>
       s
         .split(',')
         .map((x) => x.trim())
         .filter(Boolean)
         .sort();
-    assert.deepEqual(
-      normalise(cronsIn('env.friend.triggers')),
-      normalise(cronsIn('triggers')),
-      'the two [triggers] blocks disagree — one instance is running a schedule the other is not',
-    );
+    for (const block of BLOCKS) {
+      assert.deepEqual(
+        normalise(cronsIn(block)),
+        normalise(cronsIn('triggers')),
+        `[${block}] disagrees with [triggers] — one instance is running a schedule another is not`,
+      );
+    }
   });
 });
 

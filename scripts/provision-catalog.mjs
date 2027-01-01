@@ -473,6 +473,9 @@ export function renderEnvBlock(
     // is: this script runs from a bare checkout with nothing built, and the
     // guard that keeps the two honest is the toml-reading test, not an import.
     audiobookCron = '23 */4 * * *',
+    // The daily standing audits. Left out until 2026-12-31, so the library
+    // provisioned before then never ran them and nothing said so.
+    auditsCron = '47 9 * * *',
   },
 ) {
   const i = names.instance;
@@ -538,8 +541,12 @@ bucket_name = ${tomlString(names.bucketName)}
 # write nothing — a new instance must not start ENFORCING a stale sweep against
 # a catalog nobody has looked at yet. This tick costs one GET of about 1.6 MB and
 # spends no money.
+#
+# ⚠️ The THIRD string is the daily standing-audit pair (cover health and the
+# bare-series alarm): read-only, no AI spend. \`audits-cron.test.ts\` fails if any
+# instance's block lacks it.
 [env.${i}.triggers]
-crons = ["${cron}", "${audiobookCron}"]
+crons = ["${cron}", "${audiobookCron}", "${auditsCron}"]
 
 # ⚠️ Firebase: this host must be on Authentication → Settings → Authorised
 # domains of the \`${FIREBASE_PROJECT}\` project BEFORE anyone relies on it, or

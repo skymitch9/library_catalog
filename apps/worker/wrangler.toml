@@ -837,8 +837,12 @@ bucket_name = "library-3rd-covers"
 # write nothing — a new instance must not start ENFORCING a stale sweep against
 # a catalog nobody has looked at yet. This tick costs one GET of about 1.6 MB and
 # spends no money.
+#
+# ⚠️ The THIRD string is the daily standing-audit pair (cover health and the
+# bare-series alarm): read-only, no AI spend. `audits-cron.test.ts` fails if any
+# instance's block lacks it.
 [env.bamie.triggers]
-crons = ["7 * * * *", "23 */4 * * *"]
+crons = ["7 * * * *", "23 */4 * * *", "47 9 * * *"]
 
 # ⚠️ Firebase: this host must be on Authentication → Settings → Authorised
 # domains of the `audiobook-catalog` project BEFORE anyone relies on it, or
