@@ -1,5 +1,11 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-31 22:07 Phoenix — nightly audits switched on for Jamie's library (moved from TODO)
+
+- ☐ **The nightly audits never run on `bamie`.** `[env.bamie.triggers]` has two crons; main and friend have three. `47 9 * * *` is missing, so `/api/health` says `coverHealth.lastRunAt: null`. Needs the line plus a deploy (owner's yes). Run by hand 2026-12-31: 10 checked, 0 broken.
+
+Owner: *"Yes, turn it on"*. Commit `042961a`, bamie `d31b4e6e`. Cause: `provision-catalog.mjs` wrote two of the three cron strings, and `audits-cron.test.ts` listed two instances by name, so it stayed green. Both fixed: the test reads every `[triggers]` block from `wrangler.toml` (shown to fail without the string). First run not yet seen; tracked in `TODO.md`.
+
 ## ✅ 2026-12-31 22:05 Phoenix — Jamie's library: wrong details and covers corrected
 
 Owner: *"Check Jamie's 2 catalogs and make sure theyre all good on details and covers"*. All ten works on `bamie` were read, and every cover looked at. Edited through the site's own form, so each change is in `change_log` (ids 67–82) with the old value.
