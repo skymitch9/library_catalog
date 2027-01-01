@@ -1,5 +1,23 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-31 22:05 Phoenix — Jamie's library: wrong details and covers corrected
+
+Owner: *"Check Jamie's 2 catalogs and make sure theyre all good on details and covers"*. All ten works on `bamie` were read, and every cover looked at. Edited through the site's own form, so each change is in `change_log` (ids 67–82) with the old value.
+
+| Work | Was | Now |
+|---|---|---|
+| 2 *Snuff* | series "A Discwordl Novel"; description "38th" | "Discworld"; "39th" (Open Library's own text, and volume 39) |
+| 3 *This Inevitable Ruin* | "Dungeon crawler carl" #4 | "Dungeon Crawler Carl" #7 |
+| 4 *The Dungeon Anarchist's Cookbook* | German FISCHER Tor cover | US hardcover cover (OL 15258910) |
+| 5 *Dungeon Crawler Carl* | "Dungeon crawler carl"; Large Print cover | "Dungeon Crawler Carl"; standard US cover (OL 15142854) |
+| 6 *The Path of Ascension* | "The path of ascension" | "The Path of Ascension" |
+| 7 *Rogue Dungeon* | "The Rouge Dungeon" | "The Rogue Dungeon" |
+| 8 *Dungeon Born* | first published 2019 | 2016 |
+| 9 *Something* | "Full murderhobo" | "Full Murderhobo" |
+| 10 *Carl's Doomsday Scenario* | first published 2024 | 2021 (as on main) |
+
+The series count went 7 → 6: two spellings had split Dungeon Crawler Carl. "eden Hudson" is how that author writes it; left alone. Jamie's board games site has 0 games. What is left: `TODO.md`.
+
 ## ✅ 2026-12-31 20:21 Phoenix — "Remove" on a cover asks first (moved from the text-cut bug list)
 
 Owner: "Yes, make the cover Remove ask first". Found while checking the copy button live. Both cover buttons deleted on one tap: the book's own (`CoverPanel.tsx`) and one printing's (`Editions.tsx`). Both now use `ConfirmButton`. Pinned by two more cases in `apps/web/test/remove-copy-asks.test.ts`.

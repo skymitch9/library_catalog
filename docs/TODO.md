@@ -243,6 +243,13 @@ then a byte-for-byte PC-vs-server books check before he deletes the PC copy):**
 Owner order 2026-12-08 ~22:3x Phoenix: *"books can fill details from each other in both directions from any of the shared libraries"* — asked whether that includes all three: *"All three"*.
 
 
+## ☐ 2026-12-31 22:05 Phoenix — left over from checking Jamie's library (fixes: `DONE.md`, top entry)
+
+- ☐ 🧑 **Seven printings on `bamie` have no ISBN** (works 3–9): they came off a shelf photo, so format, publisher and year are Open Library's guess. Works 4 and 5 say publisher *Lorestone*, which is the French publisher of the series. Only the barcode in hand settles it.
+- ☐ 🧑 **Scan job 4 on `bamie` is still in review**: twelve named books Jamie photographed were never added. Job 6 found two of them by barcode (`9781638493457`, `9781637663295`) and was closed without adding either.
+- ☐ **The nightly audits never run on `bamie`.** `[env.bamie.triggers]` has two crons; main and friend have three. `47 9 * * *` is missing, so `/api/health` says `coverHealth.lastRunAt: null`. Needs the line plus a deploy (owner's yes). Run by hand 2026-12-31: 10 checked, 0 broken.
+- ☐ Main's *Dungeon Born* (work 7) still says first published 2019. Open Library has a 2016 first printing (`OL32779438W`). Corrected on `bamie` only.
+
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie]` (record: [`access/third-instance-bamie.md`](access/third-instance-bamie.md))
 
 - ☐ `postdeploy:bamie` wrote the deploys.log line TWICE on the provisioner's own `npm run deploy:bamie`
