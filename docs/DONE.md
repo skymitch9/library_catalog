@@ -1,5 +1,11 @@
 ﻿# DONE — library_catalog (dated archive)
 
+## ✅ 2026-12-31 20:21 Phoenix — "Remove" on a cover asks first (moved from the text-cut bug list)
+
+Owner: "Yes, make the cover Remove ask first". Found while checking the copy button live. Both cover buttons deleted on one tap: the book's own (`CoverPanel.tsx`) and one printing's (`Editions.tsx`). Both now use `ConfirmButton`. Pinned by two more cases in `apps/web/test/remove-copy-asks.test.ts`.
+- **Deployed** from `ef16f47`: main `cbdd6df5`, padhard `c5f5b770`, bamie `cafd5e1e`.
+- **Checked live on main** (book 567, writes blocked in the page): both buttons ask, both Cancels work, no delete was sent. padhard and bamie serve the same bundle; not pressed there.
+
 ## ✅ 2026-12-31 15:33 Phoenix — "Remove" on a copy asks first (moved from the text-cut bug list)
 
 Owner: "Yes" to fixing the three bugs picked from the text cut. `Copies.tsx` called the delete on one tap. It now uses the two-step `ConfirmButton`, moved out of `Editions.tsx` into its own file because it has a second caller. Pinned by `apps/web/test/remove-copy-asks.test.ts`.
