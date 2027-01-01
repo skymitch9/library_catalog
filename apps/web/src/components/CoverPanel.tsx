@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MAX_COVER_BYTES, coverNeeded } from '@lc/core';
 import { api } from '../api.js';
 import { describeError } from '../lib/errors.js';
+import { ConfirmButton } from './ConfirmButton.js';
 import { CoverSwap } from './CoverSwap.js';
 
 /**
@@ -179,13 +180,12 @@ export function CoverPanel({
           ))}
 
         {work.coverUrl && (
-          <button
-            className="chip danger"
+          <ConfirmButton
+            label="Remove"
+            confirmLabel="Really remove?"
             disabled={busy}
-            onClick={() => run(() => api.removeCover(workId), 'Cover removed.')}
-          >
-            Remove
-          </button>
+            onConfirm={() => void run(() => api.removeCover(workId), 'Cover removed.')}
+          />
         )}
       </div>
 

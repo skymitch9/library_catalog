@@ -200,13 +200,14 @@ function EditionCover({
           {busy ? 'Checking…' : 'Use this link'}
         </button>
         {edition.cover_url && (
-          <button
-            className="chip danger"
+          <ConfirmButton
+            label="Remove"
+            confirmLabel="Really remove?"
             disabled={busy}
-            onClick={() => run(() => api.removeEditionCover(edition.id), 'Cover removed from this printing.')}
-          >
-            Remove
-          </button>
+            onConfirm={() =>
+              void run(() => api.removeEditionCover(edition.id), 'Cover removed from this printing.')
+            }
+          />
         )}
       </div>
 
